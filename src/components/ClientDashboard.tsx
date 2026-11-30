@@ -22,6 +22,7 @@ import NutritionDiary from './NutritionDiary';
 import NutritionCalcInfo from './NutritionCalcInfo';
 import { useNutritionTargets } from '@/hooks/useNutritionTargets';
 import FaceHint from './FaceHint';
+import { isIosSafariBrowser } from '@/lib/iosInstall';
 import LanguageSwitch from './LanguageSwitch';
 import { UtensilsCrossed, ArrowRight } from 'lucide-react';
 import AchievementsWidget from './AchievementsWidget';
@@ -240,6 +241,7 @@ interface ClientDashboardProps {
 }
 
 const ClientDashboard = ({ forceClientView = false, onNavigate }: ClientDashboardProps) => {
+  const showInstallHint = !forceClientView && isIosSafariBrowser();
   const { user, profile, isTrainer, loading: authLoading, signOut, refreshProfile } = useAuth();
   const { lang } = useLanguage();
   const { toast } = useToast();
@@ -1442,15 +1444,29 @@ const ClientDashboard = ({ forceClientView = false, onNavigate }: ClientDashboar
         <AchievementsWidget userId={user.id} isTrainer={forceClientView} />
       </FullscreenModule>
 
+      {/* iPhone Safari: suggest the home-screen icon so sign-in is kept */}
+      {showInstallHint && (
+        <FaceHint
+          id="illarion_face_ios_install_v1"
+          en="Tired of signing in? Tap Share ⬆️ → “Add to Home Screen” and open the app from the icon."
+          ru="Не входить каждый раз: нажми «Поделиться» ⬆️ → «На экран Домой» и открывай с иконки."
+          tapEn="got it"
+          tapRu="понятно"
+          onTap={() => {}}
+          delay={1500}
+          maxShows={2}
+        />
+      )}
+
       {/* "Illarion's face" announcement — how we calculate calories */}
-      <FaceHint
+      {!showInstallHint && <FaceHint
         id="illarion_face_calc_info_v3"
         en="Want to know how we count your calories?"
         ru="Хочешь узнать, как мы считаем калории?"
         onTap={() => setCalcInfoOpen(true)}
         delay={0}
         maxShows={2}
-      />
+      />}
 
 
     </div>
