@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Package, CalendarDays, Ruler, Activity, ClipboardCheck, Send, Plus, Minus, Trash2, Save, KeyRound, Loader2, UtensilsCrossed, Phone, Mail, User, Archive, ArchiveRestore, Sparkles, MoreHorizontal, ChevronDown } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
@@ -10,6 +10,8 @@ import BodyMeasurementsView from './BodyMeasurementsView';
 import NutritionDiary from './NutritionDiary';
 import TrainerClientAchievements from './TrainerClientAchievements';
 import SessionLedgerHistory from './SessionLedgerHistory';
+import { Button } from '@/components/ui/button';
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/components/ui/dropdown-menu';
 
 interface ClientPackage {
   id: string;
@@ -84,6 +86,16 @@ const ClientDetailAccordion = ({
   const { toast } = useToast();
   const [activeTab, setActiveTab] = useState<TabId>('overview');
   const [moreOpen, setMoreOpen] = useState(false);
+  const tabsRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (window.matchMedia('(min-width: 768px)').matches) return;
+    // Wait for the accordion to expand before bringing its controls above navigation.
+    const timer = window.setTimeout(() => {
+      tabsRef.current?.scrollIntoView({ block: 'center', behavior: 'auto' });
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, []);
   const [quickBodyOpen, setQuickBodyOpen] = useState(false);
   const [newPkgName, setNewPkgName] = useState('');
   const [newPkgPrice, setNewPkgPrice] = useState('');
@@ -670,7 +682,7 @@ const ClientDetailAccordion = ({
       className="border-t border-border/30"
     >
       {/* Primary tabs + More menu */}
-      <div className="border-b border-border/20 relative">
+      <div ref={tabsRef} className="border-b border-border/20 relative">
         <div className="flex items-center gap-0.5 px-3 py-2">
           {primaryTabs.map(tab => {
             const isActive = activeTab === tab.id;
@@ -690,9 +702,11 @@ const ClientDetailAccordion = ({
             );
           })}
           <div className="ml-auto relative">
-            <button
-              onClick={() => setMoreOpen(v => !v)}
-              className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-all ${
+            <DropdownMenu open={moreOpen} onOpenChange={setMoreOpen} modal={false}>
+            <DropdownMenuTrigger asChild>
+            <Button
+              variant="ghost"
+              className={`h-auto flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-all ${
                 moreTabs.some(t => t.id === activeTab)
                   ? 'bg-primary text-primary-foreground shadow-sm'
                   : 'text-muted-foreground hover:text-foreground hover:bg-secondary/50'
@@ -701,26 +715,26 @@ const ClientDetailAccordion = ({
               <MoreHorizontal className="w-3.5 h-3.5" />
               {lang === 'en' ? 'More' : 'Ещё'}
               <ChevronDown className={`w-3 h-3 transition-transform ${moreOpen ? 'rotate-180' : ''}`} />
-            </button>
-            {moreOpen && (
-              <div className="absolute right-0 top-full mt-1 z-20 bg-card border border-border/50 rounded-lg shadow-xl overflow-hidden min-w-[160px]">
+            </Button>
+            </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" collisionPadding={{ top: 16, right: 16, bottom: 112, left: 16 }} className="z-[110] bg-card border-border/50 min-w-[160px]">
                 {moreTabs.map(tab => {
                   const isActive = activeTab === tab.id;
                   return (
-                    <button
+                    <DropdownMenuItem
                       key={tab.id}
-                      onClick={() => { setActiveTab(tab.id); setMoreOpen(false); }}
+                      onSelect={() => { setActiveTab(tab.id); setMoreOpen(false); }}
                       className={`w-full flex items-center gap-2 px-3 py-2 text-[12px] font-semibold text-left transition-colors ${
                         isActive ? 'bg-primary/15 text-primary' : 'text-foreground hover:bg-secondary/60'
                       }`}
                     >
                       {tab.icon}
                       {lang === 'en' ? tab.labelEn : tab.labelRu}
-                    </button>
+                    </DropdownMenuItem>
                   );
                 })}
-              </div>
-            )}
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </div>
       </div>

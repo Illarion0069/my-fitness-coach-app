@@ -411,7 +411,7 @@ const AdminSection = () => {
   };
 
   return (
-    <section className="min-h-screen bg-background px-5 pb-24" style={{ paddingTop: 'max(env(safe-area-inset-top, 20px), 20px)' }}>
+    <section className="min-h-screen bg-background px-5 pb-[calc(6rem+env(safe-area-inset-bottom,0px))] md:pb-24" style={{ paddingTop: 'max(env(safe-area-inset-top, 20px), 20px)' }}>
       <div className="max-w-lg mx-auto">
         {/* Frozen: chat feature disabled for now */}
         {/* <GuestChatRequests /> */}
