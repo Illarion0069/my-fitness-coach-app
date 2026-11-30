@@ -6,4 +6,4 @@
 - Keep compact About content as a presentation mode of AboutSection, sharing translations and transformation assets with its detailed view to avoid divergent client stories.
 - Open Body Measurements directly in the shared detail view, without the archived anatomy pilot, so client and trainer-preview entry paths use the same interface.
 - Keep per-metric latest values and numeric entry inline in BodyMeasurementsDetail; save only the selected metric as a new history row so partial measurements never overwrite earlier results.
-- Reveal expanded client controls above mobile navigation and portal secondary menus with viewport collision handling; this keeps the last client's actions reachable without clipping.
+- Keep secondary client tabs inline in the accordion and reveal them above mobile navigation without height animation; this avoids clipped menus and unstable opening at the end of the list.
