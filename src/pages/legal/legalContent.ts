@@ -158,13 +158,14 @@ export const terms: Record<LegalLang, LegalDoc> = {
       { title: '4. Payment', todo: true, body: [
         `Payment for in-person sessions is made via Revolut or on the spot after the session, as shown in the booking flow. The app does not process card payments. ${V.en}`,
         'Preliminary terms below apply only to packages bought after they are approved and announced; packages bought earlier keep their original terms.',
-        'A package is valid for 60 calendar days from its activation.',
+        'Validity is counted from activation of the package: 8-session package — 1 calendar month; 12-session package — 1 calendar month; 20-session package — 3 calendar months.',
+        `Validity of other package types: ${T.en}`,
         'These rules will apply only after legal review, implementation in the app and notice to clients. They are not active yet; existing packages keep their original terms (no retroactive effect).',
         'Refund requests are considered individually. This does not limit your mandatory consumer rights.',
       ]},
       { title: '5. Cancellation and freezing', todo: true, body: [
         'Free cancellation no later than 24 hours before the session starts. A later cancellation is deducted from the package.',
-        'A package can be frozen for up to 14 calendar days in total per package. The end date is extended by the number of days actually frozen. Freezing is not available in the app yet.',
+        'Each of these packages can be frozen for up to 14 calendar days in total per package. The end date is extended by the number of days actually frozen. Freezing is not available in the app yet.',
         'If the trainer cancels a session, it is not deducted from the package.',
         `Illness, no-show, and what happens to future bookings and remaining sessions when an account is deleted: ${T.en}`,
       ]},
@@ -196,13 +197,14 @@ export const terms: Record<LegalLang, LegalDoc> = {
       { title: '4. Оплата', todo: true, body: [
         `Оплата очных занятий — через Revolut или на месте после тренировки, как указано при записи. Приложение не принимает оплату картой. ${V.ru}`,
         'Предварительные условия ниже применяются только к пакетам, купленным после их утверждения и уведомления; ранее купленные пакеты сохраняют прежние условия.',
-        'Пакет действует 60 календарных дней с момента активации.',
+        'Срок действия отсчитывается с момента активации пакета: абонемент на 8 занятий — 1 календарный месяц; на 12 занятий — 1 календарный месяц; на 20 занятий — 3 календарных месяца.',
+        `Срок действия других типов пакетов: ${T.ru}`,
         'Эти правила начнут применяться только после юридической проверки, реализации в приложении и уведомления клиентов. Сейчас они не действуют; существующие пакеты сохраняют исходные условия (без обратной силы).',
         'Запросы на возврат рассматриваются индивидуально. Это не ограничивает ваши обязательные права потребителя.',
       ]},
       { title: '5. Отмена и заморозка', todo: true, body: [
         'Бесплатная отмена — не позднее чем за 24 часа до начала занятия. При более поздней отмене занятие списывается с пакета.',
-        'Пакет можно заморозить суммарно до 14 календарных дней на каждый пакет. Срок окончания продлевается на число фактически замороженных дней. Заморозка в приложении пока недоступна.',
+        'Каждый из этих абонементов можно заморозить суммарно до 14 календарных дней на каждый пакет. Срок окончания продлевается на число фактически замороженных дней. Заморозка в приложении пока недоступна.',
         'При отмене занятия тренером занятие не списывается с пакета.',
         `Болезнь, неявка, а также судьба будущих записей и остатков при удалении аккаунта: ${T.ru}`,
       ]},
