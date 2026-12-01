@@ -39,7 +39,8 @@ const channel: any = { on: () => channel, subscribe: () => channel, unsubscribe:
 
 export const supabase: any = {
   from: query,
-  rpc: async () => ({ data: null, error: null }),
+  // Unknown backend procedures are refused, like writes.
+  rpc: async () => refused,
   channel: () => channel,
   removeChannel: async () => 'ok',
   removeAllChannels: async () => [],

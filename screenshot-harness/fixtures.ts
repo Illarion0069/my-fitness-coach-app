@@ -24,7 +24,7 @@ export const tables: Record<string, any[]> = {
   }],
   user_roles: [{ user_id: USER_ID, role: 'client' }],
   client_packages: [{
-    id: 'pk1', user_id: USER_ID, package_name: new URLSearchParams(location.search).get('lang') === 'ru' ? '12 занятий' : '12 sessions', total_sessions: 12, used_sessions: 5,
+    id: 'pk1', user_id: USER_ID, package_name: new URLSearchParams(location.search).get('lang') === 'ru' ? '12 занятий' : '12 sessions', total_sessions: 12, used_sessions: 7,
     is_active: true, expires_at: null, notes: null, price_paid: null, purchased_at: iso(-20), created_at: iso(-20), updated_at: iso(-1),
   }],
   scheduled_sessions: [1, 3, 6].map((d, i) => ({
@@ -32,21 +32,38 @@ export const tables: Record<string, any[]> = {
     duration_minutes: 60, is_deducted: false, is_recurring: false, recurrence_day: null, recurrence_time: null,
     recurrence_end_date: null, recurring_exceptions: [], package_id: 'pk1', notes: null, deducted_at: null, created_at: iso(-5), updated_at: iso(-5),
   })),
-  session_ledger: [2, 5, 9, 12, 16].map((d, i) => ({ id: `l${i}`, user_id: USER_ID, session_id: null, delta: 1, reason: 'session', created_at: iso(-d) })),
-  body_measurements: [0, 14, 28, 42, 56].map((d, i) => ({
-    id: `b${i}`, user_id: USER_ID, trainer_user_id: TRAINER_ID, measured_at: cyprusDate(-d), created_at: iso(-d), updated_at: iso(-d),
-    weight_kg: +(82 + i * 0.9).toFixed(1), waist_cm: 86 + i * 1.2, chest_cm: 101, hips_cm: 98 + i * 0.5,
-    left_arm_cm: 36, right_arm_cm: 36.5, left_leg_cm: 57, right_leg_cm: 57.5, notes: null,
-  })),
+  session_ledger: [0, 1, 4, 6, 8, 11, 13, 15, 18, 20, 22, 25, 27, 29].map((d, i) => ({ id: `l${i}`, user_id: USER_ID, session_id: null, delta: 1, reason: 'session', created_at: iso(-d) })),
+  body_measurements: Array.from({ length: 17 }, (_, i) => {
+    // i = weeks ago (0 = this week). Invented, gradual fat-loss trend with small week-to-week noise.
+    const d = i * 7;
+    const noise = [0, 0.3, -0.2, 0.4, 0.1, -0.3, 0.2, 0.5, -0.1, 0.3, 0, 0.4, -0.2, 0.2, 0.1, 0.3, 0][i];
+    const r1 = (n: number) => Math.round(n * 10) / 10;
+    return {
+      id: `b${i}`, user_id: USER_ID, trainer_user_id: TRAINER_ID, measured_at: cyprusDate(-d), created_at: iso(-d), updated_at: iso(-d),
+      weight_kg: r1(82.1 + i * 0.38 + noise), waist_cm: r1(85.5 + i * 0.5 + noise / 2), chest_cm: r1(101 + i * 0.1),
+      hips_cm: r1(98 + i * 0.25), left_arm_cm: r1(36.2 - i * 0.04), right_arm_cm: r1(36.6 - i * 0.04),
+      left_leg_cm: r1(57 + i * 0.05), right_leg_cm: r1(57.4 + i * 0.05), notes: null,
+    };
+  }),
   test_results: [{ id: 't1', user_id: USER_ID, test_type: 'baseline', overall_percentage: 72, created_at: iso(-60), answers: {} }],
-  nutrition_logs: [{
+  nutrition_logs: [...Array.from({ length: 13 }, (_, k) => {
+    const i = k + 1;
+    const kcal = [2140, 1980, 2210, 2050, 2390, 1890, 2120, 2005, 2260, 1950, 2180, 2075, 1990][k];
+    return {
+      id: `n${i + 1}`, user_id: USER_ID, log_date: cyprusDate(-i), water_ml: 2000, coffee_cups: 1, tea_cups: 0, alcohol_ml: 0,
+      manual_entries: [{ id: `d${i}`, name: 'Day total', meal_type: 'lunch', calories: kcal - 20, protein_g: 125, carbs_g: 230, fat_g: 68, fiber_g: 26 }],
+      ai_score: [84, 79, 88, 82, 71, 86, 90, 77, 83, 85, 80, 87, 81][k], ai_feedback: null, ai_analysis: null, notes: null,
+      report_pending: false, report_marked_at: null, report_sent_at: null, trainer_override_note: null, trainer_override_score: null,
+      created_at: iso(-i), updated_at: iso(-i),
+    };
+  }), {
     id: 'n1', user_id: USER_ID, log_date: today, manual_entries: manual, water_ml: 1750, coffee_cups: 1, tea_cups: 1, alcohol_ml: 0,
     ai_score: 86, ai_feedback: 'Great protein balance today. Keep adding vegetables at dinner.', ai_analysis: null,
     notes: null, report_pending: false, report_marked_at: null, report_sent_at: null, trainer_override_note: null, trainer_override_score: null,
     created_at: iso(0), updated_at: iso(0),
   }],
   food_photos: [],
-  client_achievements: [{ achievement_key: 'nutrition_quality_week_75', user_id: USER_ID }],
+  client_achievements: [{ achievement_key: 'nutrition_quality_week_60', user_id: USER_ID }, { achievement_key: 'nutrition_quality_week_75', user_id: USER_ID }],
   avatars: [], pending_notifications: [],
 };
 
@@ -56,10 +73,12 @@ const ach = (id: string, key: string, type: string, icon: string, en: string, ru
 });
 export const achievementsResponse = {
   achievements: [
-    ach('a1', 'streak_3', 'nutrition_streak', '📸', '3-day streak', 'Серия 3 дня', 30),
-    ach('a2', 'streak_7', 'nutrition_streak', '📷', '7-day streak', 'Серия 7 дней', 25),
-    ach('a3', 'streak_14', 'nutrition_streak', '🎞️', '14-day streak', 'Серия 14 дней', 18),
-    ach('a4', 'nutrition_quality_week_75', 'nutrition_quality', '🥉', 'Bronze week', 'Бронзовая неделя', 7),
+    ach('a1', 'nutrition_streak_3', 'nutrition_streak', '📸', '3-day streak', 'Серия 3 дня', 33),
+    ach('a2', 'nutrition_streak_7', 'nutrition_streak', '📷', '7-day streak', 'Серия 7 дней', 29),
+    ach('a3', 'nutrition_streak_14', 'nutrition_streak', '🎞️', '14-day streak', 'Серия 14 дней', 22),
+    ach('a4', 'nutrition_streak_30', 'nutrition_streak', '🌟', '30-day streak', 'Серия 30 дней', 6),
+    ach('a5', 'nutrition_quality_week_60', 'nutrition_quality', '🥉', 'Bronze nutrition', 'Бронза питания', 21),
+    ach('a6', 'nutrition_quality_week_75', 'nutrition_quality', '🥈', 'Silver nutrition', 'Серебро питания', 7),
   ],
   quality_streak: { weeks_in_current_cycle: 2, cycles_completed: 1 },
   uncelebrated: [], free_session_granted: false,
