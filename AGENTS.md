@@ -8,3 +8,4 @@
 - Keep per-metric latest values and numeric entry inline in BodyMeasurementsDetail; save only the selected metric as a new history row so partial measurements never overwrite earlier results.
 - Keep secondary client tabs inline in the accordion and reveal them above mobile navigation without height animation; this avoids clipped menus and unstable opening at the end of the list.
 - Keep progress-photos private and show its files only through 1-hour signed URLs from src/lib/progressPhotoUrl.ts; writes are limited to the client's own trainer so body photos never leak by direct link.
+- Keep legal texts in src/pages/legal/legalContent.ts as bilingual EN/RU drafts with explicit owner-approval markers; public /privacy and /terms routes render them without sign-in and never gate existing clients behind acceptance.
