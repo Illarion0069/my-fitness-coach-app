@@ -188,6 +188,72 @@ const MacroRing = ({ value, max, color, size = 40, strokeWidth = 3.5 }: { value:
   );
 };
 
+// Day score — the headline AI grade. Shown as a ring next to the calorie ring
+// so it reads as one of the two main metrics of the day.
+const scoreRingColor = (s: number) =>
+  s >= 90 ? 'hsl(142, 71%, 45%)' : s >= 75 ? 'hsl(45, 93%, 47%)' : s >= 50 ? 'hsl(28, 90%, 55%)' : 'hsl(0, 72%, 51%)';
+const scoreTextColor = (s: number) =>
+  s >= 90 ? 'text-green-400' : s >= 75 ? 'text-yellow-400' : s >= 50 ? 'text-orange-400' : 'text-red-400';
+const scoreGradeWord = (s: number, lang: string) =>
+  s >= 90 ? (lang === 'en' ? 'Excellent' : 'Отлично')
+    : s >= 75 ? (lang === 'en' ? 'Good' : 'Хорошо')
+      : s >= 50 ? (lang === 'en' ? 'Okay' : 'Нормально')
+        : (lang === 'en' ? 'Needs work' : 'Слабо');
+
+const DayScoreDial = ({
+  score, aiScore, lang, isTrainer, onEdit,
+}: {
+  score: number | null;
+  aiScore: number | null;
+  lang: string;
+  isTrainer: boolean;
+  onEdit: () => void;
+}) => {
+  const label = lang === 'en' ? 'Day score' : 'Оценка дня';
+  const canEdit = isTrainer && aiScore != null;
+  return (
+    <div className="flex flex-col items-center">
+      <div className="flex items-center gap-1 mb-1.5">
+        <Sparkles className="w-3 h-3 text-primary" />
+        <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">{label}</span>
+      </div>
+      <button
+        type="button"
+        onClick={canEdit ? onEdit : undefined}
+        aria-label={label}
+        className={`relative rounded-full ${canEdit ? 'active:scale-95 transition-transform' : 'cursor-default'}`}
+      >
+        <MacroRing
+          value={score ?? 0}
+          max={100}
+          color={score != null ? scoreRingColor(score) : 'hsl(var(--muted))'}
+          size={96}
+          strokeWidth={7.5}
+        />
+        <div className="absolute inset-0 flex flex-col items-center justify-center">
+          {score != null ? (
+            <span className={`text-3xl font-black leading-none tracking-tight ${scoreTextColor(score)}`}>
+              <AnimatedNumber value={score} />
+            </span>
+          ) : (
+            <span className="text-2xl font-black leading-none text-muted-foreground/40">—</span>
+          )}
+        </div>
+        {canEdit && (
+          <span className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-secondary border border-border flex items-center justify-center">
+            <Edit3 className="w-3 h-3 text-muted-foreground" />
+          </span>
+        )}
+      </button>
+      <span className={`text-[11px] font-bold leading-none mt-2 h-3 ${score != null ? scoreTextColor(score) : 'text-muted-foreground/60'}`}>
+        {score != null
+          ? scoreGradeWord(score, lang)
+          : (lang === 'en' ? 'after analysis' : 'после анализа')}
+      </span>
+    </div>
+  );
+};
+
 const NutritionDiary = forwardRef<HTMLDivElement, Props>(({ userId, lang, isTrainer = false, calorieGoal: _legacyCalorieGoal, autoOpenAdd = false }, ref) => {
   const { user } = useAuth();
   const { toast } = useToast();
@@ -1447,21 +1513,9 @@ const NutritionDiary = forwardRef<HTMLDivElement, Props>(({ userId, lang, isTrai
           )}
         </AnimatePresence>
 
-        {/* AI Score badge */}
-        {displayScore != null && (
-          <button
-            onClick={() => isTrainer && log?.ai_score != null ? (setOverrideScore(String(log?.trainer_override_score ?? log?.ai_score ?? '')), setOverrideNote(log?.trainer_override_note || ''), setShowOverrideModal(true)) : undefined}
-            className={`absolute top-4 right-4 z-10 flex items-center gap-1.5 px-3 py-1.5 rounded-full ${
-              displayScore >= 75 ? 'bg-green-500/15 text-green-400' : displayScore >= 50 ? 'bg-yellow-500/15 text-yellow-400' : 'bg-red-500/15 text-red-400'
-            }`}
-          >
-            <Sparkles className="w-3.5 h-3.5" />
-            <span className="text-sm font-extrabold">{displayScore}</span>
-            {isTrainer && <Edit3 className="w-3 h-3 opacity-50" />}
-          </button>
-        )}
-
         <div className="flex flex-col items-center pt-2">
+          {/* Two headline metrics: calories + day score */}
+          <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-4">
           {/* Large calorie ring */}
           <div className="relative">
             <MacroRing
@@ -1484,6 +1538,20 @@ const NutritionDiary = forwardRef<HTMLDivElement, Props>(({ userId, lang, isTrai
                   : (lang === 'en' ? 'kcal consumed' : 'ккал за день')}
               </span>
             </div>
+          </div>
+
+          {/* Day score ring */}
+          <DayScoreDial
+            score={displayScore}
+            aiScore={log?.ai_score ?? null}
+            lang={lang}
+            isTrainer={isTrainer}
+            onEdit={() => {
+              setOverrideScore(String(log?.trainer_override_score ?? log?.ai_score ?? ''));
+              setOverrideNote(log?.trainer_override_note || '');
+              setShowOverrideModal(true);
+            }}
+          />
           </div>
 
           {/* Macro rings — Cal AI style thin rings around/below the main ring */}
