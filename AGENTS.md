@@ -10,3 +10,4 @@
 - Keep progress-photos private and show its files only through 1-hour signed URLs from src/lib/progressPhotoUrl.ts; writes are limited to the client's own trainer so body photos never leak by direct link.
 - Keep legal texts in src/pages/legal/legalContent.ts as bilingual EN/RU drafts with explicit owner-approval markers; public /privacy and /terms routes render them without sign-in and never gate existing clients behind acceptance.
 - Render stored avatars through StoredAvatarImg/src/lib/avatarUrl.ts (signed URL with stored-URL fallback, accepts legacy public URL or bare path); keeps display working before and after the avatars bucket goes private.
+- Keep the App Store screenshot stand in screenshot-harness/ with its own Vite config, aliasing the backend client, AuthContext and analytics to offline stand-ins; it must never get a site route or enter the production build, so screenshots cannot touch live data.
