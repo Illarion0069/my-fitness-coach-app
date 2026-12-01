@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback, useMemo } from 'react';
 import { motion, Reorder } from 'framer-motion';
 import { Users, Send, UserPlus, LogOut, GripVertical, CalendarDays, Search, X, BarChart3, Download } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
+import StoredAvatarImg from '@/components/StoredAvatarImg';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
@@ -650,8 +651,8 @@ const AdminSection = () => {
                        return (
                          <div className="relative w-8 h-8 shrink-0">
                            {client.avatar_url ? (
-                             <img
-                               src={client.avatar_url}
+                             <StoredAvatarImg
+                               url={client.avatar_url}
                                alt={client.full_name}
                                className="w-8 h-8 rounded-full object-cover"
                              />

@@ -7,6 +7,7 @@ import {
   ShoppingCart, Trophy, Settings, Plus, Calculator,
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
+import StoredAvatarImg from '@/components/StoredAvatarImg';
 import { computeNutritionTotals, FIBER_GOAL_G } from '@/lib/nutritionTotals';
 import { localizeName } from '@/lib/nameTransliterate';
 import LocalTimeLine from './LocalTimeLine';
@@ -603,7 +604,7 @@ const ClientDashboard = ({ forceClientView = false, onNavigate }: ClientDashboar
               }`}
             >
               {avatarUrl ? (
-                <img src={avatarUrl} alt="avatar" className="w-full h-full object-cover" />
+                <StoredAvatarImg url={avatarUrl} alt="avatar" className="w-full h-full object-cover" />
               ) : (
                 <div className="w-full h-full gradient-primary flex items-center justify-center">
                   <span className="text-primary-foreground font-extrabold text-base">{getInitials()}</span>

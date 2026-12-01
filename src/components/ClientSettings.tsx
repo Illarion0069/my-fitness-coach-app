@@ -5,6 +5,7 @@ import {
   ChevronRight, LogOut, Phone, Ruler, Cake, HeartPulse, BookOpen, Globe, Check,
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
+import StoredAvatarImg from '@/components/StoredAvatarImg';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { Link } from 'react-router-dom';
@@ -237,7 +238,7 @@ const ClientSettings = ({
               className="w-16 h-16 rounded-full overflow-hidden border-2 border-primary/60 cursor-pointer active:scale-95 transition-transform"
             >
               {avatarUrl ? (
-                <img src={avatarUrl} alt={en ? 'Profile photo' : 'Фото профиля'} className="w-full h-full object-cover" />
+                <StoredAvatarImg url={avatarUrl} alt={en ? 'Profile photo' : 'Фото профиля'} className="w-full h-full object-cover" />
               ) : (
                 <div className="w-full h-full gradient-primary flex items-center justify-center">
                   <span className="text-primary-foreground font-extrabold">{initials}</span>
