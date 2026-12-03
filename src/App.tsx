@@ -7,6 +7,7 @@ import Index from "./pages/Index";
 import OAuthConsent from "./pages/OAuthConsent";
 import NotFound from "./pages/NotFound";
 import LegalPage from "./pages/legal/LegalPage";
+import { LEGAL_PAGES_PUBLIC } from "./pages/legal/legalContent";
 
 const queryClient = new QueryClient();
 
@@ -20,8 +21,12 @@ const App = () => (
           <Route path="/" element={<Index />} />
           <Route path="/index" element={<Index />} />
           <Route path="/.lovable/oauth/consent" element={<OAuthConsent />} />
-          <Route path="/privacy" element={<LegalPage kind="privacy" />} />
-          <Route path="/terms" element={<LegalPage kind="terms" />} />
+          {LEGAL_PAGES_PUBLIC && (
+            <>
+              <Route path="/privacy" element={<LegalPage kind="privacy" />} />
+              <Route path="/terms" element={<LegalPage kind="terms" />} />
+            </>
+          )}
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>

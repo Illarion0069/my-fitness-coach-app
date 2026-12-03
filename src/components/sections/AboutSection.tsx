@@ -2,6 +2,7 @@ import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import { Award, Shield, Target, Handshake, Gem, Star, Phone, MapPin, Facebook, Instagram, Send, MessageCircle, ArrowUpRight, Bot, Sparkles, Dumbbell, Activity, HeartPulse, Languages, Clock, ChevronDown, Calendar, Building2 } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { LEGAL_PAGES_PUBLIC } from '@/pages/legal/legalContent';
 import { useAuth } from '@/contexts/AuthContext';
 import { translations } from '@/i18n/translations';
 import trainerPhoto from '@/assets/trainer-photo.jpg';
@@ -279,10 +280,12 @@ const AboutSection = ({ onNavigate, onBookClick, compact = false }: AboutSection
             <Button asChild><a href="https://maps.app.goo.gl/WYfEfPT6yYauYg3j7" target="_blank" rel="noopener noreferrer"><MapPin />{lang === 'en' ? 'Open in Maps' : 'Открыть карту'}</a></Button>
             {[{ icon: Instagram, href: 'https://www.instagram.com/illarion_ientin/', label: 'Instagram' }, { icon: Facebook, href: 'https://www.facebook.com/illarion.ientin/', label: 'Facebook' }, { icon: Bot, href: botLink, label: 'Telegram Bot' }].map(link => <Button key={link.label} variant="ghost" size="icon" asChild><a href={link.href} target="_blank" rel="noopener noreferrer" aria-label={link.label} title={link.label}><link.icon /></a></Button>)}
           </div>
-          <div className="w-full flex flex-wrap gap-x-4 gap-y-1 text-xs">
-            <Link to="/privacy" className="font-semibold text-primary underline underline-offset-4">{lang === 'en' ? 'Privacy Policy' : 'Политика конфиденциальности'}</Link>
-            <Link to="/terms" className="font-semibold text-primary underline underline-offset-4">{lang === 'en' ? 'Terms & Conditions' : 'Условия использования'}</Link>
-          </div>
+          {LEGAL_PAGES_PUBLIC && (
+            <div className="w-full flex flex-wrap gap-x-4 gap-y-1 text-xs">
+              <Link to="/privacy" className="font-semibold text-primary underline underline-offset-4">{lang === 'en' ? 'Privacy Policy' : 'Политика конфиденциальности'}</Link>
+              <Link to="/terms" className="font-semibold text-primary underline underline-offset-4">{lang === 'en' ? 'Terms & Conditions' : 'Условия использования'}</Link>
+            </div>
+          )}
         </footer>
       </section>
     );

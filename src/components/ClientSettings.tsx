@@ -9,6 +9,7 @@ import StoredAvatarImg from '@/components/StoredAvatarImg';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { Link } from 'react-router-dom';
+import { LEGAL_PAGES_PUBLIC } from '@/pages/legal/legalContent';
 import { useToast } from '@/hooks/use-toast';
 
 interface ClientSettingsProps {
@@ -453,10 +454,12 @@ const ClientSettings = ({
         />
       </Section>
 
-      <div className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs">
-        <Link to="/privacy" className="font-semibold text-primary underline underline-offset-4">{en ? 'Privacy Policy' : 'Политика конфиденциальности'}</Link>
-        <Link to="/terms" className="font-semibold text-primary underline underline-offset-4">{en ? 'Terms & Conditions' : 'Условия использования'}</Link>
-      </div>
+      {LEGAL_PAGES_PUBLIC && (
+        <div className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs">
+          <Link to="/privacy" className="font-semibold text-primary underline underline-offset-4">{en ? 'Privacy Policy' : 'Политика конфиденциальности'}</Link>
+          <Link to="/terms" className="font-semibold text-primary underline underline-offset-4">{en ? 'Terms & Conditions' : 'Условия использования'}</Link>
+        </div>
+      )}
 
       {/* ── Sign out ── */}
       <button

@@ -9,6 +9,13 @@ const T = { en: '[NEEDS OWNER APPROVAL]', ru: '[ТРЕБУЕТ СОГЛАСОВ�
 const V = { en: '[TO VERIFY]', ru: '[ТРЕБУЕТ ПРОВЕРКИ]' };
 // Business terms below are preliminary: they apply only to packages bought after approval and notice.
 
+// Master switch for the public legal pages. The texts below are still drafts:
+// the owner has not approved the wording with their accountant and lawyer yet.
+// While false, /privacy and /terms are not registered as routes (they show the
+// 404 page) and the footer/settings links are not rendered. Flip to true once
+// the wording is approved.
+export const LEGAL_PAGES_PUBLIC = false;
+
 export const privacy: Record<LegalLang, LegalDoc> = {
   en: {
     title: 'Privacy Policy',
