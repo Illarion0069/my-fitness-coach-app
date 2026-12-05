@@ -43,6 +43,7 @@ const BodyMeasurementsInput = ({ userId, lang, onSaved }: Props) => {
   const [birthDate, setBirthDate] = useState('');
   const [gender, setGender] = useState('');
   const [lastWeight, setLastWeight] = useState<number | null>(null);
+  const [measurementRevision, setMeasurementRevision] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -55,6 +56,7 @@ const BodyMeasurementsInput = ({ userId, lang, onSaved }: Props) => {
           .eq('user_id', userId)
           .not('weight_kg', 'is', null)
           .order('measured_at', { ascending: false })
+          .order('created_at', { ascending: false })
           .limit(1)
           .maybeSingle(),
       ]);
@@ -66,7 +68,7 @@ const BodyMeasurementsInput = ({ userId, lang, onSaved }: Props) => {
       setLastWeight((measurement as any)?.weight_kg ?? null);
     })();
     return () => { active = false; };
-  }, [userId]);
+  }, [userId, measurementRevision]);
 
   const age = calcAge(birthDate);
   const weightForBmi = parseFloat(values.weight_kg || '') || lastWeight || 0;
@@ -129,6 +131,8 @@ const BodyMeasurementsInput = ({ userId, lang, onSaved }: Props) => {
       toast({ title: lang === 'en' ? 'Error' : 'Ошибка', description: error.message, variant: 'destructive' });
     } else {
       toast({ title: lang === 'en' ? 'Measurements saved' : 'Замеры сохранены' });
+      // Refresh the latest dated weight before the next entry, including same-day measurements.
+      setMeasurementRevision(revision => revision + 1);
       setValues({});
       setShowForm(false);
       onSaved?.();
