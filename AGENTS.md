@@ -1,4 +1,5 @@
 # Architecture rules
+- Mount decorative snowfall once at the app root with pointer events disabled and reduced-motion support; this preserves interactions and keeps animation independent of page state.
 - Calculate nutrition targets in a pure shared Edge/browser policy and load identical profile, latest non-null weight and baseline answers in every nutrition view; this prevents UI and AI budgets from diverging.
 - Resolve localized nutrition first-name forms in a shared server-side policy with UUID-specific overrides and a global AI fallback for unfamiliar names; this preserves personal overrides while applying the general communication style consistently.
 - Mount the public floating messenger contact outside the page scroll container on desktop and mobile; offset it above mobile navigation and use shared popover/button components so scrolling and authenticated workflows remain unchanged.

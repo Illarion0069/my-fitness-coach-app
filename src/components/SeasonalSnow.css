@@ -1,0 +1,35 @@
+.seasonal-snow {
+  --snow-color: 0 0% 100%;
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+
+.seasonal-snow__flake {
+  position: absolute;
+  top: -12px;
+  left: var(--snow-left);
+  width: var(--snow-size);
+  height: var(--snow-size);
+  border-radius: 50%;
+  background: hsl(var(--snow-color) / 0.65);
+  animation: seasonal-snow-fall var(--snow-duration) var(--snow-delay) linear infinite;
+}
+
+@keyframes seasonal-snow-fall {
+  0% { transform: translate3d(0, -12px, 0); opacity: 0; }
+  8% { opacity: 0.65; }
+  90% { opacity: 0.45; }
+  100% { transform: translate3d(var(--snow-drift), calc(100dvh + 24px), 0); opacity: 0; }
+}
+
+@media (max-width: 640px) {
+  .seasonal-snow__flake:nth-child(n + 19) { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .seasonal-snow { display: none; }
+}

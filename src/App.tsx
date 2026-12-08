@@ -8,12 +8,14 @@ import OAuthConsent from "./pages/OAuthConsent";
 import NotFound from "./pages/NotFound";
 import LegalPage from "./pages/legal/LegalPage";
 import { LEGAL_PAGES_PUBLIC } from "./pages/legal/legalContent";
+import SeasonalSnow from "./components/SeasonalSnow";
 
 const queryClient = new QueryClient();
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
+      <SeasonalSnow />
       <Toaster />
       <Sonner />
       <BrowserRouter>
