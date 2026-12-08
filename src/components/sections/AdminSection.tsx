@@ -6,6 +6,7 @@ import StoredAvatarImg from '@/components/StoredAvatarImg';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
+import { Button } from '@/components/ui/button';
 
 import DraggableClientRow from '@/components/DraggableClientRow';
 import TrainerCalendar from '@/components/TrainerCalendar';
@@ -454,34 +455,34 @@ const AdminSection = () => {
         </div>
 
         {/* View mode tabs */}
-        <div className="flex gap-1 mb-4 bg-secondary/50 rounded-xl p-1 lg:mb-6 lg:max-w-xl">
-          <button
+        <div role="tablist" aria-label={lang === 'en' ? 'Trainer workspace' : 'Кабинет тренера'} className="grid grid-cols-3 gap-1 mb-4 bg-secondary/50 rounded-lg p-1 lg:mb-6 lg:mx-auto lg:max-w-3xl">
+          <Button variant="ghost" role="tab" aria-selected={viewMode === 'clients'}
             onClick={() => setViewMode('clients')}
-            className={`flex-1 text-xs font-bold py-2 rounded-lg flex items-center justify-center gap-1.5 transition-colors ${
+            className={`text-xs lg:text-sm font-bold h-10 lg:h-12 rounded-md flex items-center justify-center gap-2 transition-colors ${
               viewMode === 'clients' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'
             }`}
           >
             <Users className="w-3.5 h-3.5" />
             {lang === 'en' ? 'Clients' : 'Клиенты'}
-          </button>
-          <button
+          </Button>
+          <Button variant="ghost" role="tab" aria-selected={viewMode === 'calendar'}
             onClick={() => setViewMode('calendar')}
-            className={`flex-1 text-xs font-bold py-2 rounded-lg flex items-center justify-center gap-1.5 transition-colors ${
+            className={`text-xs lg:text-sm font-bold h-10 lg:h-12 rounded-md flex items-center justify-center gap-2 transition-colors ${
               viewMode === 'calendar' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'
             }`}
           >
             <CalendarDays className="w-3.5 h-3.5" />
             {lang === 'en' ? 'Calendar' : 'Календарь'}
-          </button>
-          <button
+          </Button>
+          <Button variant="ghost" role="tab" aria-selected={viewMode === 'stats'}
             onClick={() => setViewMode('stats')}
-            className={`flex-1 text-xs font-bold py-2 rounded-lg flex items-center justify-center gap-1.5 transition-colors ${
+            className={`text-xs lg:text-sm font-bold h-10 lg:h-12 rounded-md flex items-center justify-center gap-2 transition-colors ${
               viewMode === 'stats' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'
             }`}
           >
             <BarChart3 className="w-3.5 h-3.5" />
-            {lang === 'en' ? 'Stats' : 'Финансы'}
-          </button>
+            {lang === 'en' ? 'Finance' : 'Финансы'}
+          </Button>
         </div>
 
         {viewMode === 'stats' ? (

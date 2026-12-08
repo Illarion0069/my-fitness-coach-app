@@ -590,9 +590,9 @@ const TrainerCalendar = ({ lang, clients, onSessionChange }: Props) => {
 
 
   return (
-    <div className="space-y-4 lg:grid lg:grid-cols-[300px_minmax(0,1fr)] lg:items-start lg:gap-5 lg:space-y-0 xl:grid-cols-[340px_minmax(0,1fr)]">
-      <div className="space-y-4 lg:sticky lg:top-24">
-      <div className="rounded-2xl border border-border bg-card p-4 space-y-4">
+    <div className="space-y-4 lg:space-y-3">
+      <div className="space-y-3">
+      <div className="space-y-4 lg:mx-auto lg:max-w-3xl lg:space-y-2">
         <div className="flex items-center justify-between gap-3">
           <button
             onClick={() => setSelectedDate(addDays(selectedDate, -1))}

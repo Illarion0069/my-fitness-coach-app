@@ -4,6 +4,7 @@ import { DollarSign, TrendingUp, Users, Calendar, ChevronLeft, ChevronRight, Act
 import { format, startOfMonth, endOfMonth, subMonths, addMonths, eachWeekOfInterval, eachDayOfInterval, getDay } from 'date-fns';
 import { ru } from 'date-fns/locale';
 import { useAuth } from '@/contexts/AuthContext';
+import { Button } from '@/components/ui/button';
 import {
   calculateEarnedPersonalRevenue,
   calculateExpectedPersonalRevenue,
@@ -64,6 +65,7 @@ const FinanceStatsView = ({ lang }: FinanceStatsViewProps) => {
   const [expenseDate, setExpenseDate] = useState(cyprusToday);
   const [expenseSaving, setExpenseSaving] = useState(false);
   const [expenseError, setExpenseError] = useState('');
+  const [detail, setDetail] = useState<'revenue' | 'profit' | 'expected' | 'expenses' | 'sessions' | null>(null);
 
   useEffect(() => {
     const fetch = async () => {
@@ -379,6 +381,8 @@ const FinanceStatsView = ({ lang }: FinanceStatsViewProps) => {
       {/* Key metrics grid — denser */}
       <div className={`grid grid-cols-2 gap-2 md:grid-cols-3 lg:gap-3 ${showExpectedRevenue ? 'lg:grid-cols-5' : 'lg:grid-cols-4'}`}>
         <MetricCard
+          onClick={() => setDetail(detail === 'revenue' ? null : 'revenue')}
+          active={detail === 'revenue'}
           icon={<DollarSign className="w-3.5 h-3.5" />}
           label={lang === 'en' ? 'Revenue · personal' : 'Оборот · персональные'}
           value={`€${monthlyRevenue.toLocaleString()}`}
@@ -386,6 +390,8 @@ const FinanceStatsView = ({ lang }: FinanceStatsViewProps) => {
           bgColor="bg-green-500/10"
         />
         <MetricCard
+          onClick={() => setDetail(detail === 'profit' ? null : 'profit')}
+          active={detail === 'profit'}
           icon={<TrendingUp className="w-3.5 h-3.5" />}
           label={lang === 'en' ? 'Monthly profit · personal' : 'Прибыль за месяц · персональные'}
           value={formatMoney(monthlyProfit)}
@@ -395,6 +401,8 @@ const FinanceStatsView = ({ lang }: FinanceStatsViewProps) => {
         />
         {showExpectedRevenue && (
           <MetricCard
+            onClick={() => setDetail(detail === 'expected' ? null : 'expected')}
+            active={detail === 'expected'}
             icon={<Calendar className="w-3.5 h-3.5" />}
             label={lang === 'en' ? 'Expected income' : 'Ожидаемый доход'}
             value={`€${expectedMonthlyRevenue.toLocaleString()}`}
@@ -403,6 +411,8 @@ const FinanceStatsView = ({ lang }: FinanceStatsViewProps) => {
           />
         )}
         <MetricCard
+          onClick={() => setDetail(detail === 'expenses' ? null : 'expenses')}
+          active={detail === 'expenses'}
           icon={<Receipt className="w-3.5 h-3.5" />}
           label={lang === 'en' ? 'Expenses' : 'Расходы'}
           value={formatMoney(expensesTotal)}
@@ -410,6 +420,8 @@ const FinanceStatsView = ({ lang }: FinanceStatsViewProps) => {
           bgColor="bg-destructive/10"
         />
         <MetricCard
+          onClick={() => setDetail(detail === 'sessions' ? null : 'sessions')}
+          active={detail === 'sessions'}
           icon={<Activity className="w-3.5 h-3.5" />}
           label={lang === 'en' ? 'Sessions' : 'Тренировок'}
           value={String(sessionsDelivered)}
@@ -435,6 +447,43 @@ const FinanceStatsView = ({ lang }: FinanceStatsViewProps) => {
           </div>
         )}
       </div>
+
+      {detail && (detail !== 'expected' || showExpectedRevenue) && (
+        <section aria-label={lang === 'en' ? 'Finance details' : 'Детали финансов'} className="border-y border-border py-4 space-y-3">
+          <div className="flex items-center justify-between gap-3">
+            <h3 className="text-sm font-semibold">
+              {(lang === 'en'
+                ? { revenue: 'Personal-training revenue', profit: 'Monthly profit', expected: 'Expected personal income', expenses: 'Monthly expenses', sessions: 'Sessions by client' }
+                : { revenue: 'Оборот с персональных тренировок', profit: 'Прибыль за месяц', expected: 'Ожидаемый доход с персональных тренировок', expenses: 'Расходы за месяц', sessions: 'Тренировки по клиентам' })[detail]}
+            </h3>
+            <Button variant="ghost" size="sm" onClick={() => setDetail(null)}>{lang === 'en' ? 'Close' : 'Закрыть'}</Button>
+          </div>
+          {detail === 'profit' && (
+            <dl className="grid gap-3 sm:grid-cols-3 text-sm">
+              <div><dt className="text-muted-foreground">{lang === 'en' ? 'Personal income' : 'Доход с персональных'}</dt><dd className="font-bold mt-1">{formatMoney(earnedRevenue)}</dd></div>
+              <div><dt className="text-muted-foreground">{lang === 'en' ? 'Expenses' : 'Расходы'}</dt><dd className="font-bold mt-1">−{formatMoney(expensesTotal)}</dd></div>
+              <div><dt className="text-muted-foreground">{lang === 'en' ? 'Profit' : 'Прибыль'}</dt><dd className="font-bold mt-1">{formatMoney(monthlyProfit)}</dd></div>
+            </dl>
+          )}
+          {detail === 'expected' && <p className="text-sm">{monthLabel} · <strong>{formatMoney(expectedMonthlyRevenue)}</strong></p>}
+          {detail === 'revenue' && (
+            <div className="space-y-2 text-sm">
+              <p className="font-bold">{formatMoney(monthlyRevenue)}</p>
+              {packagesSold.map(pkg => <div key={pkg.id} className="flex justify-between gap-4"><span>{pkg.clientName} · {pkg.package_name}</span><span className="shrink-0 tabular-nums">{formatMoney(pkg.price)}</span></div>)}
+            </div>
+          )}
+          {detail === 'expenses' && (
+            <div className="space-y-2 text-sm">
+              {monthExpenses.length ? monthExpenses.map(expense => <div key={expense.id} className="flex justify-between gap-4"><span>{expense.title} · {format(new Date(`${expense.expense_date}T12:00:00`), 'd MMM', { locale: lang === 'ru' ? ru : undefined })}</span><span className="shrink-0 tabular-nums">{formatMoney(Number(expense.amount))}</span></div>) : <p className="text-muted-foreground">{lang === 'en' ? 'No expenses this month' : 'В этом месяце расходов нет'}</p>}
+            </div>
+          )}
+          {detail === 'sessions' && (
+            <div className="grid gap-x-8 gap-y-2 sm:grid-cols-2 lg:grid-cols-3 text-sm">
+              {clientFrequency.entries.map(client => <div key={client.userId} className="flex justify-between gap-3"><span className="min-w-0 truncate">{client.name}</span><span className="tabular-nums font-semibold">{client.count}</span></div>)}
+            </div>
+          )}
+        </section>
+      )}
 
       <div className="space-y-4 lg:grid lg:grid-cols-3 lg:items-start lg:gap-4 lg:space-y-0">
       {/* Expenses */}
@@ -629,23 +678,25 @@ const FinanceStatsView = ({ lang }: FinanceStatsViewProps) => {
   );
 };
 
-function MetricCard({ icon, label, value, sub, color, bgColor }: {
+function MetricCard({ icon, label, value, sub, color, bgColor, onClick, active }: {
   icon: React.ReactNode;
   label: string;
   value: string;
   sub?: string;
   color: string;
   bgColor: string;
+  onClick: () => void;
+  active: boolean;
 }) {
   return (
-    <div className="bg-card border border-border/50 rounded-xl p-2.5 lg:p-3.5">
+    <Button variant="ghost" onClick={onClick} aria-expanded={active} className={`block h-auto w-full whitespace-normal text-left bg-card border rounded-lg p-2.5 lg:p-3.5 hover:bg-secondary/40 ${active ? 'border-primary ring-1 ring-primary/30' : 'border-border/50'}`}>
       <div className={`w-7 h-7 rounded-lg ${bgColor} flex items-center justify-center ${color} mb-1.5`}>
         {icon}
       </div>
-      <p className="text-[10px] text-muted-foreground mb-0.5 leading-tight lg:text-[11px]">{label}</p>
+      <p className="text-[10px] text-muted-foreground mb-0.5 leading-tight lg:text-[11px] flex justify-between gap-2">{label}<ChevronRight className={`h-3 w-3 shrink-0 transition-transform ${active ? 'rotate-90' : ''}`} /></p>
       <p className="text-base font-extrabold leading-tight lg:text-lg">{value}</p>
       {sub && <p className="text-[9px] text-muted-foreground mt-0.5">{sub}</p>}
-    </div>
+    </Button>
   );
 }
 

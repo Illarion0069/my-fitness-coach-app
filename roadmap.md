@@ -1,4 +1,5 @@
 # Desktop adaptation
+- [x] Correct desktop calendar composition and centered trainer navigation; add clickable finance details without changing calculations or live records.
 - [x] Make trainer Clients, Calendar and Finance use the laptop screen with wider multi-column layouts while preserving mobile behavior and all calendar interactions.
 - [x] Calculate monthly profit as personal-training income minus recorded expenses; add separate dated expense entries and verify desktop/mobile finance flows without changing live financial records.
 - [x] Unify personalized nutrition targets and AI advice from profile, latest weight and baseline questionnaire; verified shared calculations and trainer own dashboard/diary without live-client writes.

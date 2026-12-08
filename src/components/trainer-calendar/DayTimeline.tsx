@@ -1,6 +1,7 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { Clock3, RotateCw, Trash2, X, GripVertical, Check, ChevronUp, ChevronDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
 
 export interface TimelineEntry {
   id: string;
@@ -21,6 +22,7 @@ interface PositionedEntry extends TimelineEntry {
 }
 
 interface Props {
+  segment?: boolean;
   lang: string;
   slots: string[];
   entries: TimelineEntry[];
@@ -33,7 +35,6 @@ interface Props {
   onMoveEntryDay?: (entry: TimelineEntry, newTime: string) => void;
 }
 
-const SLOT_HEIGHT = 44;
 const SNAP_MINUTES = 30;
 
 const getMinutes = (time: string) => {
@@ -95,7 +96,7 @@ const toneClasses: Record<TimelineEntry['tone'], string> = {
 };
 
 const DayTimeline = ({
-  lang, slots, entries, isToday,
+  lang, slots, entries, isToday, segment = false,
   onDeleteEntry, onDeleteEntryDay, onDeleteEntrySeries, onSelectTime, onMoveEntry, onMoveEntryDay,
 }: Props) => {
   const [expandedId, setExpandedId] = useState<string | null>(null);
@@ -109,17 +110,19 @@ const DayTimeline = ({
   const dragStartTop = useRef(0);
   const dragEntryRef = useRef<TimelineEntry | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
-  const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const [desktop, setDesktop] = useState(() => window.matchMedia('(min-width: 1024px)').matches);
+  useEffect(() => {
+    const media = window.matchMedia('(min-width: 1024px)');
+    const update = () => setDesktop(media.matches);
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, []);
+  const SLOT_HEIGHT = desktop ? 36 : 44;
 
   const positionedEntries = positionEntries(entries);
   const startMinutes = slots.length > 0 ? getMinutes(slots[0]) : 0;
-  const totalHeight = Math.max(slots.length * SLOT_HEIGHT, SLOT_HEIGHT * 8);
-
-  useEffect(() => {
-    if (!window.matchMedia('(min-width: 1024px)').matches || !scrollContainerRef.current) return;
-    const morningTop = ((7 * 60 - startMinutes) / 30) * SLOT_HEIGHT;
-    scrollContainerRef.current.scrollTop = Math.max(0, morningTop - SLOT_HEIGHT);
-  }, [startMinutes]);
+  const totalHeight = Math.max(slots.length * SLOT_HEIGHT, SLOT_HEIGHT * (segment ? 12 : 8));
+  const endMinutes = startMinutes + slots.length * 30;
   const now = new Date();
   const nowMinutes = now.getHours() * 60 + now.getMinutes();
   const showNowLine = isToday && nowMinutes >= startMinutes && nowMinutes <= startMinutes + slots.length * 30;
@@ -164,7 +167,7 @@ const DayTimeline = ({
     setDragId(null);
     setDragOffsetY(0);
     dragEntryRef.current = null;
-  }, [dragId, dragOffsetY, onMoveEntry, startMinutes]);
+  }, [dragId, dragOffsetY, onMoveEntry, onMoveEntryDay, startMinutes, SLOT_HEIGHT]);
 
   // Time editor helpers
   const adjustTime = (currentTime: string, delta: number) => {
@@ -189,13 +192,38 @@ const DayTimeline = ({
     setExpandedId(null);
   };
 
+  if (desktop && !segment) {
+    return (
+      <div className="grid grid-cols-3 gap-4" aria-label={lang === 'en' ? 'Full day 06:00–23:00' : 'Весь день 06:00–23:00'}>
+        {[slots.slice(0, 12), slots.slice(12, 24), slots.slice(24)].map((part, index) => {
+          if (!part.length) return null;
+          const from = getMinutes(part[0]);
+          const to = from + part.length * 30;
+          return (
+            <div key={part[0]} className="min-w-0">
+              <h4 className="mb-3 flex justify-between text-sm font-semibold">
+                <span>{(lang === 'en' ? ['Morning', 'Afternoon', 'Evening'] : ['Утро', 'День', 'Вечер'])[index]}</span>
+                <span className="text-muted-foreground tabular-nums">{part[0]}–{part[part.length - 1]}</span>
+              </h4>
+              <DayTimeline segment lang={lang} slots={part}
+                entries={entries.filter(entry => getMinutes(entry.time) < to && getMinutes(entry.time) + Math.max(entry.durationMinutes, 30) > from)}
+                isToday={isToday} onDeleteEntry={onDeleteEntry} onDeleteEntryDay={onDeleteEntryDay}
+                onDeleteEntrySeries={onDeleteEntrySeries} onSelectTime={onSelectTime}
+                onMoveEntry={onMoveEntry} onMoveEntryDay={onMoveEntryDay} />
+            </div>
+          );
+        })}
+      </div>
+    );
+  }
+
   return (
     <>
-    <div ref={scrollContainerRef} className="rounded-2xl border border-border bg-card overflow-hidden pt-2 pb-20 lg:max-h-[68vh] lg:overflow-y-auto lg:overscroll-contain lg:pb-6">
+    <div className="rounded-lg border border-border bg-card pt-2 pb-20 lg:pb-2">
       <div className="grid grid-cols-[58px_minmax(0,1fr)]">
         <div className="border-r border-border/60 bg-secondary/20">
           {slots.map((slot) => (
-            <div key={slot} className="h-11 border-t border-border/60 pr-2 text-right text-[11px] text-muted-foreground first:border-t-0">
+            <div key={slot} style={{ height: SLOT_HEIGHT }} className="border-t border-border/60 pr-2 text-right text-[11px] lg:text-xs text-muted-foreground first:border-t-0">
               <span className="relative -top-2 inline-block rounded bg-card px-1">{slot}</span>
             </div>
           ))}
@@ -209,11 +237,11 @@ const DayTimeline = ({
           onTouchEnd={handleTouchEnd}
         >
           {slots.map((slot, index) => (
-            <button
+            <Button variant="ghost"
               key={slot}
               type="button"
               onClick={() => onSelectTime(slot)}
-              className="absolute left-0 right-0 border-t border-border/60 text-left transition-colors hover:bg-secondary/30 first:border-t-0"
+              className="absolute left-0 right-0 w-full rounded-none border-t border-border/60 text-left transition-colors hover:bg-secondary/30 first:border-t-0"
               style={{ top: index * SLOT_HEIGHT, height: SLOT_HEIGHT }}
               aria-label={lang === 'en' ? `Add event at ${slot}` : `Добавить событие на ${slot}`}
             />
@@ -236,8 +264,10 @@ const DayTimeline = ({
           )}
 
           {positionedEntries.map((entry) => {
-            const baseTop = ((entry.startMinutes - startMinutes) / 30) * SLOT_HEIGHT + 2;
-            const baseHeight = Math.max((Math.max(entry.durationMinutes, 30) / 30) * SLOT_HEIGHT - 4, 36);
+            const visibleStart = Math.max(entry.startMinutes, startMinutes);
+            const visibleEnd = Math.min(entry.endMinutes, endMinutes);
+            const baseTop = ((visibleStart - startMinutes) / 30) * SLOT_HEIGHT + 2;
+            const baseHeight = Math.max(((visibleEnd - visibleStart) / 30) * SLOT_HEIGHT - 4, 32);
             const isExpanded = expandedId === entry.id;
             const isDragging = dragId === entry.id;
             const top = isDragging ? baseTop + dragOffsetY : baseTop;
@@ -291,10 +321,10 @@ const DayTimeline = ({
                         startEditingTime(entry);
                       }
                     }}
-                    className="flex-1 px-1.5 py-2 text-left min-w-0"
+                    className="flex-1 px-1.5 py-2 lg:py-1 text-left min-w-0"
                   >
                     <div className="flex items-start justify-between gap-1">
-                      <p className="min-w-0 truncate text-[11px] font-semibold leading-tight">{entry.title}</p>
+                      <p className="min-w-0 truncate text-[11px] lg:text-xs font-semibold leading-tight">{entry.title}</p>
                       <div className="flex items-center gap-0.5 shrink-0">
                         {entry.isRecurring && <RotateCw className="h-3 w-3 opacity-70" />}
                         {isExpanded && <X className="h-3 w-3 opacity-50" />}
