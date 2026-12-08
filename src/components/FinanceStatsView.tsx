@@ -1,46 +1,24 @@
 import { useEffect, useState, useMemo } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { DollarSign, TrendingUp, Users, Calendar, ChevronLeft, ChevronRight, Activity } from 'lucide-react';
-import { format, startOfMonth, endOfMonth, subMonths, addMonths, eachWeekOfInterval, eachDayOfInterval, getDay, startOfWeek, endOfWeek, isWithinInterval } from 'date-fns';
+import { format, startOfMonth, endOfMonth, subMonths, addMonths, eachWeekOfInterval, eachDayOfInterval, getDay } from 'date-fns';
 import { ru } from 'date-fns/locale';
+import {
+  calculateEarnedPersonalRevenue,
+  calculateExpectedPersonalRevenue,
+  calculateMonthlyPersonalRevenue,
+  getPackagePrice,
+  isFreeClient,
+  isPayPerSession,
+  shouldShowExpectedRevenue,
+  type FinanceLedgerEntry as LedgerEntry,
+  type FinancePackageRecord as PackageRecord,
+  type FinanceProfileRecord as ProfileRecord,
+  type FinanceSessionRecord as SessionRecord,
+} from '@/lib/financeCalculations';
 
 interface FinanceStatsViewProps {
   lang: 'en' | 'ru';
-}
-
-interface PackageRecord {
-  id: string;
-  user_id: string;
-  total_sessions: number;
-  used_sessions: number;
-  is_active: boolean;
-  purchased_at: string;
-  package_name: string;
-  price_paid: number | null;
-}
-
-interface LedgerEntry {
-  id: string;
-  user_id: string;
-  delta: number;
-  reason: string;
-  created_at: string;
-  package_id: string;
-}
-
-interface SessionRecord {
-  id: string;
-  user_id: string;
-  session_date: string;
-  is_recurring: boolean;
-  is_deducted: boolean;
-  notes: string | null;
-}
-
-interface ProfileRecord {
-  user_id: string;
-  full_name: string;
-  archived_at: string | null;
 }
 
 interface BlockRecord {
@@ -53,39 +31,6 @@ interface BlockRecord {
   recurrence_day: number | null;
   title: string | null;
   recurring_exceptions: string[];
-}
-
-const PRICE_MAP: Record<number, number> = {
-  1: 100,
-  8: 750,
-  10: 1000,
-  12: 1030,
-  20: 1599,
-};
-
-// Clients who always pay €100 per session (no package)
-const PAY_PER_SESSION_NAMES = ['boris', 'nitay', 'eugeny'];
-// Clients who train for free
-const FREE_CLIENT_NAMES = ['rom', 'natali', 'alexander'];
-
-function isPayPerSession(name: string): boolean {
-  const lower = name.toLowerCase();
-  return PAY_PER_SESSION_NAMES.some(n => lower.includes(n));
-}
-
-function isFreeClient(name: string): boolean {
-  const lower = name.toLowerCase();
-  return FREE_CLIENT_NAMES.some(n => lower.includes(n));
-}
-
-function getPackagePrice(pkg: PackageRecord): number {
-  if (pkg.price_paid != null) return pkg.price_paid;
-  return PRICE_MAP[pkg.total_sessions] || pkg.total_sessions * 85;
-}
-
-function getPerSessionPrice(pkg: PackageRecord): number {
-  const price = getPackagePrice(pkg);
-  return Math.round(price / pkg.total_sessions);
 }
 
 const RELOAD_RATE_PER_CLASS = 25;
@@ -217,26 +162,14 @@ const FinanceStatsView = ({ lang }: FinanceStatsViewProps) => {
     return counts;
   }, [noPackageMonthSessions, noPackageRecurringSessions]);
 
-  // Revenue from packages sold this month
-  const monthlyRevenue = useMemo(() => {
-    const pkgRevenue = packages
-      .filter(p => {
-        const d = new Date(p.purchased_at);
-        return d >= monthStart && d <= monthEnd;
-      })
-      .reduce((sum, p) => sum + getPackagePrice(p), 0);
-
-    // Add pay-per-session revenue (€100 per session for non-free no-package clients)
-    let payPerSessionRevenue = 0;
-    Object.entries(noPackageSessionCounts).forEach(([userId, count]) => {
-      const name = profiles.find(p => p.user_id === userId)?.full_name || '';
-      if (!isFreeClient(name)) {
-        payPerSessionRevenue += count * 100;
-      }
-    });
-
-    return pkgRevenue + payPerSessionRevenue + reloadRevenue;
-  }, [packages, noPackageSessionCounts, profiles, monthStart, monthEnd, reloadRevenue]);
+  // Personal-training sales only; Reload stays in its own separate row.
+  const monthlyRevenue = useMemo(() => calculateMonthlyPersonalRevenue({
+    packages,
+    noPackageSessionCounts,
+    profiles,
+    monthStart,
+    monthEnd,
+  }), [packages, noPackageSessionCounts, profiles, monthStart, monthEnd]);
 
   // Total sessions delivered this month
   const sessionsDelivered = useMemo(() => {
@@ -249,64 +182,26 @@ const FinanceStatsView = ({ lang }: FinanceStatsViewProps) => {
     return ledgerSessions + noPackageTotal;
   }, [ledger, noPackageSessionCounts, monthStart, monthEnd]);
 
-  // Earned revenue (factual)
-  const earnedRevenue = useMemo(() => {
-    let total = 0;
-    // From ledger (package clients)
-    ledger
-      .filter(e => {
-        const d = new Date(e.created_at);
-        return d >= monthStart && d <= monthEnd && e.delta > 0;
-      })
-      .forEach(entry => {
-        const pkg = packages.find(p => p.id === entry.package_id);
-        if (pkg) {
-          total += getPerSessionPrice(pkg);
-        }
-      });
+  // Personal-training income delivered this month, without group classes.
+  const earnedRevenue = useMemo(() => calculateEarnedPersonalRevenue({
+    ledger,
+    packages,
+    noPackageSessionCounts,
+    profiles,
+    monthStart,
+    monthEnd,
+  }), [ledger, packages, noPackageSessionCounts, profiles, monthStart, monthEnd]);
 
-    // From no-package clients
-    Object.entries(noPackageSessionCounts).forEach(([userId, count]) => {
-      const name = profiles.find(p => p.user_id === userId)?.full_name || '';
-      if (!isFreeClient(name)) {
-        total += count * 100;
-      }
-    });
-
-    return total + reloadRevenue;
-  }, [ledger, packages, noPackageSessionCounts, profiles, monthStart, monthEnd, reloadRevenue]);
-
-  // Expected monthly revenue
-  const expectedMonthlyRevenue = useMemo(() => {
-    const weeksInMonth = eachWeekOfInterval({ start: monthStart, end: monthEnd }, { weekStartsOn: 1 }).length;
-    let total = 0;
-
-    // Package clients
-    const activeClients = new Set(packages.filter(p => p.is_active).map(p => p.user_id));
-    activeClients.forEach(userId => {
-      const recurring = sessions.filter(s => s.user_id === userId && s.is_recurring);
-      const oneOff = sessions.filter(s => {
-        if (s.is_recurring) return false;
-        const d = new Date(s.session_date + 'T00:00:00');
-        return s.user_id === userId && d >= monthStart && d <= monthEnd;
-      });
-      const sessionCount = recurring.length * weeksInMonth + oneOff.length;
-      const userPkg = packages.find(p => p.user_id === userId && p.is_active);
-      if (userPkg) {
-        total += sessionCount * getPerSessionPrice(userPkg);
-      }
-    });
-
-    // No-package clients
-    Object.entries(noPackageSessionCounts).forEach(([userId, count]) => {
-      const name = profiles.find(p => p.user_id === userId)?.full_name || '';
-      if (!isFreeClient(name)) {
-        total += count * 100;
-      }
-    });
-
-    return Math.round(total) + reloadRevenue;
-  }, [packages, sessions, noPackageSessionCounts, profiles, monthStart, monthEnd, reloadRevenue]);
+  // Expected personal-training income, shown only for the next calendar month.
+  const expectedMonthlyRevenue = useMemo(() => calculateExpectedPersonalRevenue({
+    packages,
+    sessions,
+    noPackageSessionCounts,
+    profiles,
+    monthStart,
+    monthEnd,
+  }), [packages, sessions, noPackageSessionCounts, profiles, monthStart, monthEnd]);
+  const showExpectedRevenue = shouldShowExpectedRevenue(currentMonth, new Date());
 
   // Active clients count (including no-package)
   // Archived clients — excluded from the active list entirely
@@ -401,25 +296,27 @@ const FinanceStatsView = ({ lang }: FinanceStatsViewProps) => {
       <div className="grid grid-cols-2 gap-2">
         <MetricCard
           icon={<DollarSign className="w-3.5 h-3.5" />}
-          label={lang === 'en' ? 'Revenue (sold)' : 'Выручка (продажи)'}
+          label={lang === 'en' ? 'Revenue · personal' : 'Оборот · персональные'}
           value={`€${monthlyRevenue.toLocaleString()}`}
           color="text-green-500"
           bgColor="bg-green-500/10"
         />
         <MetricCard
           icon={<TrendingUp className="w-3.5 h-3.5" />}
-          label={lang === 'en' ? 'Earned (delivered)' : 'Заработано (факт)'}
+          label={lang === 'en' ? 'Monthly profit · personal' : 'Прибыль за месяц · персональные'}
           value={`€${earnedRevenue.toLocaleString()}`}
           color="text-blue-500"
           bgColor="bg-blue-500/10"
         />
-        <MetricCard
-          icon={<Calendar className="w-3.5 h-3.5" />}
-          label={lang === 'en' ? 'Expected' : 'Ожидаемо'}
-          value={`€${expectedMonthlyRevenue.toLocaleString()}`}
-          color="text-amber-500"
-          bgColor="bg-amber-500/10"
-        />
+        {showExpectedRevenue && (
+          <MetricCard
+            icon={<Calendar className="w-3.5 h-3.5" />}
+            label={lang === 'en' ? 'Expected income' : 'Ожидаемый доход'}
+            value={`€${expectedMonthlyRevenue.toLocaleString()}`}
+            color="text-amber-500"
+            bgColor="bg-amber-500/10"
+          />
+        )}
         <MetricCard
           icon={<Activity className="w-3.5 h-3.5" />}
           label={lang === 'en' ? 'Sessions' : 'Тренировок'}
