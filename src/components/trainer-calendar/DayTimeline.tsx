@@ -22,7 +22,7 @@ interface PositionedEntry extends TimelineEntry {
 }
 
 interface Props {
-  segment?: boolean;
+  initialExpandedId?: string | null;
   lang: string;
   slots: string[];
   entries: TimelineEntry[];
@@ -52,7 +52,7 @@ const snapToSlot = (minutes: number) => Math.round(minutes / SNAP_MINUTES) * SNA
 
 const overlap = (a: PositionedEntry, b: PositionedEntry) => a.startMinutes < b.endMinutes && a.endMinutes > b.startMinutes;
 
-const positionEntries = (entries: TimelineEntry[]) => {
+export const positionEntries = (entries: TimelineEntry[]) => {
   const laidOut: PositionedEntry[] = [...entries]
     .sort((a, b) => getMinutes(a.time) - getMinutes(b.time) || b.durationMinutes - a.durationMinutes)
     .map((entry) => ({
@@ -96,12 +96,19 @@ const toneClasses: Record<TimelineEntry['tone'], string> = {
 };
 
 const DayTimeline = ({
-  lang, slots, entries, isToday, segment = false,
+  lang, slots, entries, isToday, initialExpandedId,
   onDeleteEntry, onDeleteEntryDay, onDeleteEntrySeries, onSelectTime, onMoveEntry, onMoveEntryDay,
 }: Props) => {
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [editingTime, setEditingTime] = useState<string | null>(null);
   const [pendingMove, setPendingMove] = useState<{ entry: TimelineEntry; newTime: string } | null>(null);
+  useEffect(() => {
+    if (!initialExpandedId) return;
+    const entry = entries.find(item => item.id === initialExpandedId);
+    if (!entry) return;
+    setExpandedId(entry.id);
+    setEditingTime(entry.time.slice(0, 5));
+  }, [initialExpandedId, entries]);
 
   // Drag state
   const [dragId, setDragId] = useState<string | null>(null);
@@ -117,11 +124,11 @@ const DayTimeline = ({
     media.addEventListener('change', update);
     return () => media.removeEventListener('change', update);
   }, []);
-  const SLOT_HEIGHT = desktop ? 36 : 44;
+  const SLOT_HEIGHT = desktop ? 32 : 44;
 
   const positionedEntries = positionEntries(entries);
   const startMinutes = slots.length > 0 ? getMinutes(slots[0]) : 0;
-  const totalHeight = Math.max(slots.length * SLOT_HEIGHT, SLOT_HEIGHT * (segment ? 12 : 8));
+  const totalHeight = Math.max(slots.length * SLOT_HEIGHT, SLOT_HEIGHT * 8);
   const endMinutes = startMinutes + slots.length * 30;
   const now = new Date();
   const nowMinutes = now.getHours() * 60 + now.getMinutes();
@@ -191,31 +198,6 @@ const DayTimeline = ({
     setEditingTime(null);
     setExpandedId(null);
   };
-
-  if (desktop && !segment) {
-    return (
-      <div className="grid grid-cols-3 gap-4" aria-label={lang === 'en' ? 'Full day 06:00–23:00' : 'Весь день 06:00–23:00'}>
-        {[slots.slice(0, 12), slots.slice(12, 24), slots.slice(24)].map((part, index) => {
-          if (!part.length) return null;
-          const from = getMinutes(part[0]);
-          const to = from + part.length * 30;
-          return (
-            <div key={part[0]} className="min-w-0">
-              <h4 className="mb-3 flex justify-between text-sm font-semibold">
-                <span>{(lang === 'en' ? ['Morning', 'Afternoon', 'Evening'] : ['Утро', 'День', 'Вечер'])[index]}</span>
-                <span className="text-muted-foreground tabular-nums">{part[0]}–{part[part.length - 1]}</span>
-              </h4>
-              <DayTimeline segment lang={lang} slots={part}
-                entries={entries.filter(entry => getMinutes(entry.time) < to && getMinutes(entry.time) + Math.max(entry.durationMinutes, 30) > from)}
-                isToday={isToday} onDeleteEntry={onDeleteEntry} onDeleteEntryDay={onDeleteEntryDay}
-                onDeleteEntrySeries={onDeleteEntrySeries} onSelectTime={onSelectTime}
-                onMoveEntry={onMoveEntry} onMoveEntryDay={onMoveEntryDay} />
-            </div>
-          );
-        })}
-      </div>
-    );
-  }
 
   return (
     <>

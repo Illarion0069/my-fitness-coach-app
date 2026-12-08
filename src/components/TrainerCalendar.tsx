@@ -7,6 +7,8 @@ import { useToast } from '@/hooks/use-toast';
 import TrainerBlockModal from './TrainerBlockModal';
 import DayTimeline, { type TimelineEntry } from './trainer-calendar/DayTimeline';
 import { trainerDaySlots } from './trainer-calendar/daySlots';
+import WeekCalendar from './trainer-calendar/WeekCalendar';
+import { Button } from '@/components/ui/button';
 import { sessionAdded, sessionCancelled, sessionMoved, type BiText } from '@/lib/scheduleNotifications';
 
 interface Profile {
@@ -80,6 +82,8 @@ const TrainerCalendar = ({ lang, clients, onSessionChange }: Props) => {
   const locale = lang === 'en' ? enUS : ru;
 
   const [selectedDate, setSelectedDate] = useState(new Date());
+  const [calendarView, setCalendarView] = useState<'week' | 'day'>('week');
+  const [openEntryId, setOpenEntryId] = useState<string | null>(null);
   const [sessions, setSessions] = useState<ScheduledSession[]>([]);
   const [blocks, setBlocks] = useState<TrainerBlock[]>([]);
   const [guestBookings, setGuestBookings] = useState<GuestBooking[]>([]);
@@ -588,22 +592,49 @@ const TrainerCalendar = ({ lang, clients, onSessionChange }: Props) => {
     return timelineEntries.filter((e) => e.title.toLowerCase().includes(q));
   }, [timelineEntries, clientSearch]);
 
+  // Read-only week projection: the same recurrence/start/end/exception rules as the day view.
+  const weekCalendarDays = weekDays.map(date => {
+    const key = format(date, 'yyyy-MM-dd');
+    const weekday = date.getDay();
+    const weekSessions = sessions.filter(session => {
+      if (session.is_recurring && session.recurrence_day === weekday) {
+        if (session.session_date && key < session.session_date) return false;
+        if (session.recurring_exceptions?.includes(key)) return false;
+        const end = (session as ScheduledSession & { recurrence_end_date?: string }).recurrence_end_date;
+        if (end && key > end) return false;
+        return true;
+      }
+      return !session.is_recurring && session.session_date === key;
+    });
+    const weekBlocks = blocks.filter(block => block.is_recurring && block.recurrence_day === weekday
+      ? !block.recurring_exceptions?.includes(key)
+      : !block.is_recurring && block.block_date === key);
+    const weekGuests = guestBookings.filter(guest => guest.session_date === key && guest.status !== 'cancelled' && guest.status !== 'rejected');
+    const entries: TimelineEntry[] = [
+      ...weekSessions.map(session => ({ id: session.id, kind: 'session' as const, title: getClientName(session), time: (session.is_recurring ? session.recurrence_time : session.session_time) || '09:00', durationMinutes: session.duration_minutes || 60, isRecurring: session.is_recurring, tone: 'session' as const })),
+      ...weekBlocks.map(block => ({ id: block.id, kind: 'block' as const, title: blockTypeLabel(block), time: block.block_time, durationMinutes: block.duration_minutes, isRecurring: block.is_recurring,
+        tone: (block.block_type === 'travel' ? 'travel' : block.block_type === 'reload' ? 'reload' : block.block_type === 'personal' ? 'personal' : block.block_type === 'block' ? 'blocked' : 'neutral') as TimelineEntry['tone'] })),
+      ...weekGuests.map(guest => ({ id: `guest:${guest.id}`, kind: 'session' as const, title: `👤 ${guest.guest_name}`, time: (guest.session_time || '09:00').slice(0, 5), durationMinutes: 60, isRecurring: false, tone: 'guest' as const })),
+    ];
+    return { date, entries: entries.filter(entry => !clientSearch.trim() || entry.title.toLowerCase().includes(clientSearch.trim().toLowerCase())) };
+  });
+
 
   return (
     <div className="space-y-4 lg:space-y-3">
       <div className="space-y-3">
-      <div className="space-y-4 lg:mx-auto lg:max-w-3xl lg:space-y-2">
+      <div className="space-y-4 lg:space-y-2">
         <div className="flex items-center justify-between gap-3">
-          <button
-            onClick={() => setSelectedDate(addDays(selectedDate, -1))}
-            className="flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-secondary/50"
+          <Button variant="outline" size="icon" aria-label={lang === 'en' ? 'Previous period' : 'Предыдущий период'}
+            onClick={() => setSelectedDate(addDays(selectedDate, window.matchMedia('(min-width: 1024px)').matches && calendarView === 'week' ? -7 : -1))}
           >
             <ChevronLeft className="h-4 w-4" />
-          </button>
+          </Button>
 
           <div className="min-w-0 flex-1 text-center">
-            <p className="text-xs text-muted-foreground">{lang === 'en' ? 'Selected day' : 'Выбранный день'}</p>
-            <p className="truncate font-semibold">{format(selectedDate, 'EEEE, d MMMM', { locale })}</p>
+            <p className="text-xs text-muted-foreground lg:hidden">{lang === 'en' ? 'Selected day' : 'Выбранный день'}</p>
+            <p className="truncate font-semibold lg:hidden">{format(selectedDate, 'EEEE, d MMMM', { locale })}</p>
+            <p className="hidden lg:block font-semibold capitalize text-lg">{calendarView === 'week' ? `${format(weekDays[0], 'd MMM', { locale })} — ${format(weekDays[6], 'd MMM yyyy', { locale })}` : format(selectedDate, 'EEEE, d MMMM', { locale })}</p>
             {!isSameDay(selectedDate, new Date()) && (
               <button
                 type="button"
@@ -615,15 +646,14 @@ const TrainerCalendar = ({ lang, clients, onSessionChange }: Props) => {
             )}
           </div>
 
-          <button
-            onClick={() => setSelectedDate(addDays(selectedDate, 1))}
-            className="flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-secondary/50"
+          <Button variant="outline" size="icon" aria-label={lang === 'en' ? 'Next period' : 'Следующий период'}
+            onClick={() => setSelectedDate(addDays(selectedDate, window.matchMedia('(min-width: 1024px)').matches && calendarView === 'week' ? 7 : 1))}
           >
             <ChevronRight className="h-4 w-4" />
-          </button>
+          </Button>
         </div>
 
-        <div className="grid grid-cols-7 gap-2">
+        <div className={`grid grid-cols-7 gap-2 ${calendarView === 'week' ? 'lg:hidden' : ''}`}>
           {weekDays.map((date) => {
             const active = isSameDay(date, selectedDate);
             const isCurrentDay = isSameDay(date, new Date());
@@ -682,7 +712,11 @@ const TrainerCalendar = ({ lang, clients, onSessionChange }: Props) => {
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 shrink-0">
             <CalendarDays className="h-4 w-4 text-muted-foreground" />
-            <h3 className="font-semibold text-sm">{lang === 'en' ? 'Day calendar' : 'Календарь дня'}</h3>
+            <h3 className="font-semibold text-sm lg:hidden">{lang === 'en' ? 'Day calendar' : 'Календарь дня'}</h3>
+            <div role="group" aria-label={lang === 'en' ? 'Calendar view' : 'Вид календаря'} className="hidden lg:flex bg-secondary/50 rounded-lg p-1 gap-1">
+              <Button size="sm" variant={calendarView === 'week' ? 'default' : 'ghost'} aria-pressed={calendarView === 'week'} onClick={() => { setCalendarView('week'); setOpenEntryId(null); }}>{lang === 'en' ? 'Week' : 'Неделя'}</Button>
+              <Button size="sm" variant={calendarView === 'day' ? 'default' : 'ghost'} aria-pressed={calendarView === 'day'} onClick={() => { setCalendarView('day'); setOpenEntryId(null); }}>{lang === 'en' ? 'Day' : 'День'}</Button>
+            </div>
           </div>
           {!isBlockedDate && (
             <button
@@ -721,7 +755,14 @@ const TrainerCalendar = ({ lang, clients, onSessionChange }: Props) => {
           )}
         </div>
 
+        {calendarView === 'week' && <div className="hidden lg:block">
+          <WeekCalendar lang={lang} days={weekCalendarDays} slots={slots} selectedDate={selectedDate}
+            onOpenDay={(date, entryId) => { setSelectedDate(date); setOpenEntryId(entryId || null); setCalendarView('day'); }}
+            onSelectTime={(date, time) => { setSelectedDate(date); setShowBlockModal(time); }} />
+        </div>}
+        <div className={calendarView === 'week' ? 'lg:hidden' : ''}>
         <DayTimeline
+          initialExpandedId={openEntryId}
           lang={lang}
           slots={slots}
           entries={filteredTimelineEntries}
@@ -835,6 +876,7 @@ const TrainerCalendar = ({ lang, clients, onSessionChange }: Props) => {
             }
           }}
         />
+        </div>
       </section>
 
       {showBlockModal !== null && (

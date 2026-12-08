@@ -30,6 +30,9 @@
     --body-surface: 32 13% 72%;
     --body-light: 0 0% 100%;
     --body-ghost: 170 30% 45%;
+    --calendar-personal: 210 75% 55%;
+    --calendar-reload: 170 65% 42%;
+    --calendar-travel: 30 85% 52%;
 
     --sidebar-background: 0 0% 100%;
     --sidebar-foreground: 0 0% 8%;
