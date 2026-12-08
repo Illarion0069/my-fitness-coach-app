@@ -4,10 +4,11 @@ import { Reorder, useDragControls } from 'framer-motion';
 interface DraggableClientRowProps {
   value: string;
   disabled: boolean;
+  className?: string;
   children: (dragHandleProps: { onPointerDown: (e: React.PointerEvent) => void }) => ReactNode;
 }
 
-const DraggableClientRow = ({ value, disabled, children }: DraggableClientRowProps) => {
+const DraggableClientRow = ({ value, disabled, className, children }: DraggableClientRowProps) => {
   const controls = useDragControls();
   const [isDragging, setIsDragging] = useState(false);
 
@@ -24,6 +25,7 @@ const DraggableClientRow = ({ value, disabled, children }: DraggableClientRowPro
       dragListener={false}
       dragControls={controls}
       onDragEnd={() => setIsDragging(false)}
+      className={className}
       style={{ touchAction: isDragging ? 'none' : 'auto' }}
     >
       {children({ onPointerDown: handlePointerDown })}

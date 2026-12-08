@@ -412,8 +412,8 @@ const AdminSection = () => {
   };
 
   return (
-    <section className="min-h-screen bg-background px-5 pb-[calc(6rem+env(safe-area-inset-bottom,0px))] md:pb-24" style={{ paddingTop: 'max(env(safe-area-inset-top, 20px), 20px)' }}>
-      <div className="max-w-lg mx-auto">
+    <section className="min-h-screen bg-background px-5 pb-[calc(6rem+env(safe-area-inset-bottom,0px))] md:px-8 md:pb-24 xl:px-10" style={{ paddingTop: 'max(env(safe-area-inset-top, 20px), 20px)' }}>
+      <div className="max-w-lg mx-auto lg:max-w-none">
         {/* Frozen: chat feature disabled for now */}
         {/* <GuestChatRequests /> */}
         <div className="flex items-center gap-3 mb-6">
@@ -454,7 +454,7 @@ const AdminSection = () => {
         </div>
 
         {/* View mode tabs */}
-        <div className="flex gap-1 mb-4 bg-secondary/50 rounded-xl p-1">
+        <div className="flex gap-1 mb-4 bg-secondary/50 rounded-xl p-1 lg:mb-6 lg:max-w-xl">
           <button
             onClick={() => setViewMode('clients')}
             className={`flex-1 text-xs font-bold py-2 rounded-lg flex items-center justify-center gap-1.5 transition-colors ${
@@ -631,7 +631,7 @@ const AdminSection = () => {
 
           </div>
 
-          <Reorder.Group axis="y" values={clientOrder} onReorder={handleReorder} className="space-y-1.5">
+          <Reorder.Group axis="y" values={clientOrder} onReorder={handleReorder} className="space-y-1.5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-3 lg:space-y-0 2xl:grid-cols-3">
             {filteredClientOrder.map((userId) => {
               const client = clients.find(c => c.user_id === userId);
               if (!client) return null;
@@ -639,7 +639,7 @@ const AdminSection = () => {
               const clientPkgs = packages[client.user_id] || [];
 
               return (
-                <DraggableClientRow key={userId} value={userId} disabled={isOpen}>
+                <DraggableClientRow key={userId} value={userId} disabled={isOpen} className={isOpen ? 'lg:col-span-2 2xl:col-span-3' : undefined}>
                 {(dragHandle) => (
                 <div className="bg-card border border-border/50 rounded-xl overflow-hidden">
                   <div className="w-full px-2.5 py-2 flex items-center gap-2">

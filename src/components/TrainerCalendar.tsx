@@ -590,7 +590,8 @@ const TrainerCalendar = ({ lang, clients, onSessionChange }: Props) => {
 
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 lg:grid lg:grid-cols-[300px_minmax(0,1fr)] lg:items-start lg:gap-5 lg:space-y-0 xl:grid-cols-[340px_minmax(0,1fr)]">
+      <div className="space-y-4 lg:sticky lg:top-24">
       <div className="rounded-2xl border border-border bg-card p-4 space-y-4">
         <div className="flex items-center justify-between gap-3">
           <button
@@ -675,8 +676,9 @@ const TrainerCalendar = ({ lang, clients, onSessionChange }: Props) => {
           )}
         </div>
       )}
+      </div>
 
-      <section className="space-y-3">
+      <section className="mt-4 space-y-3 lg:mt-0">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 shrink-0">
             <CalendarDays className="h-4 w-4 text-muted-foreground" />

@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback } from 'react';
+import { useState, useRef, useCallback, useEffect } from 'react';
 import { Clock3, RotateCw, Trash2, X, GripVertical, Check, ChevronUp, ChevronDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -109,10 +109,17 @@ const DayTimeline = ({
   const dragStartTop = useRef(0);
   const dragEntryRef = useRef<TimelineEntry | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
 
   const positionedEntries = positionEntries(entries);
   const startMinutes = slots.length > 0 ? getMinutes(slots[0]) : 0;
   const totalHeight = Math.max(slots.length * SLOT_HEIGHT, SLOT_HEIGHT * 8);
+
+  useEffect(() => {
+    if (!window.matchMedia('(min-width: 1024px)').matches || !scrollContainerRef.current) return;
+    const morningTop = ((7 * 60 - startMinutes) / 30) * SLOT_HEIGHT;
+    scrollContainerRef.current.scrollTop = Math.max(0, morningTop - SLOT_HEIGHT);
+  }, [startMinutes]);
   const now = new Date();
   const nowMinutes = now.getHours() * 60 + now.getMinutes();
   const showNowLine = isToday && nowMinutes >= startMinutes && nowMinutes <= startMinutes + slots.length * 30;
@@ -184,7 +191,7 @@ const DayTimeline = ({
 
   return (
     <>
-    <div className="rounded-2xl border border-border bg-card overflow-hidden pt-2 pb-20">
+    <div ref={scrollContainerRef} className="rounded-2xl border border-border bg-card overflow-hidden pt-2 pb-20 lg:max-h-[68vh] lg:overflow-y-auto lg:overscroll-contain lg:pb-6">
       <div className="grid grid-cols-[58px_minmax(0,1fr)]">
         <div className="border-r border-border/60 bg-secondary/20">
           {slots.map((slot) => (

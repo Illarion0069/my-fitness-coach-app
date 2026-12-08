@@ -377,7 +377,7 @@ const FinanceStatsView = ({ lang }: FinanceStatsViewProps) => {
       </div>
 
       {/* Key metrics grid — denser */}
-      <div className="grid grid-cols-2 gap-2">
+      <div className={`grid grid-cols-2 gap-2 md:grid-cols-3 lg:gap-3 ${showExpectedRevenue ? 'lg:grid-cols-5' : 'lg:grid-cols-4'}`}>
         <MetricCard
           icon={<DollarSign className="w-3.5 h-3.5" />}
           label={lang === 'en' ? 'Revenue · personal' : 'Оборот · персональные'}
@@ -418,7 +418,7 @@ const FinanceStatsView = ({ lang }: FinanceStatsViewProps) => {
           bgColor="bg-purple-500/10"
         />
         {reloadDetails.items.length > 0 && (
-          <div className="col-span-2 bg-card border border-border/50 rounded-xl p-3 flex items-center gap-3">
+          <div className={`col-span-2 bg-card border border-border/50 rounded-xl p-3 flex items-center gap-3 md:col-span-3 ${showExpectedRevenue ? 'lg:col-span-5' : 'lg:col-span-4'}`}>
             <div className="w-8 h-8 rounded-lg bg-teal-500/10 flex items-center justify-center text-teal-500 shrink-0">
               <Users className="w-4 h-4" />
             </div>
@@ -436,6 +436,7 @@ const FinanceStatsView = ({ lang }: FinanceStatsViewProps) => {
         )}
       </div>
 
+      <div className="space-y-4 lg:grid lg:grid-cols-3 lg:items-start lg:gap-4 lg:space-y-0">
       {/* Expenses */}
       <div className="bg-card border border-border/50 rounded-2xl p-4">
         <div className="flex items-center justify-between gap-3 mb-1">
@@ -623,6 +624,7 @@ const FinanceStatsView = ({ lang }: FinanceStatsViewProps) => {
           <p className="text-xs text-muted-foreground">{lang === 'en' ? 'No packages sold this month' : 'Нет продаж в этом месяце'}</p>
         )}
       </div>
+      </div>
     </div>
   );
 };
@@ -636,12 +638,12 @@ function MetricCard({ icon, label, value, sub, color, bgColor }: {
   bgColor: string;
 }) {
   return (
-    <div className="bg-card border border-border/50 rounded-xl p-2.5">
+    <div className="bg-card border border-border/50 rounded-xl p-2.5 lg:p-3.5">
       <div className={`w-7 h-7 rounded-lg ${bgColor} flex items-center justify-center ${color} mb-1.5`}>
         {icon}
       </div>
-      <p className="text-[10px] text-muted-foreground mb-0.5 leading-tight">{label}</p>
-      <p className="text-base font-extrabold leading-tight">{value}</p>
+      <p className="text-[10px] text-muted-foreground mb-0.5 leading-tight lg:text-[11px]">{label}</p>
+      <p className="text-base font-extrabold leading-tight lg:text-lg">{value}</p>
       {sub && <p className="text-[9px] text-muted-foreground mt-0.5">{sub}</p>}
     </div>
   );

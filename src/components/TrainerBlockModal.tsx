@@ -141,13 +141,12 @@ const TrainerBlockModal = ({ lang, hour, initialTime, date, dayOfWeek, clients, 
     : ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
 
   return createPortal(
-    <div className="fixed inset-0 z-[100] flex items-end justify-center bg-black/60 backdrop-blur-sm" onClick={onClose}>
+    <div className="fixed inset-0 z-[100] flex items-end justify-center bg-black/60 backdrop-blur-sm lg:items-center" onClick={onClose}>
       <div
-        className="bg-card border border-border/50 rounded-t-2xl w-full max-w-md shadow-xl animate-slide-up"
+        className="bg-card border border-border/50 rounded-t-2xl w-full max-w-md shadow-xl animate-slide-up pb-[calc(env(safe-area-inset-bottom,0px)+80px)] lg:rounded-2xl lg:pb-5"
         onClick={e => e.stopPropagation()}
-        style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 80px)' }}
       >
-        <div className="flex justify-center pt-2 pb-3">
+        <div className="flex justify-center pt-2 pb-3 lg:hidden">
           <div className="w-10 h-1 rounded-full bg-muted-foreground/20" />
         </div>
 
