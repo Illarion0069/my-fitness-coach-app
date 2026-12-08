@@ -1,11 +1,15 @@
 .seasonal-snow {
-  --snow-color: 0 0% 100%;
+  --snow-color: 205 18% 44%;
   position: fixed;
   inset: 0;
   z-index: 100;
   overflow: hidden;
   pointer-events: none;
   user-select: none;
+}
+
+.dark .seasonal-snow {
+  --snow-color: 0 0% 100%;
 }
 
 .seasonal-snow__flake {
