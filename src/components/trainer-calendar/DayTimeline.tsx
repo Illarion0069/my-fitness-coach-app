@@ -257,7 +257,7 @@ const DayTimeline = ({
           {/* Backdrop to close expanded card */}
           {expandedId && (
             <div
-              className="absolute inset-0 z-25"
+              className="absolute inset-0 z-[25]"
               style={{ height: totalHeight }}
               onClick={() => { setExpandedId(null); setEditingTime(null); }}
             />
@@ -286,7 +286,7 @@ const DayTimeline = ({
                 className={cn(
                   'absolute rounded-xl border shadow-sm transition-[height,box-shadow]',
                   toneClasses[entry.tone],
-                  isExpanded && 'z-30 ring-2 ring-primary/30 shadow-lg',
+                  isExpanded && 'z-30 bg-card ring-2 ring-primary/30 shadow-lg',
                   isDragging && 'z-40 shadow-xl opacity-90 scale-[1.03]',
                   !isDragging && !isExpanded && 'z-20',
                 )}
