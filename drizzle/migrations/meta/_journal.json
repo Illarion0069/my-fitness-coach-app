@@ -15,6 +15,13 @@
       "when": 1796125249197,
       "tag": "0001_restrict_progress_photo_writes",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796736349163,
+      "tag": "0002_create_trainer_expenses",
+      "breakpoints": true
     }
   ]
 }

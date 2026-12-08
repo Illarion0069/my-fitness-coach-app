@@ -1045,6 +1045,37 @@ export type Database = {
         }
         Relationships: []
       }
+      trainer_expenses: {
+        Row: {
+          amount: number
+          created_at: string
+          expense_date: string
+          id: string
+          title: string
+          trainer_user_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          created_at?: string
+          expense_date: string
+          id?: string
+          title: string
+          trainer_user_id: string
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          expense_date?: string
+          id?: string
+          title?: string
+          trainer_user_id?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       trainer_working_hours: {
         Row: {
           blocked_dates: string[] | null

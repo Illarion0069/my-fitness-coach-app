@@ -1,16 +1,20 @@
 import { useEffect, useState, useMemo } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import { DollarSign, TrendingUp, Users, Calendar, ChevronLeft, ChevronRight, Activity } from 'lucide-react';
+import { DollarSign, TrendingUp, Users, Calendar, ChevronLeft, ChevronRight, Activity, Receipt, Plus, Trash2 } from 'lucide-react';
 import { format, startOfMonth, endOfMonth, subMonths, addMonths, eachWeekOfInterval, eachDayOfInterval, getDay } from 'date-fns';
 import { ru } from 'date-fns/locale';
+import { useAuth } from '@/contexts/AuthContext';
 import {
   calculateEarnedPersonalRevenue,
   calculateExpectedPersonalRevenue,
   calculateMonthlyPersonalRevenue,
+  calculateMonthlyProfit,
+  sumMonthlyExpenses,
   getPackagePrice,
   isFreeClient,
   isPayPerSession,
   shouldShowExpectedRevenue,
+  type FinanceExpenseRecord as ExpenseRecord,
   type FinanceLedgerEntry as LedgerEntry,
   type FinancePackageRecord as PackageRecord,
   type FinanceProfileRecord as ProfileRecord,
@@ -35,29 +39,48 @@ interface BlockRecord {
 
 const RELOAD_RATE_PER_CLASS = 25;
 
+function cyprusToday(): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Nicosia',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date());
+}
+
 const FinanceStatsView = ({ lang }: FinanceStatsViewProps) => {
+  const { user } = useAuth();
   const [packages, setPackages] = useState<PackageRecord[]>([]);
   const [ledger, setLedger] = useState<LedgerEntry[]>([]);
   const [sessions, setSessions] = useState<SessionRecord[]>([]);
   const [profiles, setProfiles] = useState<ProfileRecord[]>([]);
   const [blocks, setBlocks] = useState<BlockRecord[]>([]);
+  const [expenses, setExpenses] = useState<ExpenseRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [currentMonth, setCurrentMonth] = useState(new Date());
+  const [showExpenseForm, setShowExpenseForm] = useState(false);
+  const [expenseTitle, setExpenseTitle] = useState('');
+  const [expenseAmount, setExpenseAmount] = useState('');
+  const [expenseDate, setExpenseDate] = useState(cyprusToday);
+  const [expenseSaving, setExpenseSaving] = useState(false);
+  const [expenseError, setExpenseError] = useState('');
 
   useEffect(() => {
     const fetch = async () => {
-      const [{ data: pkgs }, { data: ldg }, { data: sess }, { data: profs }, { data: blks }] = await Promise.all([
+      const [{ data: pkgs }, { data: ldg }, { data: sess }, { data: profs }, { data: blks }, { data: exp }] = await Promise.all([
         supabase.from('client_packages').select('*').order('purchased_at', { ascending: false }),
         supabase.from('session_ledger').select('*').order('created_at', { ascending: false }),
         supabase.from('scheduled_sessions').select('id, user_id, session_date, is_recurring, is_deducted, notes'),
         supabase.from('profiles').select('user_id, full_name, archived_at'),
         supabase.from('trainer_blocks').select('id, block_type, block_date, block_time, duration_minutes, is_recurring, recurrence_day, title, recurring_exceptions'),
+        supabase.from('trainer_expenses').select('*').order('expense_date', { ascending: false }),
       ]);
       setPackages((pkgs || []) as PackageRecord[]);
       setLedger((ldg || []) as LedgerEntry[]);
       setSessions((sess || []) as SessionRecord[]);
       setProfiles((profs || []) as ProfileRecord[]);
       setBlocks((blks || []) as BlockRecord[]);
+      setExpenses((exp || []) as ExpenseRecord[]);
       setLoading(false);
     };
     fetch();
@@ -122,7 +145,7 @@ const FinanceStatsView = ({ lang }: FinanceStatsViewProps) => {
       doneHours: doneClasses,
       doneRevenue: doneClasses * RELOAD_RATE_PER_CLASS,
     };
-  }, [blocks, monthStart, monthEnd, lang]);
+  }, [blocks, monthStart, monthEnd]);
 
   const reloadRevenue = reloadDetails.totalRevenue;
   const reloadHours = reloadDetails.totalHours;
@@ -191,6 +214,67 @@ const FinanceStatsView = ({ lang }: FinanceStatsViewProps) => {
     monthStart,
     monthEnd,
   }), [ledger, packages, noPackageSessionCounts, profiles, monthStart, monthEnd]);
+
+  const monthExpenses = useMemo(() => {
+    const startKey = format(monthStart, 'yyyy-MM-dd');
+    const endKey = format(monthEnd, 'yyyy-MM-dd');
+    return expenses
+      .filter(expense => expense.expense_date >= startKey && expense.expense_date <= endKey)
+      .sort((a, b) => b.expense_date.localeCompare(a.expense_date) || b.created_at.localeCompare(a.created_at));
+  }, [expenses, monthStart, monthEnd]);
+  const expensesTotal = useMemo(
+    () => sumMonthlyExpenses(expenses, monthStart, monthEnd),
+    [expenses, monthStart, monthEnd],
+  );
+  const monthlyProfit = calculateMonthlyProfit(earnedRevenue, expensesTotal);
+  const formatMoney = (value: number) => `€${value.toLocaleString(lang === 'ru' ? 'ru-RU' : 'en-GB', {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  })}`;
+
+  const addExpense = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!user) return;
+    const amount = Number(expenseAmount.replace(',', '.'));
+    if (!expenseTitle.trim() || !Number.isFinite(amount) || amount <= 0 || !expenseDate) {
+      setExpenseError(lang === 'en' ? 'Enter a name, a positive amount and a date.' : 'Укажите название, положительную сумму и дату.');
+      return;
+    }
+
+    setExpenseSaving(true);
+    setExpenseError('');
+    const { data, error } = await supabase.from('trainer_expenses').insert({
+      trainer_user_id: user.id,
+      title: expenseTitle.trim(),
+      amount,
+      expense_date: expenseDate,
+    }).select().single();
+
+    if (error) {
+      setExpenseError(lang === 'en' ? 'Could not save the expense. Please try again.' : 'Не удалось сохранить расход. Попробуйте ещё раз.');
+    } else {
+      setExpenses(current => [data as ExpenseRecord, ...current]);
+      setExpenseTitle('');
+      setExpenseAmount('');
+      setShowExpenseForm(false);
+    }
+    setExpenseSaving(false);
+  };
+
+  const deleteExpense = async (expense: ExpenseRecord) => {
+    const confirmed = window.confirm(lang === 'en'
+      ? `Delete expense “${expense.title}”?`
+      : `Удалить расход «${expense.title}»?`);
+    if (!confirmed) return;
+
+    setExpenseError('');
+    const { error } = await supabase.from('trainer_expenses').delete().eq('id', expense.id);
+    if (error) {
+      setExpenseError(lang === 'en' ? 'Could not delete the expense. Please try again.' : 'Не удалось удалить расход. Попробуйте ещё раз.');
+      return;
+    }
+    setExpenses(current => current.filter(item => item.id !== expense.id));
+  };
 
   // Expected personal-training income, shown only for the next calendar month.
   const expectedMonthlyRevenue = useMemo(() => calculateExpectedPersonalRevenue({
@@ -304,7 +388,8 @@ const FinanceStatsView = ({ lang }: FinanceStatsViewProps) => {
         <MetricCard
           icon={<TrendingUp className="w-3.5 h-3.5" />}
           label={lang === 'en' ? 'Monthly profit · personal' : 'Прибыль за месяц · персональные'}
-          value={`€${earnedRevenue.toLocaleString()}`}
+          value={formatMoney(monthlyProfit)}
+          sub={`${formatMoney(earnedRevenue)} − ${formatMoney(expensesTotal)} ${lang === 'en' ? 'expenses' : 'расходов'}`}
           color="text-blue-500"
           bgColor="bg-blue-500/10"
         />
@@ -317,6 +402,13 @@ const FinanceStatsView = ({ lang }: FinanceStatsViewProps) => {
             bgColor="bg-amber-500/10"
           />
         )}
+        <MetricCard
+          icon={<Receipt className="w-3.5 h-3.5" />}
+          label={lang === 'en' ? 'Expenses' : 'Расходы'}
+          value={formatMoney(expensesTotal)}
+          color="text-destructive"
+          bgColor="bg-destructive/10"
+        />
         <MetricCard
           icon={<Activity className="w-3.5 h-3.5" />}
           label={lang === 'en' ? 'Sessions' : 'Тренировок'}
@@ -341,6 +433,116 @@ const FinanceStatsView = ({ lang }: FinanceStatsViewProps) => {
               €{RELOAD_RATE_PER_CLASS}/{lang === 'en' ? 'class' : 'занятие'}
             </p>
           </div>
+        )}
+      </div>
+
+      {/* Expenses */}
+      <div className="bg-card border border-border/50 rounded-2xl p-4">
+        <div className="flex items-center justify-between gap-3 mb-1">
+          <h3 className="text-xs font-bold flex items-center gap-2">
+            <Receipt className="w-4 h-4 text-destructive" />
+            {lang === 'en' ? 'Expenses' : 'Расходы'} · {formatMoney(expensesTotal)}
+          </h3>
+          <button
+            type="button"
+            onClick={() => {
+              if (!showExpenseForm) {
+                const today = cyprusToday();
+                const selectedMonthKey = format(currentMonth, 'yyyy-MM');
+                setExpenseDate(today.startsWith(selectedMonthKey) ? today : `${selectedMonthKey}-01`);
+              }
+              setShowExpenseForm(current => !current);
+              setExpenseError('');
+            }}
+            className="flex items-center gap-1 text-[11px] font-semibold text-primary hover:opacity-80 transition-opacity"
+          >
+            <Plus className={`w-3.5 h-3.5 transition-transform ${showExpenseForm ? 'rotate-45' : ''}`} />
+            {showExpenseForm
+              ? (lang === 'en' ? 'Cancel' : 'Отмена')
+              : (lang === 'en' ? 'Add' : 'Добавить')}
+          </button>
+        </div>
+        <p className="text-[10px] text-muted-foreground mb-3">
+          {lang === 'en'
+            ? 'For example: gym rent, taxes or equipment. Expenses reduce monthly profit.'
+            : 'Например: аренда зала, налоги или оборудование. Расходы уменьшают прибыль за месяц.'}
+        </p>
+
+        {showExpenseForm && (
+          <form onSubmit={addExpense} className="grid grid-cols-2 gap-2 mb-3 p-3 bg-secondary/30 rounded-xl">
+            <label className="col-span-2 text-[10px] text-muted-foreground">
+              {lang === 'en' ? 'Expense name' : 'Название расхода'}
+              <input
+                value={expenseTitle}
+                onChange={event => setExpenseTitle(event.target.value)}
+                placeholder={lang === 'en' ? 'Gym rent' : 'Аренда зала'}
+                required
+                maxLength={120}
+                className="mt-1 w-full bg-background border border-border/50 rounded-lg px-3 py-2 text-xs text-foreground outline-none focus:border-primary/50"
+              />
+            </label>
+            <label className="text-[10px] text-muted-foreground">
+              {lang === 'en' ? 'Amount, €' : 'Сумма, €'}
+              <input
+                type="number"
+                min="0.01"
+                step="0.01"
+                inputMode="decimal"
+                value={expenseAmount}
+                onChange={event => setExpenseAmount(event.target.value)}
+                placeholder="0.00"
+                required
+                className="mt-1 w-full bg-background border border-border/50 rounded-lg px-3 py-2 text-xs text-foreground outline-none focus:border-primary/50"
+              />
+            </label>
+            <label className="text-[10px] text-muted-foreground">
+              {lang === 'en' ? 'Date' : 'Дата'}
+              <input
+                type="date"
+                value={expenseDate}
+                onChange={event => setExpenseDate(event.target.value)}
+                required
+                className="mt-1 w-full bg-background border border-border/50 rounded-lg px-3 py-2 text-xs text-foreground outline-none focus:border-primary/50"
+              />
+            </label>
+            <button
+              type="submit"
+              disabled={expenseSaving}
+              className="col-span-2 bg-primary text-primary-foreground rounded-lg py-2 text-xs font-bold disabled:opacity-50"
+            >
+              {expenseSaving
+                ? (lang === 'en' ? 'Saving…' : 'Сохранение…')
+                : (lang === 'en' ? 'Save expense' : 'Сохранить расход')}
+            </button>
+          </form>
+        )}
+
+        {expenseError && <p role="alert" className="text-[11px] text-destructive mb-3">{expenseError}</p>}
+
+        {monthExpenses.length > 0 ? (
+          <div className="space-y-1.5">
+            {monthExpenses.map(expense => (
+              <div key={expense.id} className="flex items-center gap-2 text-xs bg-secondary/30 rounded-xl px-3 py-2">
+                <div className="flex-1 min-w-0">
+                  <p className="font-semibold truncate">{expense.title}</p>
+                  <p className="text-[10px] text-muted-foreground">
+                    {format(new Date(`${expense.expense_date}T12:00:00`), 'd MMM yyyy', { locale: lang === 'ru' ? ru : undefined })}
+                  </p>
+                </div>
+                <span className="font-bold shrink-0">{formatMoney(Number(expense.amount))}</span>
+                <button
+                  type="button"
+                  onClick={() => deleteExpense(expense)}
+                  aria-label={lang === 'en' ? `Delete expense ${expense.title}` : `Удалить расход ${expense.title}`}
+                  className="p-1.5 text-muted-foreground hover:text-destructive transition-colors"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="text-xs text-muted-foreground">{lang === 'en' ? 'No expenses this month' : 'В этом месяце расходов нет'}</p>
         )}
       </div>
 

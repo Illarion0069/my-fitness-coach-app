@@ -3,7 +3,9 @@ import {
   calculateEarnedPersonalRevenue,
   calculateExpectedPersonalRevenue,
   calculateMonthlyPersonalRevenue,
+  calculateMonthlyProfit,
   shouldShowExpectedRevenue,
+  sumMonthlyExpenses,
   type FinanceLedgerEntry,
   type FinancePackageRecord,
   type FinanceProfileRecord,
@@ -81,6 +83,35 @@ describe('personal-only finance totals', () => {
     ];
 
     expect(calculateExpectedPersonalRevenue({ ...sharedInput, sessions })).toBe(670);
+  });
+});
+
+describe('monthly profit after expenses', () => {
+  const expenses = [
+    {
+      id: 'expense-1', trainer_user_id: 'trainer-1', title: 'Gym rent', amount: 150.5,
+      expense_date: '2026-12-01', created_at: '2026-12-01T10:00:00Z', updated_at: '2026-12-01T10:00:00Z',
+    },
+    {
+      id: 'expense-2', trainer_user_id: 'trainer-1', title: 'Equipment', amount: 49.5,
+      expense_date: '2026-12-31', created_at: '2026-12-31T10:00:00Z', updated_at: '2026-12-31T10:00:00Z',
+    },
+    {
+      id: 'expense-3', trainer_user_id: 'trainer-1', title: 'Next month rent', amount: 500,
+      expense_date: '2027-01-01', created_at: '2027-01-01T10:00:00Z', updated_at: '2027-01-01T10:00:00Z',
+    },
+  ];
+
+  it('adds the two December expenses and excludes January', () => {
+    expect(sumMonthlyExpenses(expenses, monthStart, monthEnd)).toBe(200);
+  });
+
+  it('calculates €1,000 personal income minus €200 expenses as €800 profit', () => {
+    expect(calculateMonthlyProfit(1000, 200)).toBe(800);
+  });
+
+  it('keeps a loss visible instead of replacing it with zero', () => {
+    expect(calculateMonthlyProfit(100, 150.25)).toBe(-50.25);
   });
 });
 

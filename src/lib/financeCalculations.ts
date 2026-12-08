@@ -1,4 +1,4 @@
-import { eachWeekOfInterval } from 'date-fns';
+import { eachWeekOfInterval, format } from 'date-fns';
 
 export interface FinancePackageRecord {
   id: string;
@@ -155,6 +155,35 @@ export function calculateExpectedPersonalRevenue({
   });
 
   return Math.round(total + getNoPackageRevenue(noPackageSessionCounts, profiles));
+}
+
+export interface FinanceExpenseRecord {
+  id: string;
+  trainer_user_id: string;
+  title: string;
+  amount: number;
+  expense_date: string;
+  created_at: string;
+  updated_at: string;
+}
+
+/** Expenses use their stored Limassol calendar date, with no device-timezone conversion. */
+export function sumMonthlyExpenses(
+  expenses: FinanceExpenseRecord[],
+  monthStart: Date,
+  monthEnd: Date,
+): number {
+  const startKey = format(monthStart, 'yyyy-MM-dd');
+  const endKey = format(monthEnd, 'yyyy-MM-dd');
+  const total = expenses
+    .filter(expense => expense.expense_date >= startKey && expense.expense_date <= endKey)
+    .reduce((sum, expense) => sum + Number(expense.amount), 0);
+  return Math.round(total * 100) / 100;
+}
+
+/** Monthly profit is personal income minus expenses; a negative result is kept visible. */
+export function calculateMonthlyProfit(personalIncome: number, expensesTotal: number): number {
+  return Math.round((personalIncome - expensesTotal) * 100) / 100;
 }
 
 /** The forecast is shown only while viewing the next Cyprus calendar month. */
