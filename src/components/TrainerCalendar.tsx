@@ -6,6 +6,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import TrainerBlockModal from './TrainerBlockModal';
 import DayTimeline, { type TimelineEntry } from './trainer-calendar/DayTimeline';
+import { trainerDaySlots } from './trainer-calendar/daySlots';
 import { sessionAdded, sessionCancelled, sessionMoved, type BiText } from '@/lib/scheduleNotifications';
 
 interface Profile {
@@ -523,17 +524,7 @@ const TrainerCalendar = ({ lang, clients, onSessionChange }: Props) => {
     }
   };
 
-  const slots = useMemo(() => {
-    const endHour = Math.max(WORK_END, WORK_START + 1);
-    const count = (endHour - WORK_START + 1) * 2;
-
-    return Array.from({ length: count }, (_, index) => {
-      const totalMinutes = WORK_START * 60 + index * 30;
-      const hours = Math.floor(totalMinutes / 60);
-      const minutes = totalMinutes % 60;
-      return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
-    });
-  }, []);
+  const slots = trainerDaySlots;
 
   const weekDays = useMemo(() => {
     const weekStart = startOfWeek(selectedDate, { weekStartsOn: 1, locale });

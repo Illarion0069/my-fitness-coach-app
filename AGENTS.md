@@ -1,4 +1,5 @@
 # Architecture rules
+- Keep the trainer calendar's full-day display slots separate from working-hour/booking rules so personal entries are visible without expanding client availability.
 - Mount decorative snowfall once at the app root with pointer events disabled and reduced-motion support; this preserves interactions and keeps animation independent of page state.
 - Calculate nutrition targets in a pure shared Edge/browser policy and load identical profile, latest non-null weight and baseline answers in every nutrition view; this prevents UI and AI budgets from diverging.
 - Resolve localized nutrition first-name forms in a shared server-side policy with UUID-specific overrides and a global AI fallback for unfamiliar names; this preserves personal overrides while applying the general communication style consistently.
