@@ -12,6 +12,17 @@ const corsHeaders = {
 const MAX_ATTEMPTS_PER_IDENTIFIER = 3; // per window
 const MAX_ATTEMPTS_PER_IP = 10;        // per window
 const WINDOW_MINUTES = 15;
+const CONFIRM_MINUTES = 15;
+const SITE_URL = "https://limassol-fitness.com";
+
+async function sendTg(chatId: string, text: string): Promise<boolean> {
+  const res = await fetch(`https://api.telegram.org/bot${Deno.env.get("TELEGRAM_BOT_TOKEN")}/sendMessage`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ chat_id: chatId, text, parse_mode: "HTML", disable_web_page_preview: true }),
+  });
+  return res.ok;
+}
 
 serve(async (req) => {
   { const __b = blockedResponse(req, corsHeaders); if (__b) return __b; }
@@ -148,6 +159,52 @@ serve(async (req) => {
         });
       }
 
+      // SECURITY: do NOT change the password here. Anyone who knows a phone number
+      // can call this endpoint, so we only send a one-time confirmation link to the
+      // owner's Telegram. The password changes only after the owner taps it.
+      const tokBuf = new Uint8Array(32);
+      crypto.getRandomValues(tokBuf);
+      const token = Array.from(tokBuf, (b) => b.toString(16).padStart(2, "0")).join("");
+      const login = mode === "phone" ? profile.phone : (profile.email || profile.phone);
+      await adminClient.from("password_reset_confirmations").insert({
+        token,
+        user_id: profile.user_id,
+        login,
+        telegram_chat_id: profile.telegram_chat_id,
+        expires_at: new Date(Date.now() + CONFIRM_MINUTES * 60_000).toISOString(),
+      });
+      const link = `${SITE_URL}/?reset_confirm=${token}`;
+      const sent = await sendTg(profile.telegram_chat_id,
+        `🔐 <b>Запрос на сброс пароля</b>\n\n` +
+        `Кто-то запросил новый пароль для вашего аккаунта Limassol Fitness.\n\n` +
+        `Если это вы — откройте ссылку в течение ${CONFIRM_MINUTES} минут, и новый пароль придёт сюда:\n${link}\n\n` +
+        `Если это не вы — просто ничего не делайте. Пароль не изменится.`);
+      if (!sent) {
+        await logAttempt(identifier, false, "delivery_failed");
+        return json({ error: "delivery_failed", message: "Не удалось отправить в Telegram. Свяжитесь с тренером." }, 502);
+      }
+      await logAttempt(identifier, true, "confirm_sent");
+      return json({ success: true, delivered_via: "telegram", needs_confirmation: true });
+    }
+
+    // ACTION: confirm_reset — owner opened the one-time link from Telegram.
+    if (action === "confirm_reset") {
+      const token = String(body.token || "");
+      if (!/^[0-9a-f]{64}$/.test(token)) return json({ error: "invalid_token" }, 400);
+      const { data: rows } = await adminClient
+        .from("password_reset_confirmations")
+        .update({ used_at: new Date().toISOString() })
+        .eq("token", token)
+        .is("used_at", null)
+        .gt("expires_at", new Date().toISOString())
+        .select("user_id, login, telegram_chat_id");
+      const c = rows?.[0];
+      if (!c) return json({ error: "expired", message: "Ссылка устарела или уже использована. Запросите сброс заново." }, 410);
+      const { data: privRoles } = await adminClient
+        .from("user_roles").select("role").eq("user_id", c.user_id).in("role", ["admin", "trainer"]);
+      if (privRoles && privRoles.length > 0) return json({ error: "expired", message: "Ссылка недействительна." }, 410);
+      const profile = { user_id: c.user_id, telegram_chat_id: c.telegram_chat_id };
+      const loginLabel = c.login;
       // Generate strong unique password
       const genPassword = () => {
         const upper = "ABCDEFGHJKLMNPQRSTUVWXYZ";
@@ -189,7 +246,7 @@ serve(async (req) => {
         // 1. Send to Telegram FIRST (dry run — password not applied yet)
         const tgText =
           `🔐 <b>Новый пароль для входа</b>\n\n` +
-          `Логин: <code>${mode === "phone" ? profile.phone : (profile.email || profile.phone)}</code>\n` +
+          `Логин: <code>${loginLabel}</code>\n` +
           `Пароль: <code>${newPassword}</code>\n\n` +
           `Войдите и при желании смените пароль в профиле.\n` +
           `Если вы не запрашивали сброс — сообщите тренеру.`;
@@ -226,23 +283,8 @@ serve(async (req) => {
         // client just gets a second Telegram message on next iteration.
       }
 
-      if (!deliveredOk) {
-        await logAttempt(identifier, false, "delivery_or_update_failed");
-        return json({
-          error: "delivery_failed",
-          message: "Не удалось сбросить пароль. Свяжитесь с тренером.",
-        }, 502);
-      }
-
-      await logAttempt(identifier, true);
-
-      // SECURITY: the new password is never returned to the caller. This endpoint
-      // is public, so anything in this response is readable by anyone who knows a
-      // phone number or email. The password reaches the owner only via Telegram.
-      return json({
-        success: true,
-        delivered_via: "telegram",
-      });
+      if (!deliveredOk) return json({ error: "delivery_failed", message: "Не удалось сбросить пароль. Свяжитесь с тренером." }, 502);
+      return json({ success: true, delivered_via: "telegram" });
     }
 
     // ACTION: request_reset — legacy code-based flow (kept for backwards compat)

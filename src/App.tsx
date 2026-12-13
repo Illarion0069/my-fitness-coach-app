@@ -9,6 +9,7 @@ import NotFound from "./pages/NotFound";
 import LegalPage from "./pages/legal/LegalPage";
 import { LEGAL_PAGES_PUBLIC } from "./pages/legal/legalContent";
 import SeasonalSnow from "./components/SeasonalSnow";
+import ResetConfirmHandler from "./components/ResetConfirmHandler";
 
 const queryClient = new QueryClient();
 
@@ -16,6 +17,7 @@ const App = () => (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
       <SeasonalSnow />
+      <ResetConfirmHandler />
       <Toaster />
       <Sonner />
       <BrowserRouter>

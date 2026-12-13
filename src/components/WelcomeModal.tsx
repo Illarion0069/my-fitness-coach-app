@@ -422,7 +422,7 @@ const WelcomeModal = ({ open, onClose, consultationFlow, onRegistered }: Welcome
                 : step === 'register' ? t('New Client', 'Новый клиент')
                 : step === 'telegram' ? t('Stay Connected', 'Будьте на связи')
                 : step === 'forgot' ? t('Reset Password', 'Сброс пароля')
-                : step === 'forgot-done' ? t('Password Sent', 'Пароль отправлен')
+                : step === 'forgot-done' ? t('Check Telegram', 'Проверьте Telegram')
                 : t('Welcome Back', 'С возвращением')}
             </h3>
             {step === 'welcome' && (
@@ -668,12 +668,12 @@ const WelcomeModal = ({ open, onClose, consultationFlow, onRegistered }: Welcome
                   <p className="text-sm text-foreground">
                     {forgotMode === 'email'
                       ? t(
-                        'We sent a new password to your Telegram or a one-tap sign-in link to your email. If nothing arrives, ask your trainer for a sign-in link.',
-                        'Мы отправили новый пароль в Telegram или ссылку для входа на почту. Если ничего не пришло — попросите у тренера ссылку для входа.'
+                        'We sent a confirmation link to your Telegram or a one-tap sign-in link to your email. If nothing arrives, ask your trainer for a sign-in link.',
+                        'Мы отправили ссылку-подтверждение в Telegram или ссылку для входа на почту. Если ничего не пришло — попросите у тренера ссылку для входа.'
                       )
                       : t(
-                        'A new password has been sent to your Telegram. If nothing arrives, ask your trainer for a sign-in link.',
-                        'Новый пароль отправлен в ваш Telegram. Если ничего не пришло — попросите у тренера ссылку для входа.'
+                        'We sent a confirmation link to your Telegram. Open it and a new password will arrive there. If nothing arrives, ask your trainer for a sign-in link.',
+                        'Мы отправили ссылку-подтверждение в Telegram. Откройте её — и туда придёт новый пароль. Если ничего не пришло — попросите у тренера ссылку для входа.'
                       )}
                   </p>
                   {forgotDeliveredTo && (
