@@ -124,6 +124,28 @@ serve(async (req) => {
         });
       }
 
+      // SECURITY: never let a public request change the trainer/admin password.
+      // Attackers can trigger this endpoint with the owner's phone number.
+      const { data: privRoles } = await adminClient
+        .from("user_roles")
+        .select("role")
+        .eq("user_id", profile.user_id)
+        .in("role", ["admin", "trainer"]);
+      if (privRoles && privRoles.length > 0) {
+        await logAttempt(identifier, false, "privileged_blocked");
+        await reportSecurityEvent(req, {
+          kind: "privileged_reset_blocked",
+          severity: "attack",
+          detail: "Кто-то запросил сброс пароля для аккаунта тренера. Запрос заблокирован, пароль не изменён.",
+        });
+        return json({
+          success: true,
+          delivered_via: null,
+          auto_login: null,
+          message: "Если аккаунт существует и привязан к Telegram, новый пароль отправлен. Если сообщения нет — свяжитесь с тренером.",
+        });
+      }
+
       // Generate strong unique password
       const genPassword = () => {
         const upper = "ABCDEFGHJKLMNPQRSTUVWXYZ";
