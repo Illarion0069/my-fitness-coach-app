@@ -2,6 +2,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { blockedResponse } from "../_shared/ipBlock.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { reportSecurityEvent } from "../_shared/securityAlert.ts";
+import { isAssignedClient } from "../_shared/clientAccess.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -70,6 +71,12 @@ serve(async (req) => {
     if (client_user_id === user.id) {
       return new Response(JSON.stringify({ error: "Cannot delete yourself" }), {
         status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    if (!(await isAssignedClient(adminClient, user.id, client_user_id))) {
+      return new Response(JSON.stringify({ error: "Forbidden: client is not assigned to this trainer" }), {
+        status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 

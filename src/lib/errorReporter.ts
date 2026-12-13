@@ -76,19 +76,8 @@ export async function reportClientError(input: {
     if (last && now - last < DEDUP_MS) return;
     sentRecently.set(key, now);
 
-    let user_id = "";
-    let user_name = "";
-    try {
-      const { data } = await supabase.auth.getSession();
-      user_id = data.session?.user?.id ?? "";
-      user_name =
-        (data.session?.user?.user_metadata?.full_name as string) ||
-        data.session?.user?.email ||
-        "";
-    } catch {
-      /* not authenticated */
-    }
-
+    // The server derives account attribution from the verified session.
+    // Never trust user IDs or names supplied by the browser payload.
     await supabase.functions.invoke("report-client-error", {
       body: {
         message,
@@ -96,8 +85,6 @@ export async function reportClientError(input: {
         source: input.source || "app",
         url: window.location.href,
         route: window.location.pathname,
-        user_id,
-        user_name,
         user_agent: navigator.userAgent.slice(0, 200),
         online: navigator.onLine,
         user_visible: !!input.userVisible,

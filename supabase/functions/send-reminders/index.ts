@@ -98,7 +98,8 @@ Deno.serve(async (req) => {
 
         const clientName = profile?.full_name || 'Клиент';
         const timeFormatted = `${String(sHour).padStart(2, '0')}:${String(sMinute).padStart(2, '0')}`;
-        const msg = `⏰ <b>Напоминание</b>\n\nТренировка с <b>${clientName}</b> через <b>1 час</b> в <b>${timeFormatted}</b>.`;
+        const safeClientName = clientName.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        const msg = `⏰ <b>Напоминание</b>\n\nТренировка с <b>${safeClientName}</b> через <b>1 час</b> в <b>${timeFormatted}</b>.`;
 
         await fetch(`https://api.telegram.org/bot${telegramBotToken}/sendMessage`, {
           method: 'POST',

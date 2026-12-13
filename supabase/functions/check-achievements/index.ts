@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.177.0/http/server.ts";
 import { blockedResponse } from "../_shared/ipBlock.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { cyprusDateFromTimestamp, isEligibleNutritionScore } from "../_shared/achievementRules.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -74,20 +75,33 @@ async function grantFreeSession(supabase: any, userId: string, reason: string): 
     .maybeSingle();
 
   if (!activePkg) return false;
+  const idempotencyKey = `achievement_${userId}_${reason.replace(/[^a-zA-Z0-9]+/g, "_").slice(0, 80)}`;
+  const { data: existingGrant } = await supabase
+    .from("session_ledger").select("id").eq("idempotency_key", idempotencyKey).maybeSingle();
+  if (existingGrant) return false;
 
   await supabase
     .from("client_packages")
     .update({ total_sessions: activePkg.total_sessions + 1 })
     .eq("id", activePkg.id);
 
-  await supabase.from("session_ledger").insert({
+  const { error: ledgerError } = await supabase.from("session_ledger").insert({
     user_id: userId,
     package_id: activePkg.id,
     delta: 0,
     reason,
     used_before: activePkg.used_sessions,
     used_after: activePkg.used_sessions,
+    idempotency_key: idempotencyKey,
   });
+  if (ledgerError) {
+    // A concurrent duplicate must not leave a second free session behind.
+    await supabase.from("client_packages")
+      .update({ total_sessions: activePkg.total_sessions })
+      .eq("id", activePkg.id)
+      .eq("total_sessions", activePkg.total_sessions + 1);
+    return false;
+  }
 
   return true;
 }
@@ -144,9 +158,7 @@ serve(async (req) => {
       .maybeSingle();
 
     // Use a simple in-memory approach: check header for last call timestamp
-    const rateLimitKey = `achievement_check_${userId}`;
-    const cacheHeader = req.headers.get("x-last-check");
-    // We'll rely on the client to not spam; server-side we just limit DB writes
+    // Achievement inserts and ledger idempotency keys limit repeated writes.
 
     // Fetch existing achievements
     const { data: existingAchievements } = await supabase
@@ -166,13 +178,16 @@ serve(async (req) => {
 
     const { data: foodPhotoDates } = await supabase
       .from("food_photos")
-      .select("log_date")
+      .select("created_at")
       .eq("user_id", userId)
-      .gte("log_date", ninetyDaysAgoStr)
-      .order("log_date", { ascending: false });
+      .gte("created_at", new Date(ninetyDaysAgoStr + "T00:00:00Z").toISOString())
+      .order("created_at", { ascending: false });
 
     if (foodPhotoDates && foodPhotoDates.length > 0) {
-      const uniqueDates = [...new Set(foodPhotoDates.map((p: { log_date: string }) => p.log_date))].sort().reverse();
+      // Server timestamps, not client-selected log_date values, prove a streak.
+      const uniqueDates = [...new Set(foodPhotoDates
+        .map((p: { created_at: string }) => cyprusDateFromTimestamp(p.created_at))
+        .filter((d): d is string => !!d))].sort().reverse();
       
       let streak = 0;
       const todayStr = getLocalToday();
@@ -241,15 +256,19 @@ serve(async (req) => {
 
     const { data: nutritionLogs } = await supabase
       .from("nutrition_logs")
-      .select("ai_score, log_date")
+      .select("ai_score, log_date, ai_analyzed_at")
       .eq("user_id", userId)
       .gte("log_date", lastWeekStartStr)
       .lte("log_date", lastWeekEndStr)
-      .not("ai_score", "is", null);
+      .not("ai_score", "is", null)
+      .not("ai_analyzed_at", "is", null);
 
-    if (nutritionLogs && nutritionLogs.length >= 5) {
+    const eligibleNutritionLogs = (nutritionLogs || []).filter((l: { log_date: string; ai_analyzed_at: string | null }) =>
+      isEligibleNutritionScore(l.log_date, l.ai_analyzed_at)
+    );
+    if (eligibleNutritionLogs.length >= 5) {
       const avgScore = Math.round(
-        nutritionLogs.reduce((sum: number, l: { ai_score: number }) => sum + l.ai_score, 0) / nutritionLogs.length
+        eligibleNutritionLogs.reduce((sum: number, l: { ai_score: number }) => sum + l.ai_score, 0) / eligibleNutritionLogs.length
       );
 
       for (const level of NUTRITION_QUALITY_LEVELS) {
@@ -277,19 +296,23 @@ serve(async (req) => {
 
     const { data: recentNutritionLogs } = await supabase
       .from("nutrition_logs")
-      .select("ai_score, log_date")
+      .select("ai_score, log_date, ai_analyzed_at")
       .eq("user_id", userId)
       .gte("log_date", twelveWeeksAgoStr)
       .not("ai_score", "is", null)
+      .not("ai_analyzed_at", "is", null)
       .order("log_date", { ascending: true });
 
+    const eligibleRecentLogs = (recentNutritionLogs || []).filter((l: { log_date: string; ai_analyzed_at: string | null }) =>
+      isEligibleNutritionScore(l.log_date, l.ai_analyzed_at)
+    );
     let consecutiveWeeks = 0;
     let totalCyclesCompleted = 0;
 
-    if (recentNutritionLogs && recentNutritionLogs.length > 0) {
+    if (eligibleRecentLogs.length > 0) {
       // Group scores by week (Monday-based)
       const weekScores: Record<string, number[]> = {};
-      for (const log of recentNutritionLogs) {
+      for (const log of eligibleRecentLogs) {
         const weekStart = getWeekStart(new Date(log.log_date + "T00:00:00"));
         if (!weekScores[weekStart]) weekScores[weekStart] = [];
         weekScores[weekStart].push(log.ai_score);
@@ -343,15 +366,15 @@ serve(async (req) => {
           );
           if (granted) freeSessionGranted = true;
 
-          // Telegram notifications
-          try {
+          // Telegram notifications are sent only when the session was really granted.
+          if (granted) try {
             const { data: clientProfile } = await supabase
               .from("profiles")
               .select("full_name, telegram_chat_id")
               .eq("user_id", userId)
               .single();
 
-            const clientName = clientProfile?.full_name || "Unknown";
+            const clientName = (clientProfile?.full_name || "Unknown").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
             const TELEGRAM_BOT_TOKEN = Deno.env.get("TELEGRAM_BOT_TOKEN");
             const TELEGRAM_CHAT_ID = Deno.env.get("TELEGRAM_CHAT_ID");
 

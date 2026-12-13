@@ -680,8 +680,6 @@ const NutritionDiary = forwardRef<HTMLDivElement, Props>(({ userId, lang, isTrai
           updatePayload.ai_score = null;
           updatePayload.ai_feedback = null;
           updatePayload.ai_analysis = { ...prevAnalysis, invalidated: true, analysis_count: preservedCount };
-          updatePayload.trainer_override_score = null;
-          updatePayload.trainer_override_note = null;
           setAnalysisCount(preservedCount);
         }
         if (Object.keys(updatePayload).length > 0) {

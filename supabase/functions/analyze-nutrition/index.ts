@@ -4,6 +4,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { calculateNutritionTargets } from "../_shared/nutritionTargets.ts";
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { nutritionAddressPolicy, enforcePersonalAddress, AFFECTIONATE_ADDRESS_INSTRUCTIONS } from "../_shared/nutritionAddress.ts";
+import { isAssignedClient } from "../_shared/clientAccess.ts";
 
 const MAX_ANALYSES_PER_DAY = 12;
 const PERSONAL_TARGET_RULES = `\n\n## PERSONAL TARGETS — OVERRIDE ALL GENERIC EXAMPLES
@@ -324,19 +325,19 @@ serve(async (req) => {
       ? (await supabase.rpc("has_role", { _user_id: user.id, _role: "trainer" })).data === true
       : false;
 
-    if (user.id !== user_id && !isTrainer) {
+    if (user.id !== user_id && (!isTrainer || !(await isAssignedClient(supabase, user.id, user_id)))) {
       return jsonResponse({ error: "Forbidden" }, 403);
     }
 
     // --- Rate limit (server-side) ---
     const { data: currentLog } = await supabase
       .from("nutrition_logs")
-      .select("ai_analysis")
+      .select("ai_analysis, ai_analysis_count")
       .eq("user_id", user_id)
       .eq("log_date", log_date)
       .maybeSingle();
 
-    const currentCount = (currentLog?.ai_analysis as Record<string, unknown>)?.analysis_count as number || 0;
+    const currentCount = currentLog?.ai_analysis_count || 0;
     if (currentCount >= MAX_ANALYSES_PER_DAY) {
       return jsonResponse({ error: `Analysis limit reached (max ${MAX_ANALYSES_PER_DAY} per day)` }, 429);
     }
@@ -388,7 +389,7 @@ serve(async (req) => {
       const { error: upsertError } = await supabase
         .from("nutrition_logs")
         .upsert(
-          { user_id, log_date, ai_score: 0, ai_feedback: "Нет данных о питании за этот день / No food data for this day", ai_analysis: emptyAnalysis },
+          { user_id, log_date, ai_score: 0, ai_analyzed_at: new Date().toISOString(), ai_analysis_count: currentCount + 1, ai_feedback: "Нет данных о питании за этот день / No food data for this day", ai_analysis: emptyAnalysis },
           { onConflict: "user_id,log_date" }
         );
       if (upsertError) throw upsertError;
@@ -576,7 +577,7 @@ The personal targets below override ALL generic calorie/protein bands and exampl
           if (firstName) nameSource = "email_prefix";
         }
       } catch (authErr) {
-        console.error(`[analyze-nutrition][NAME] auth lookup failed for user=${user_id}:`, authErr);
+        console.error("[analyze-nutrition][NAME] auth lookup failed", authErr);
       }
     }
 
@@ -585,12 +586,12 @@ The personal targets below override ALL generic calorie/protein bands and exampl
     else firstName = capitalize(firstName);
 
     if (profileErr) {
-      console.error(`[analyze-nutrition][NAME] profile fetch error for user=${user_id}:`, profileErr);
+      console.error("[analyze-nutrition][NAME] profile fetch error", profileErr);
     }
     if (nameFallbackUsed) {
-      console.warn(`[analyze-nutrition][NAME] FALLBACK used for user=${user_id} (profile.full_name="${clientProfile?.full_name || ""}", email="${clientProfile?.email || ""}"). Using "друг".`);
+      console.warn("[analyze-nutrition][NAME] Profile name unavailable; using fallback");
     } else {
-      console.log(`[analyze-nutrition][NAME] user=${user_id} firstName="${firstName}" source=${nameSource}`);
+      console.log(`[analyze-nutrition][NAME] Resolved using ${nameSource}`);
     }
     const fullName = (clientProfile?.full_name as string) || "";
     const originalFirstName = firstName;
@@ -760,7 +761,7 @@ The personal targets below override ALL generic calorie/protein bands and exampl
       const jsonStr = rawContent.replace(/```json\n?/g, "").replace(/```\n?/g, "").trim();
       analysis = JSON.parse(jsonStr);
     } catch {
-      console.error("Failed to parse AI response (len=" + rawContent.length + "):", rawContent.slice(0, 500), "...", rawContent.slice(-300));
+      console.error("Failed to parse AI response (length=" + rawContent.length + ")");
       // Try to salvage top-level score/summary via regex from a truncated response
       const scoreMatch = rawContent.match(/"overall_score"\s*:\s*(\d+)/);
       const sumRuMatch = rawContent.match(/"summary_ru"\s*:\s*"([^"]+)"/);
@@ -917,7 +918,7 @@ The personal targets below override ALL generic calorie/protein bands and exampl
         regenerated = true;
         if (clientLang === "en") analysis.summary_en = fixed;
         else analysis.summary_ru = fixed;
-        console.log(`[analyze-nutrition][NAME] ${clientLang.toUpperCase()} summary regenerated with name "${firstName}"`);
+        console.log(`[analyze-nutrition][NAME] ${clientLang.toUpperCase()} summary regenerated`);
       }
     }
 
@@ -938,7 +939,7 @@ The personal targets below override ALL generic calorie/protein bands and exampl
     const nameUsedInSummary = !nameFallbackUsed && !nameInjected;
 
     if (nameInjected) {
-      console.warn(`[analyze-nutrition][NAME] AI omitted name — server INJECTED. user=${user_id} firstName="${firstName}"`);
+      console.warn("[analyze-nutrition][NAME] AI omitted name; server injected the address");
     }
     analysis.name_debug = {
       first_name: firstName,
@@ -960,7 +961,7 @@ The personal targets below override ALL generic calorie/protein bands and exampl
     const { error: upsertError } = await supabase
       .from("nutrition_logs")
       .upsert(
-        { user_id, log_date, ai_score: score, ai_feedback: feedback, ai_analysis: analysis },
+        { user_id, log_date, ai_score: score, ai_analyzed_at: new Date().toISOString(), ai_analysis_count: currentCount + 1, ai_feedback: feedback, ai_analysis: analysis },
         { onConflict: "user_id,log_date" }
       );
     if (upsertError) throw upsertError;

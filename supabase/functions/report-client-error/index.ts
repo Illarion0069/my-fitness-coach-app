@@ -132,15 +132,35 @@ Deno.serve(async (req) => {
     const url = String(body?.url || "").slice(0, 200);
     const route = String(body?.route || "").slice(0, 100);
     const stack = String(body?.stack || "").slice(0, 900);
-    const userId = String(body?.user_id || "").slice(0, 64);
-    const userName = String(body?.user_name || "").slice(0, 80);
     const userAgent = String(body?.user_agent || "").slice(0, 200);
     const online = body?.online !== false;
     const userVisible = body?.user_visible === true;
-    const occurredAt = String(body?.occurred_at || new Date().toISOString());
+    const occurredAtCandidate = String(body?.occurred_at || "");
+    const occurredAt = Number.isNaN(Date.parse(occurredAtCandidate))
+      ? new Date().toISOString()
+      : new Date(occurredAtCandidate).toISOString();
     const release = String(body?.release || "").slice(0, 60);
     const breadcrumbs = String(body?.breadcrumbs || "").slice(0, 1500);
     const viewport = String(body?.viewport || "").slice(0, 20);
+
+    const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
+    const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const admin = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });
+    let userId = "";
+    let userName = "";
+    const authHeader = req.headers.get("Authorization");
+    if (authHeader?.startsWith("Bearer ")) {
+      const authClient = createClient(SUPABASE_URL, Deno.env.get("SUPABASE_ANON_KEY")!, {
+        global: { headers: { Authorization: authHeader } },
+        auth: { persistSession: false },
+      });
+      const { data: { user } } = await authClient.auth.getUser();
+      if (user) {
+        userId = user.id;
+        const { data: profile } = await admin.from("profiles").select("full_name").eq("user_id", user.id).maybeSingle();
+        userName = profile?.full_name || "";
+      }
+    }
 
     // Признаки атаки в самом тексте ошибки / адресе страницы — отдельный алерт по безопасности
     if (looksMalicious(message) || looksMalicious(url) || looksMalicious(route)) {
@@ -173,12 +193,7 @@ Deno.serve(async (req) => {
 
     // Журнал ошибок: пишем каждое событие, даже если алерт в Telegram задедуплен
     try {
-      const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
-      const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
       if (SUPABASE_URL && SERVICE_KEY) {
-        const admin = createClient(SUPABASE_URL, SERVICE_KEY, {
-          auth: { persistSession: false },
-        });
         await admin.from("client_errors").insert({
           fingerprint: `${source}|${message.replace(/\d+/g, "#").slice(0, 200)}`,
           message,

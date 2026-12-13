@@ -29,6 +29,20 @@
       "when": 1797204593953,
       "tag": "0003_password_reset_confirmations",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797205493370,
+      "tag": "0004_harden_account_and_nutrition_security",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797205660029,
+      "tag": "0005_protect_nutrition_analysis_counter",
+      "breakpoints": true
     }
   ]
 }

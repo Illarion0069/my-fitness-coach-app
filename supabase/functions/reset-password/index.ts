@@ -2,6 +2,8 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { blockedResponse } from "../_shared/ipBlock.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { reportSecurityEvent, looksMalicious } from "../_shared/securityAlert.ts";
+import { isAssignedClient } from "../_shared/clientAccess.ts";
+import { verifyTurnstile } from "../_shared/turnstile.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -81,6 +83,9 @@ serve(async (req) => {
 
     // ACTION: send_new_password — lookup by phone OR email, generate password, deliver via Telegram.
     if (action === "send_new_password") {
+      if (!(await verifyTurnstile(req, body.captchaToken))) {
+        return json({ error: "captcha_failed", message: "Подтвердите, что вы не робот, и попробуйте ещё раз." }, 403);
+      }
       const mode = body.mode === "email" ? "email" : "phone";
       const identifier = String(body.identifier || "").trim();
       if (!identifier || identifier.length < 5 || identifier.length > 100 || looksMalicious(identifier)) {
@@ -287,112 +292,9 @@ serve(async (req) => {
       return json({ success: true, delivered_via: "telegram" });
     }
 
-    // ACTION: request_reset — legacy code-based flow (kept for backwards compat)
-    if (action === "request_reset") {
-      const { phone } = body;
-      if (!phone || typeof phone !== "string" || phone.length < 5) {
-        return json({ error: "Invalid phone number" }, 400);
-      }
-
-      const rl = await isRateLimited(phone);
-      if (rl.limited) {
-        await logAttempt(phone, false, `rate_limit_${rl.reason}`);
-        return json({ error: "rate_limited" }, 429);
-      }
-
-      const { data: profileRows } = await adminClient
-        .from("profiles")
-        .select("user_id, full_name, telegram_chat_id, phone")
-        .eq("phone", phone)
-        .limit(1);
-      const profile = profileRows?.[0];
-
-      if (!profile || !profile.telegram_chat_id) {
-        await logAttempt(phone, false, !profile ? "not_found" : "no_telegram");
-        // Unified response
-        return json({ success: true });
-      }
-
-      const code = String(Math.floor(100000 + Math.random() * 900000));
-
-      await adminClient.from("password_reset_codes").insert({
-        phone,
-        code,
-      });
-
-      const TELEGRAM_BOT_TOKEN = Deno.env.get("TELEGRAM_BOT_TOKEN")!;
-      await fetch(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          chat_id: profile.telegram_chat_id,
-          text: `🔐 Ваш код для сброса пароля: <b>${code}</b>\n\nКод действителен 10 минут.\nЕсли вы не запрашивали сброс — проигнорируйте это сообщение.`,
-          parse_mode: "HTML",
-        }),
-      });
-
-      await logAttempt(phone, true);
-      return json({ success: true });
-    }
-
-    // ACTION: verify_and_reset — client enters code + new password
-    if (action === "verify_and_reset") {
-      const { phone, code, new_password } = body;
-      if (!phone || !code || !new_password) {
-        return json({ error: "Missing fields" }, 400);
-      }
-      if (new_password.length < 8) {
-        return json({ error: "weak_password", message: "Password must be at least 8 characters" }, 400);
-      }
-
-      const { data: resetCode } = await adminClient
-        .from("password_reset_codes")
-        .select("*")
-        .eq("phone", phone)
-        .eq("code", code)
-        .eq("used", false)
-        .gte("expires_at", new Date().toISOString())
-        .order("created_at", { ascending: false })
-        .limit(1)
-        .maybeSingle();
-
-      if (!resetCode) {
-        await reportSecurityEvent(req, {
-          kind: "brute_force_reset",
-          severity: "suspicious",
-          detail: "Введён неверный код восстановления пароля — возможен подбор кода.",
-        });
-        return json({ error: "invalid_code" }, 400);
-      }
-
-      await adminClient
-        .from("password_reset_codes")
-        .update({ used: true })
-        .eq("id", resetCode.id);
-
-      const { data: profile } = await adminClient
-        .from("profiles")
-        .select("user_id")
-        .eq("phone", phone)
-        .maybeSingle();
-
-      if (!profile) {
-        return json({ error: "User not found" }, 404);
-      }
-
-      const { error } = await adminClient.auth.admin.updateUserById(profile.user_id, {
-        password: new_password,
-      });
-
-      if (error) {
-        const msg = (error.message || "").toLowerCase();
-        let code = "update_failed";
-        if (msg.includes("pwned") || msg.includes("compromised") || msg.includes("breach")) code = "pwned_password";
-        else if (msg.includes("weak") || msg.includes("short") || msg.includes("at least")) code = "weak_password";
-        return json({ error: code, message: error.message }, 400);
-      }
-
-      return json({ success: true });
+    // Legacy six-digit codes are disabled. Use the confirmed Telegram-link flow above.
+    if (action === "request_reset" || action === "verify_and_reset") {
+      return json({ error: "legacy_reset_disabled", message: "Запросите ссылку-подтверждение в Telegram." }, 410);
     }
 
     // ACTION: trainer_reset — trainer resets client password (requires auth + trainer role)
@@ -430,8 +332,12 @@ serve(async (req) => {
       }
 
       const { client_user_id, new_password } = body;
-      if (!client_user_id || !new_password || new_password.length < 8) {
-        return json({ error: "Password must be at least 8 characters" }, 400);
+      if (!client_user_id || !/^[0-9a-f-]{36}$/i.test(String(client_user_id)) ||
+          typeof new_password !== "string" || new_password.length < 8 || new_password.length > 128) {
+        return json({ error: "Password must be 8–128 characters" }, 400);
+      }
+      if (!(await isAssignedClient(adminClient, user.id, client_user_id))) {
+        return json({ error: "Forbidden: client is not assigned to this trainer" }, 403);
       }
 
       const { error } = await adminClient.auth.admin.updateUserById(client_user_id, {
@@ -464,6 +370,9 @@ serve(async (req) => {
 
       const clientId = String(body.client_user_id || "");
       if (!/^[0-9a-f-]{36}$/i.test(clientId)) return json({ error: "invalid_client" }, 400);
+      if (!(await isAssignedClient(adminClient, user.id, clientId))) {
+        return json({ error: "Forbidden: client is not assigned to this trainer" }, 403);
+      }
       const allowed = ["https://limassol-fitness.com", "https://www.limassol-fitness.com", "https://my-fitness-coach-app.lovable.app"];
       const origin = String(body.redirect_origin || "");
       const redirectTo = (allowed.includes(origin) || /^https:\/\/[a-z0-9-]+\.lovable\.app$/.test(origin) || origin.startsWith("http://localhost"))
@@ -498,13 +407,25 @@ serve(async (req) => {
         return json({ error: "Unauthorized" }, 401);
       }
 
-      const { new_password } = body;
+      const { current_password, new_password } = body;
+      if (!current_password || typeof current_password !== "string" || current_password.length > 128) {
+        return json({ error: "current_password_required", message: "Введите текущий пароль" }, 400);
+      }
       if (!new_password || typeof new_password !== "string" || new_password.length < 8) {
         return json({ error: "weak_password", message: "Минимум 8 символов" }, 400);
       }
       if (new_password.length > 128) {
         return json({ error: "weak_password", message: "Слишком длинный пароль" }, 400);
       }
+      if (!user.email) return json({ error: "reauth_unavailable" }, 400);
+      const verifyClient = createClient(supabaseUrl, anonKey, {
+        auth: { persistSession: false, autoRefreshToken: false },
+      });
+      const { error: reauthError } = await verifyClient.auth.signInWithPassword({
+        email: user.email,
+        password: current_password,
+      });
+      if (reauthError) return json({ error: "invalid_current_password", message: "Текущий пароль неверный" }, 403);
 
       const { error } = await adminClient.auth.admin.updateUserById(user.id, {
         password: new_password,
@@ -518,6 +439,9 @@ serve(async (req) => {
         return json({ error: code, message: error.message }, 400);
       }
 
+      const accessToken = authHeader.replace(/^Bearer\s+/i, "");
+      const { error: signOutError } = await adminClient.auth.admin.signOut(accessToken, "others");
+      if (signOutError) console.warn("Could not revoke other sessions after password change:", signOutError.message);
       return json({ success: true });
     }
 

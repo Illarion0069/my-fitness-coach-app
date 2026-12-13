@@ -1,4 +1,6 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { isAssignedClient } from '../_shared/clientAccess.ts';
+import { blockedResponse } from '../_shared/ipBlock.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -6,6 +8,7 @@ const corsHeaders = {
 };
 
 Deno.serve(async (req) => {
+  { const __b = blockedResponse(req, corsHeaders); if (__b) return __b; }
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
@@ -58,7 +61,7 @@ Deno.serve(async (req) => {
     // Support both old key format (cron_user_<userId>_<date>) and new (cron_session_<sessionId>_<date>)
     const { data: session } = await supabase
       .from('scheduled_sessions')
-      .select('id,user_id,package_id')
+      .select('id,user_id,package_id,trainer_user_id')
       .eq('id', session_id)
       .single();
 
@@ -67,6 +70,12 @@ Deno.serve(async (req) => {
         JSON.stringify({ error: 'Session not found' }),
         { status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
+    }
+    if (session.trainer_user_id !== userData.user.id ||
+        !(await isAssignedClient(supabase, userData.user.id, session.user_id))) {
+      return new Response(JSON.stringify({ error: 'Forbidden: session does not belong to this trainer' }), {
+        status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
     }
 
     const possibleKeys = [

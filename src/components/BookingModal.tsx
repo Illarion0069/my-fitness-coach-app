@@ -175,16 +175,11 @@ const BookingModal = ({ open, onClose, onLoginRequest, onBooked, initialStep, fo
     onClose();
   }, [clearPendingPaymentState, onClose]);
 
-  // Fetch trainer blocked dates on mount
+  // Public booking needs only the single site's blocked dates, not arbitrary trainer lookup.
   useEffect(() => {
     (async () => {
-      const { data: trainers } = await supabase.from('user_roles').select('user_id').eq('role', 'trainer').limit(1);
-      const trainerId = trainers?.[0]?.user_id;
-      if (trainerId) {
-        const { data: blocked } = await supabase.rpc('get_trainer_blocked_dates', { _trainer: trainerId });
-        if (blocked) setTrainerBlockedDates(blocked as string[]);
-
-      }
+      const { data: blocked } = await supabase.rpc('get_public_blocked_dates');
+      if (blocked) setTrainerBlockedDates(blocked as string[]);
     })();
   }, []);
 

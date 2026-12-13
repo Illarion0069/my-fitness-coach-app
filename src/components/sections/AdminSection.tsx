@@ -6,6 +6,7 @@ import StoredAvatarImg from '@/components/StoredAvatarImg';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
+import { escapeCsvCell } from '@/lib/csv';
 import { Button } from '@/components/ui/button';
 
 import DraggableClientRow from '@/components/DraggableClientRow';
@@ -338,10 +339,9 @@ const AdminSection = () => {
     });
 
     const headers = ['Name', 'Email', 'Phone', 'Status', 'Package', 'Remaining'];
-    const esc = (v: string) => `"${v.replace(/"/g, '""')}"`;
     const csv = '\uFEFF' + [
       headers.join(','),
-      ...rows.map(r => [r.name, r.email, r.phone, r.status, r.package, r.remaining].map(esc).join(',')),
+      ...rows.map(r => [r.name, r.email, r.phone, r.status, r.package, r.remaining].map(escapeCsvCell).join(',')),
     ].join('\n');
 
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));

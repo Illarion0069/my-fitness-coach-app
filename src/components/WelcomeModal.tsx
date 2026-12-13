@@ -309,6 +309,10 @@ const WelcomeModal = ({ open, onClose, consultationFlow, onRegistered }: Welcome
 
   const handleForgotRequest = async () => {
     setFormError(null);
+    if (TURNSTILE_SITE_KEY && !captchaToken) {
+      setFormError(t('Security check is still loading, please try again in a moment', 'Проверка безопасности ещё загружается, попробуйте через секунду'));
+      return;
+    }
     let identifier = '';
     if (forgotMode === 'phone') {
       if (!forgotPhone.trim() || forgotPhone.length < 5) {
@@ -327,7 +331,7 @@ const WelcomeModal = ({ open, onClose, consultationFlow, onRegistered }: Welcome
     setSubmitting(true);
     try {
       const { data, error } = await supabase.functions.invoke('reset-password', {
-        body: { action: 'send_new_password', mode: forgotMode, identifier },
+        body: { action: 'send_new_password', mode: forgotMode, identifier, captchaToken },
       });
       let payload: any = data;
       if (error && (error as any).context?.json) {
@@ -597,8 +601,8 @@ const WelcomeModal = ({ open, onClose, consultationFlow, onRegistered }: Welcome
                 <motion.div key="forgot" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} className="space-y-3">
                   <p className="text-xs text-muted-foreground text-center">
                     {t(
-                      'We\'ll generate a new password and send it to your Telegram instantly.',
-                      'Мы сгенерируем новый пароль и мгновенно отправим его в ваш Telegram.'
+                      'We\'ll send a confirmation link to your Telegram. Your password changes only after you open it.',
+                      'Мы отправим ссылку-подтверждение в Telegram. Пароль изменится только после перехода по ней.'
                     )}
                   </p>
 
@@ -639,6 +643,7 @@ const WelcomeModal = ({ open, onClose, consultationFlow, onRegistered }: Welcome
                     />
                   )}
 
+                  <TurnstileWidget onToken={setCaptchaToken} lang={lang} />
                   <InlineMessage message={formError} variant="error" />
 
                   <button

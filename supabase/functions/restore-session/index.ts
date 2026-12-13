@@ -1,5 +1,6 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { blockedResponse } from "../_shared/ipBlock.ts";
+import { isAssignedClient } from "../_shared/clientAccess.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -57,6 +58,14 @@ Deno.serve(async (req) => {
       .select('*')
       .eq('id', sessionId)
       .maybeSingle();
+
+    if (!session) {
+      return new Response(JSON.stringify({ error: 'Session not found' }), { status: 404, headers: corsHeaders });
+    }
+    if (session.user_id !== userId || session.trainer_user_id !== user.id ||
+        !(await isAssignedClient(supabase, user.id, session.user_id))) {
+      return new Response(JSON.stringify({ error: 'Forbidden: session does not belong to this trainer' }), { status: 403, headers: corsHeaders });
+    }
 
     console.log(`[restore-session] Deleting session ${sessionId}, user ${userId}, is_recurring=${session?.is_recurring}, package_id=${session?.package_id}`);
 

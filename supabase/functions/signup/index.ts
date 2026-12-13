@@ -1,5 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { blockedResponse } from "../_shared/ipBlock.ts";
+import { verifyTurnstile } from "../_shared/turnstile.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -15,29 +16,11 @@ Deno.serve(async (req) => {
   try {
     const { email, password, full_name, phone, captchaToken } = await req.json();
 
-    // Bot protection: enforced only when the secret AND the explicit enable
-    // flag are both set, so the site can be rolled out before it turns on.
-    const turnstileSecret = Deno.env.get("TURNSTILE_SECRET_KEY");
-    const turnstileEnforced = Deno.env.get("TURNSTILE_ENFORCE") === "true";
-    if (turnstileSecret && turnstileEnforced) {
-      let ok = false;
-      if (typeof captchaToken === "string" && captchaToken.length > 0 && captchaToken.length < 4096) {
-        const form = new FormData();
-        form.append("secret", turnstileSecret);
-        form.append("response", captchaToken);
-        const ip = req.headers.get("cf-connecting-ip") ?? req.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-        if (ip) form.append("remoteip", ip);
-        try {
-          const r = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", { method: "POST", body: form });
-          ok = (await r.json())?.success === true;
-        } catch { ok = false; }
-      }
-      if (!ok) {
-        return new Response(JSON.stringify({ error: "Security check failed. Please refresh the page and try again." }), {
-          status: 403,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
-      }
+    if (!(await verifyTurnstile(req, captchaToken))) {
+      return new Response(JSON.stringify({ error: "Security check failed. Please refresh the page and try again." }), {
+        status: 403,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
     }
 
     if (!email || !password) {

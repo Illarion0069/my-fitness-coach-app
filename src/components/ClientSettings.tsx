@@ -192,16 +192,9 @@ const ClientSettings = ({
     }
     setPwdSaving(true);
     try {
-      // Re-authenticate with the current password before changing it.
-      if (profile?.email && currentPwd) {
-        const { error: reauthErr } = await supabase.auth.signInWithPassword({
-          email: profile.email,
-          password: currentPwd,
-        });
-        if (reauthErr) throw new Error(en ? 'Current password is incorrect' : 'Текущий пароль неверный');
-      }
+      if (!currentPwd) throw new Error(en ? 'Enter your current password' : 'Введите текущий пароль');
       const { data, error } = await supabase.functions.invoke('reset-password', {
-        body: { action: 'change_password', new_password: newPwd },
+        body: { action: 'change_password', current_password: currentPwd, new_password: newPwd },
       });
       if (error) throw error;
       if ((data as any)?.error) throw new Error((data as any).message || (data as any).error);

@@ -86,7 +86,7 @@ serve(async (req) => {
     // Ensure profile fields (profile row is created by the auth trigger).
     await admin
       .from("profiles")
-      .update({ full_name, phone: phoneRaw || "", preferred_language })
+      .update({ full_name, phone: phoneRaw || "", preferred_language, trainer_user_id: caller.id })
       .eq("user_id", newUserId);
 
     // NOTE: intentionally no package is created — the trainer adds one later if needed.

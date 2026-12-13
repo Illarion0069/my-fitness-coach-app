@@ -1,8 +1,8 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { blockedResponse } from "../_shared/ipBlock.ts";
+import { blockedResponse, clientIp } from "../_shared/ipBlock.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { reportSecurityEvent } from "../_shared/securityAlert.ts";
-import { notifyClient, trainerChatId } from "../_shared/directChat.ts";
+import { notifyClient, trainerChatId, escHtml } from "../_shared/directChat.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -65,7 +65,10 @@ serve(async (req) => {
     }
 
 
-    console.log("Telegram webhook received:", JSON.stringify(body));
+    console.log("Telegram webhook received", {
+      updateId: (body as any).update_id,
+      hasMessage: !!(body as any).message,
+    });
 
     const message = (body as any).message;
     if (!message) {
@@ -80,9 +83,9 @@ serve(async (req) => {
     const lastName = message.from?.last_name || "";
     const fullName = `${firstName} ${lastName}`.trim();
 
-    // Trainer replies (Reply) to a chat notification → deliver into the in-app chat
+    // Trainer replies belong to the frozen guest chat and are not accepted.
     const replyToId = message.reply_to_message?.message_id;
-    if (replyToId && text && !text.startsWith("/")) {
+    if (false && replyToId && text && !text.startsWith("/")) {
       const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
       const { data: orig } = await supabase
         .from("direct_messages")
@@ -102,7 +105,7 @@ serve(async (req) => {
           });
           const TOKEN = Deno.env.get("TELEGRAM_BOT_TOKEN")!;
           if (error) {
-            console.error("reply insert failed", error);
+            console.error("Reply insert failed", error);
             await sendTelegramMessage(TOKEN, chatId, "⚠️ Не удалось отправить ответ в чат. Попробуйте ещё раз.");
           } else {
             await notifyClient(supabase, orig.client_user_id, orig.is_guest, bodyText);
@@ -132,7 +135,7 @@ serve(async (req) => {
 
       if (existingProfile) {
         await sendTelegramMessage(TELEGRAM_BOT_TOKEN, chatId,
-          `✅ ${existingProfile.full_name}, вы уже подключены к уведомлениям Limassol Fitness! 💪`);
+          `✅ ${escHtml(existingProfile.full_name)}, вы уже подключены к уведомлениям Limassol Fitness! 💪`);
         return new Response(JSON.stringify({ ok: true }), {
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
@@ -144,29 +147,61 @@ serve(async (req) => {
 
       let matched = false;
 
-      // Priority 1: Deep link code match (100% reliable)
+      // Only long, cryptographically generated, single-use links are accepted.
       if (linkCode) {
-        const { data: profile } = await supabase
-          .from("profiles")
-          .select("id, full_name")
-          .eq("telegram_link_code", linkCode)
-          .is("telegram_chat_id", null)
-          .maybeSingle();
+        const ip = clientIp(req);
+        const since = new Date(Date.now() - 15 * 60_000).toISOString();
+        const [{ count: chatAttempts }, { count: ipAttempts }] = await Promise.all([
+          supabase.from("telegram_link_attempts").select("id", { count: "exact", head: true })
+            .eq("chat_id", chatId).eq("success", false).gte("created_at", since),
+          supabase.from("telegram_link_attempts").select("id", { count: "exact", head: true })
+            .eq("ip", ip).eq("success", false).gte("created_at", since),
+        ]);
+        if ((chatAttempts ?? 0) >= 5 || (ipAttempts ?? 0) >= 20) {
+          await reportSecurityEvent(req, {
+            kind: "telegram_link_bruteforce",
+            severity: "attack",
+            detail: "Слишком много неверных кодов привязки Telegram. Новые попытки временно блокируются.",
+          });
+          await sendTelegramMessage(TELEGRAM_BOT_TOKEN, chatId,
+            "Слишком много попыток. Подождите 15 минут и снова откройте персональную ссылку из приложения.");
+          return new Response(JSON.stringify({ ok: true }), {
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          });
+        }
+
+        let profile: { id: string; full_name: string } | null = null;
+        if (/^[0-9a-f]{48}$/i.test(linkCode)) {
+          const { data } = await supabase
+            .from("profiles")
+            .select("id, full_name")
+            .eq("telegram_link_code", linkCode)
+            .is("telegram_chat_id", null)
+            .maybeSingle();
+          profile = data;
+        }
 
         if (profile) {
-          await supabase
+          // Claim the code atomically so two chats cannot link the same account.
+          const { data: linked } = await supabase
             .from("profiles")
-            .update({ telegram_chat_id: chatId })
-            .eq("id", profile.id);
-          matched = true;
+            .update({ telegram_chat_id: chatId, telegram_link_code: null })
+            .eq("id", profile.id)
+            .is("telegram_chat_id", null)
+            .eq("telegram_link_code", linkCode)
+            .select("user_id");
+          matched = !!linked?.length;
+        }
 
+        await supabase.from("telegram_link_attempts").insert({ chat_id: chatId, ip, success: matched });
+        if (matched && profile) {
           await sendTelegramMessage(TELEGRAM_BOT_TOKEN, chatId,
-            `✅ Привет, ${profile.full_name}! Вы успешно подключены к уведомлениям Limassol Fitness. 💪`);
+            `✅ Привет, ${escHtml(profile.full_name)}! Вы успешно подключены к уведомлениям Limassol Fitness. 💪`);
 
           const TELEGRAM_CHAT_ID = Deno.env.get("TELEGRAM_CHAT_ID");
           if (TELEGRAM_CHAT_ID) {
             await sendTelegramMessage(TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID,
-              `🔗 Клиент <b>${profile.full_name}</b> подключился к Telegram через deep link!`);
+              `🔗 Клиент <b>${escHtml(profile.full_name)}</b> подключился к Telegram через защищённую ссылку!`);
           }
         }
       }
@@ -175,14 +210,14 @@ serve(async (req) => {
 
       if (!matched) {
         const noCodeMsg = !linkCode
-          ? `👋 Привет, ${fullName}! Чтобы подключить уведомления, нажмите кнопку «Telegram Bot» в разделе Контакты приложения Limassol Fitness:\nhttps://my-fitness-coach-app.lovable.app\n\nЭто создаст персональную ссылку для привязки вашего аккаунта.`
-          : `👋 Привет, ${fullName}! Не удалось привязать аккаунт автоматически. Попробуйте ещё раз через кнопку «Telegram Bot» в приложении или обратитесь к тренеру.`;
+          ? `👋 Привет, ${escHtml(fullName)}! Чтобы подключить уведомления, нажмите кнопку «Telegram Bot» в разделе Контакты приложения Limassol Fitness:\nhttps://limassol-fitness.com\n\nЭто создаст персональную ссылку для привязки вашего аккаунта.`
+          : `👋 Привет, ${escHtml(fullName)}! Не удалось привязать аккаунт автоматически. Откройте новую персональную ссылку через кнопку «Telegram Bot» в приложении или обратитесь к тренеру.`;
         await sendTelegramMessage(TELEGRAM_BOT_TOKEN, chatId, noCodeMsg);
 
         const TELEGRAM_CHAT_ID = Deno.env.get("TELEGRAM_CHAT_ID");
         if (TELEGRAM_CHAT_ID) {
           await sendTelegramMessage(TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID,
-            `⚠️ Новый /start от <b>${fullName}</b> (chat_id: ${chatId}), не удалось привязать автоматически.`);
+              `⚠️ Новый /start от <b>${escHtml(fullName)}</b> (chat_id: ${escHtml(chatId)}), не удалось привязать автоматически.`);
         }
       }
     }

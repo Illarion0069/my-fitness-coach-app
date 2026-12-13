@@ -1,5 +1,6 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { blockedResponse } from "../_shared/ipBlock.ts";
+import { isAssignedClient } from "../_shared/clientAccess.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -329,6 +330,12 @@ Deno.serve(async (req) => {
       if (!trainer) {
         return new Response(JSON.stringify({ error: 'No trainer found' }), {
           status: 500,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+      if (trainer.trainerId !== user.id || !(await isAssignedClient(supabase, user.id, client_user_id))) {
+        return new Response(JSON.stringify({ error: 'Forbidden: client is not assigned to this trainer' }), {
+          status: 403,
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         });
       }

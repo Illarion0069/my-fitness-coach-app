@@ -546,6 +546,8 @@ export type Database = {
       nutrition_logs: {
         Row: {
           ai_analysis: Json | null
+          ai_analysis_count: number
+          ai_analyzed_at: string | null
           ai_feedback: string | null
           ai_score: number | null
           alcohol_ml: number
@@ -568,6 +570,8 @@ export type Database = {
         ComputedFields: never
         Insert: {
           ai_analysis?: Json | null
+          ai_analysis_count?: number
+          ai_analyzed_at?: string | null
           ai_feedback?: string | null
           ai_score?: number | null
           alcohol_ml?: number
@@ -589,6 +593,8 @@ export type Database = {
         }
         Update: {
           ai_analysis?: Json | null
+          ai_analysis_count?: number
+          ai_analyzed_at?: string | null
           ai_feedback?: string | null
           ai_score?: number | null
           alcohol_ml?: number
@@ -957,6 +963,31 @@ export type Database = {
         }
         Relationships: []
       }
+      telegram_link_attempts: {
+        Row: {
+          chat_id: string
+          created_at: string
+          id: string
+          ip: string | null
+          success: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          chat_id: string
+          created_at?: string
+          id?: string
+          ip?: string | null
+          success?: boolean
+        }
+        Update: {
+          chat_id?: string
+          created_at?: string
+          id?: string
+          ip?: string | null
+          success?: boolean
+        }
+        Relationships: []
+      }
       test_results: {
         Row: {
           answers: number[]
@@ -1267,6 +1298,10 @@ export type Database = {
           _weight_kg: number
         }
         Returns: number
+      }
+      get_public_blocked_dates: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
       }
       get_trainer_blocked_dates: {
         Args: { _trainer: string }

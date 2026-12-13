@@ -52,6 +52,9 @@ async function withUrls(admin: any, msgs: any[]) {
 Deno.serve(async (req) => {
   { const __b = blockedResponse(req, corsHeaders); if (__b) return __b; }
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+  // The owner froze this feature. Keep the implementation for a future explicit
+  // relaunch, but do not accept messages, tokens or files on the public server.
+  return json({ error: "Chat is disabled" }, 410);
   try {
     const url = Deno.env.get("SUPABASE_URL")!;
     const admin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);

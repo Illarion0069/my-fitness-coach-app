@@ -81,6 +81,18 @@ serve(async (req) => {
       });
     }
 
+    const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+    const { count: recentInvites } = await adminClient
+      .from("profiles")
+      .select("id", { count: "exact", head: true })
+      .eq("trainer_user_id", caller.id)
+      .gte("created_at", since);
+    if ((recentInvites ?? 0) >= 20) {
+      return new Response(JSON.stringify({ error: "Daily invitation limit reached" }), {
+        status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     // Create user with magic link (inviteUserByEmail generates a magic link)
     const { data: inviteData, error: inviteError } = await adminClient.auth.admin.inviteUserByEmail(email, {
       data: { full_name, phone: phone || '' },
@@ -101,6 +113,7 @@ serve(async (req) => {
       user_id: newUserId,
       role: "client",
     });
+    await adminClient.from("profiles").update({ trainer_user_id: caller.id }).eq("user_id", newUserId);
 
     return new Response(JSON.stringify({ success: true, user_id: newUserId }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
