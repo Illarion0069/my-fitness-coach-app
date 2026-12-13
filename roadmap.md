@@ -28,5 +28,8 @@
 - [x] Verify public navigation, real slot selection, guest form, sign-in opening and desktop/mobile layouts without submitting a live booking or sending notifications.
 ## Защита регистрации (Turnstile)
 - [x] Проверка «я не робот» в форме регистрации и в функции регистрации (включается при наличии ключей)
-- [ ] Ждём от владельца Site Key и Secret Key из Cloudflare Turnstile
+- [x] Ключи Cloudflare получены: Site Key в коде, Secret Key в защищённом хранилище
+- [x] Проверка отложена переключателем TURNSTILE_ENFORCE: опубликованная версия сайта её не sends, включение сейчас сломало бы регистрацию
+- [ ] Опубликовать новую версию сайта, затем включить TURNSTILE_ENFORCE=true и проверить регистрацию на limassol-fitness.com
+- [ ] Подтвердить у владельца, что в Cloudflare добавлены hostname'ы limassol-fitness.com, www.limassol-fitness.com, my-fitness-coach-app.lovable.app
 - [ ] Исправить критичные находки полной проверки безопасности (по согласованию с владельцем)
