@@ -210,21 +210,14 @@ serve(async (req) => {
         }, 502);
       }
 
-      // Fetch the auth email so the client can auto-login with one tap
-      let authEmail: string | null = null;
-      try {
-        const { data: userRes } = await adminClient.auth.admin.getUserById(profile.user_id);
-        authEmail = userRes?.user?.email ?? null;
-      } catch (e) {
-        console.warn("getUserById failed:", e);
-      }
-
       await logAttempt(identifier, true);
 
+      // SECURITY: the new password is never returned to the caller. This endpoint
+      // is public, so anything in this response is readable by anyone who knows a
+      // phone number or email. The password reaches the owner only via Telegram.
       return json({
         success: true,
         delivered_via: "telegram",
-        auto_login: authEmail ? { email: authEmail, password: newPassword } : null,
       });
     }
 
