@@ -9,6 +9,8 @@ import { useToast } from '@/hooks/use-toast';
 import CountryCodeSelect from './CountryCodeSelect';
 import trainerLogo from '@/assets/trainer-logo.png';
 import { trackFunnel } from '@/lib/analytics';
+import TurnstileWidget from './TurnstileWidget';
+import { TURNSTILE_SITE_KEY } from '@/lib/turnstile';
 
 type Step = 'welcome' | 'register' | 'login' | 'telegram' | 'forgot' | 'forgot-done';
 
@@ -186,11 +188,14 @@ const WelcomeModal = ({ open, onClose, consultationFlow, onRegistered }: Welcome
     setSubmitting(false);
   };
 
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+
   const handleRegister = async () => {
     trackFunnel('signup_submit');
     setFormError(null);
     const validationError = getRegisterErrors();
     if (validationError) { setFormError(validationError); return; }
+    if (TURNSTILE_SITE_KEY && !captchaToken) { setFormError(t('Security check is still loading, please try again in a moment', 'Проверка безопасности ещё загружается, попробуйте через секунду')); return; }
     setSubmitting(true);
     try {
       const fullPhone = `${countryCode}${phoneNumber}`;
@@ -198,7 +203,7 @@ const WelcomeModal = ({ open, onClose, consultationFlow, onRegistered }: Welcome
 
       // Use admin signup edge function to bypass HaveIBeenPwned check
       const { data: fnData, error: fnError } = await supabase.functions.invoke('signup', {
-        body: { email: fakeEmail, password, full_name: name.trim(), phone: fullPhone },
+        body: { email: fakeEmail, password, full_name: name.trim(), phone: fullPhone, captchaToken },
       });
 
       if (fnError) throw new Error(fnError.message || t('Registration failed', 'Ошибка регистрации'));
@@ -484,6 +489,8 @@ const WelcomeModal = ({ open, onClose, consultationFlow, onRegistered }: Welcome
                       </p>
                     )}
                   </div>
+
+                  <TurnstileWidget onToken={setCaptchaToken} lang={lang} />
 
                   <InlineMessage message={formError} variant="error" />
 

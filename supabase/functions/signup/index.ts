@@ -11,7 +11,30 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const { email, password, full_name, phone } = await req.json();
+    const { email, password, full_name, phone, captchaToken } = await req.json();
+
+    // Bot protection: enforced once TURNSTILE_SECRET_KEY is configured.
+    const turnstileSecret = Deno.env.get("TURNSTILE_SECRET_KEY");
+    if (turnstileSecret) {
+      let ok = false;
+      if (typeof captchaToken === "string" && captchaToken.length > 0 && captchaToken.length < 4096) {
+        const form = new FormData();
+        form.append("secret", turnstileSecret);
+        form.append("response", captchaToken);
+        const ip = req.headers.get("cf-connecting-ip") ?? req.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+        if (ip) form.append("remoteip", ip);
+        try {
+          const r = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", { method: "POST", body: form });
+          ok = (await r.json())?.success === true;
+        } catch { ok = false; }
+      }
+      if (!ok) {
+        return new Response(JSON.stringify({ error: "Security check failed. Please refresh the page and try again." }), {
+          status: 403,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+    }
 
     if (!email || !password) {
       return new Response(JSON.stringify({ error: "Email and password are required" }), {
