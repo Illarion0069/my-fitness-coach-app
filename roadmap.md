@@ -1,4 +1,5 @@
 # Desktop adaptation
+- [x] Fix Telegram onboarding detection on return from the bot; five tests and desktop/mobile browser checks verify automatic advance with synthetic data and no live messages.
 - [x] Replace rejected split-day calendar with reference-based week/day presentation, preserving all records and save handlers; verify populated views without booking/client writes.
 - [x] Correct desktop calendar composition and centered trainer navigation; add clickable finance details without changing calculations or live records.
 - [x] Make trainer Clients, Calendar and Finance use the laptop screen with wider multi-column layouts while preserving mobile behavior and all calendar interactions.

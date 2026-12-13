@@ -1,4 +1,5 @@
 # Architecture rules
+- Share Telegram onboarding status through useTelegramConnection with immediate reads and focus/pageshow/visibility refresh; never offer a bot link without the personal code, so mobile returns advance safely.
 - Keep the trainer calendar's display slots (06:00–23:00) separate from working-hour/booking rules so personal entries are visible without expanding client availability.
 - Render desktop calendars as a week grid with a single time axis and a continuous day detail view; week selections delegate to existing day actions so presentation cannot change persistence or booking rules.
 - Mount decorative snowfall once at the app root with pointer events disabled and reduced-motion support; this preserves interactions and keeps animation independent of page state.

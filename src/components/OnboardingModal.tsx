@@ -5,6 +5,7 @@ import { Bot, CalendarDays, ClipboardCheck, CheckCircle, ChevronRight, Sparkles 
 import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { supabase } from '@/integrations/supabase/client';
+import { useTelegramConnection } from '@/hooks/useTelegramConnection';
 
 interface OnboardingModalProps {
   open: boolean;
@@ -20,38 +21,32 @@ const OnboardingModal = ({ open, onClose, onOpenBooking, onNavigateToTest, booki
   const { user, profile, refreshProfile } = useAuth();
   const { lang } = useLanguage();
   const [step, setStep] = useState(0); // 0=telegram, 1=booking, 2=test
-  const [telegramConnected, setTelegramConnected] = useState(false);
+  const telegram = useTelegramConnection(user?.id, open && step === 0);
+  const telegramConnected = !!(telegram.data?.telegram_chat_id || profile?.telegram_chat_id);
+  const telegramLinkCode = telegram.data?.telegram_link_code || profile?.telegram_link_code;
   const [showSkip, setShowSkip] = useState(false);
   const [bookingDone, setBookingDone] = useState(false);
 
   const t = (en: string, ru: string) => (lang === 'en' ? en : ru);
 
-  // Poll for Telegram connection
+  // Keep the delayed skip option independent from connection checks.
   useEffect(() => {
-    if (!open || step !== 0 || !user) return;
-
-    // Show skip button after 30 seconds
+    if (!open || step !== 0) return;
     const skipTimer = setTimeout(() => setShowSkip(true), 30000);
+    return () => clearTimeout(skipTimer);
+  }, [open, step]);
 
-    const poll = setInterval(async () => {
-      const { data } = await supabase
-        .from('profiles')
-        .select('telegram_chat_id')
-        .eq('user_id', user.id)
-        .maybeSingle();
-      if (data?.telegram_chat_id) {
-        setTelegramConnected(true);
-        clearInterval(poll);
-        // Auto-advance after brief celebration
-        setTimeout(() => setStep(1), 1500);
-      }
-    }, 3000);
+  useEffect(() => {
+    if (!open || step !== 0 || !telegramConnected) return;
+    const advance = setTimeout(() => setStep(1), 1500);
+    return () => clearTimeout(advance);
+  }, [open, step, telegramConnected]);
 
-    return () => {
-      clearInterval(poll);
-      clearTimeout(skipTimer);
-    };
-  }, [open, step, user]);
+  useEffect(() => {
+    if (open && telegram.data?.telegram_chat_id && !profile?.telegram_chat_id) {
+      void refreshProfile();
+    }
+  }, [open, telegram.data?.telegram_chat_id, profile?.telegram_chat_id, refreshProfile]);
 
   // Listen for booking completion via Realtime
   useEffect(() => {
@@ -212,15 +207,17 @@ const OnboardingModal = ({ open, onClose, onOpenBooking, onNavigateToTest, booki
                       </motion.div>
                     ) : (
                       <>
-                        <a
-                          href={`https://t.me/LimassolFitness_bot?start=${profile?.telegram_link_code || ''}`}
+                        {telegramLinkCode ? <a
+                          href={`https://t.me/LimassolFitness_bot?start=${telegramLinkCode}`}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="w-full gradient-primary text-primary-foreground font-bold py-4 rounded-2xl flex items-center justify-center gap-3 text-base hover:scale-[1.01] active:scale-[0.99] transition-all"
                         >
                           <Bot className="w-5 h-5" />
                           {t('Open Telegram Bot', 'Открыть Telegram-бот')}
-                        </a>
+                        </a> : <p role="status" className="text-sm text-muted-foreground">
+                          {t('Preparing your Telegram link…', 'Готовим ссылку Telegram…')}
+                        </p>}
                         <p className="text-[11px] text-muted-foreground">
                           {t('Press START in the bot — we\'ll detect it automatically', 'Нажмите START в боте — мы определим это автоматически')}
                         </p>

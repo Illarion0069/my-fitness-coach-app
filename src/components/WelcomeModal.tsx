@@ -6,6 +6,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { lovable } from '@/integrations/lovable/index';
 import { useToast } from '@/hooks/use-toast';
+import { useTelegramConnection } from '@/hooks/useTelegramConnection';
 import CountryCodeSelect from './CountryCodeSelect';
 import trainerLogo from '@/assets/trainer-logo.png';
 import { trackFunnel } from '@/lib/analytics';
@@ -127,6 +128,14 @@ const WelcomeModal = ({ open, onClose, consultationFlow, onRegistered }: Welcome
   const { refreshProfile, profile, user, loading } = useAuth();
   const { toast } = useToast();
   const [step, setStep] = useState<Step>('welcome');
+  const telegram = useTelegramConnection(user?.id, open && step === 'telegram');
+  const telegramLinkCode = telegram.data?.telegram_link_code || profile?.telegram_link_code;
+  useEffect(() => {
+    if (open && step === 'telegram' && (telegram.data?.telegram_chat_id || profile?.telegram_chat_id)) {
+      void refreshProfile();
+      onClose();
+    }
+  }, [open, step, telegram.data?.telegram_chat_id, profile?.telegram_chat_id, refreshProfile, onClose]);
 
   const [name, setName] = useState('');
   const [password, setPassword] = useState('');
@@ -727,15 +736,15 @@ const WelcomeModal = ({ open, onClose, consultationFlow, onRegistered }: Welcome
                       'Нажмите кнопку ниже, чтобы подключить Telegram — вы будете получать напоминания автоматически!'
                     )}
                   </p>
-                  <a
-                    href={`https://t.me/LimassolFitness_bot?start=${profile?.telegram_link_code || ''}`}
+                  {telegramLinkCode ? <a
+                    href={`https://t.me/LimassolFitness_bot?start=${telegramLinkCode}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="w-full gradient-primary text-primary-foreground font-bold py-3.5 rounded-xl flex items-center justify-center gap-2 hover:scale-[1.01] active:scale-[0.99] transition-all"
                   >
                     <Bot className="w-4 h-4" />
                     {t('Connect Telegram', 'Подключить Telegram')}
-                  </a>
+                  </a> : <p role="status">{t('Preparing your Telegram link…', 'Готовим ссылку Telegram…')}</p>}
                   <button onClick={onClose} className="w-full text-xs text-muted-foreground hover:text-foreground py-2 transition-colors">
                     {t('Skip for now', 'Пропустить')}
                   </button>
