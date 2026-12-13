@@ -13,9 +13,11 @@ Deno.serve(async (req) => {
   try {
     const { email, password, full_name, phone, captchaToken } = await req.json();
 
-    // Bot protection: enforced once TURNSTILE_SECRET_KEY is configured.
+    // Bot protection: enforced only when the secret AND the explicit enable
+    // flag are both set, so the site can be rolled out before it turns on.
     const turnstileSecret = Deno.env.get("TURNSTILE_SECRET_KEY");
-    if (turnstileSecret) {
+    const turnstileEnforced = Deno.env.get("TURNSTILE_ENFORCE") === "true";
+    if (turnstileSecret && turnstileEnforced) {
       let ok = false;
       if (typeof captchaToken === "string" && captchaToken.length > 0 && captchaToken.length < 4096) {
         const form = new FormData();
