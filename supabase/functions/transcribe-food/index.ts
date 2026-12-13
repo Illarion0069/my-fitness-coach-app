@@ -1,4 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { blockedResponse } from "../_shared/ipBlock.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
@@ -52,6 +53,7 @@ Rules:
 - If the description contains nothing edible or drinkable, return {"items": []}.`;
 
 serve(async (req) => {
+  { const __b = blockedResponse(req, corsHeaders); if (__b) return __b; }
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }

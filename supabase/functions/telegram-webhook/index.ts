@@ -1,4 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { blockedResponse } from "../_shared/ipBlock.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { reportSecurityEvent } from "../_shared/securityAlert.ts";
 import { notifyClient, trainerChatId } from "../_shared/directChat.ts";
@@ -9,6 +10,7 @@ const corsHeaders = {
 };
 
 serve(async (req) => {
+  { const __b = blockedResponse(req, corsHeaders); if (__b) return __b; }
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }

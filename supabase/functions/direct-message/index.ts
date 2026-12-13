@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { blockedResponse } from "../_shared/ipBlock.ts";
 import { notifyTrainer, sha256 } from "../_shared/directChat.ts";
 
 const corsHeaders = {
@@ -49,6 +50,7 @@ async function withUrls(admin: any, msgs: any[]) {
 }
 
 Deno.serve(async (req) => {
+  { const __b = blockedResponse(req, corsHeaders); if (__b) return __b; }
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
   try {
     const url = Deno.env.get("SUPABASE_URL")!;
