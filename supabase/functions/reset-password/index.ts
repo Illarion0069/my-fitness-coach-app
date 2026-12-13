@@ -1,4 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { blockedResponse } from "../_shared/ipBlock.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { reportSecurityEvent, looksMalicious } from "../_shared/securityAlert.ts";
 
@@ -13,6 +14,7 @@ const MAX_ATTEMPTS_PER_IP = 10;        // per window
 const WINDOW_MINUTES = 15;
 
 serve(async (req) => {
+  { const __b = blockedResponse(req, corsHeaders); if (__b) return __b; }
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }

@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { blockedResponse } from "../_shared/ipBlock.ts";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { reportSecurityEvent, looksMalicious } from "../_shared/securityAlert.ts";
 
@@ -114,6 +115,7 @@ function classify(message: string, source: string, online: boolean, userVisible:
 }
 
 Deno.serve(async (req) => {
+  { const __b = blockedResponse(req, corsHeaders); if (__b) return __b; }
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 
   try {

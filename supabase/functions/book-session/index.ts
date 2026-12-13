@@ -1,4 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { blockedResponse } from "../_shared/ipBlock.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -63,6 +64,7 @@ const isSlotBlocked = (
 };
 
 Deno.serve(async (req) => {
+  { const __b = blockedResponse(req, corsHeaders); if (__b) return __b; }
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
   }
