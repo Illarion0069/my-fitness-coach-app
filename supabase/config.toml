@@ -1,53 +1,37 @@
 project_id = "yzzgkjwyhnvlyqldvzxf"
 
-[functions.send-telegram]
-verify_jwt = false
-
-[functions.invite-client]
-verify_jwt = false
-
-[functions.create-offline-client]
-verify_jwt = false
-
-
-
-[functions.telegram-webhook]
-verify_jwt = false
-
-[functions.delete-client]
-verify_jwt = false
-
-[functions.deduct-sessions]
-verify_jwt = false
-
-[functions.book-session]
-verify_jwt = false
-
-[functions.reset-password]
-verify_jwt = false
-
-[functions.send-reminders]
-verify_jwt = false
-
-[functions.signup]
-verify_jwt = false
-
-[functions.analyze-nutrition]
-verify_jwt = false
-
-[functions.validate-food-photo]
-verify_jwt = false
-
-[functions.check-achievements]
-verify_jwt = false
-
-[functions.report-client-error]
-verify_jwt = false
-
-[functions.daily-digest]
-verify_jwt = false
-
-
-
-[functions.usage-digest]
-verify_jwt = false
+[functions]
+  [functions.analyze-nutrition]
+    verify_jwt = false
+  [functions.auth-email-hook]
+    verify_jwt = false
+  [functions.book-session]
+    verify_jwt = false
+  [functions.check-achievements]
+    verify_jwt = false
+  [functions.create-offline-client]
+    verify_jwt = false
+  [functions.daily-digest]
+    verify_jwt = false
+  [functions.deduct-sessions]
+    verify_jwt = false
+  [functions.delete-client]
+    verify_jwt = false
+  [functions.invite-client]
+    verify_jwt = false
+  [functions.report-client-error]
+    verify_jwt = false
+  [functions.reset-password]
+    verify_jwt = false
+  [functions.send-reminders]
+    verify_jwt = false
+  [functions.send-telegram]
+    verify_jwt = false
+  [functions.signup]
+    verify_jwt = false
+  [functions.telegram-webhook]
+    verify_jwt = false
+  [functions.usage-digest]
+    verify_jwt = false
+  [functions.validate-food-photo]
+    verify_jwt = false
