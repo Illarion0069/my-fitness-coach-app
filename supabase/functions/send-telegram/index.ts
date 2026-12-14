@@ -44,7 +44,7 @@ serve(async (req) => {
 
     // Parse body early to check action
     const body = await req.json();
-    const { message, action, telegram_username, booking_id, session_id, client_user_id } = body;
+    const { message, action, booking_id, session_id, client_user_id } = body;
 
     // Allow registration notifications from any authenticated user
     const isRegistrationNotify = action === "notifyRegistration";
@@ -123,19 +123,6 @@ serve(async (req) => {
       });
     }
 
-    // Send confirmation to client via Telegram (best-effort: bot can only message users who started /start)
-    if (action === "sendToClient" && telegram_username) {
-      // We can't send by username directly — bot needs chat_id.
-      // For now, send the message to trainer with a note to forward to client.
-      // In future: implement webhook to capture chat_ids from /start commands.
-      const trainerMsg = `📨 <b>Forward to client @${escapeHtml(telegram_username)}:</b>\n\n${sanitizeForTelegram(message)}`;
-      await sendTelegramMessage(TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, trainerMsg);
-      
-      return new Response(JSON.stringify({ success: true, note: "Message sent to trainer for forwarding" }), {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
     // Notify all participants when group is full
     if (action === "notifyGroupFull" && session_id) {
       const supabase = createClient(supabaseUrl, supabaseServiceKey);
@@ -155,7 +142,6 @@ serve(async (req) => {
         const date = new Date(session.session_date + "T00:00:00");
         const dateStr = date.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
         const time = session.start_time.slice(0, 5);
-        const location = session.location || "Eleftherias 119, Limassol";
 
         // Notify trainer
         const participantList = sessionBookings.map((b: any, i: number) => 
@@ -166,14 +152,6 @@ serve(async (req) => {
           `🎉 <b>GROUP CLASS CONFIRMED!</b>\n\n📅 ${dateStr} at ${time}\n📍 ${location}\n\n<b>Participants:</b>\n${participantList}\n\n✅ All ${session.max_participants} spots filled!`
         );
 
-        // Notify clients who provided Telegram (forward via trainer)
-        for (const booking of sessionBookings) {
-          if ((booking as any).participant_telegram) {
-            await sendTelegramMessage(TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID,
-              `📨 <b>Forward to @${escapeHtml((booking as any).participant_telegram)}:</b>\n\n🎉 <b>Class Confirmed!</b>\n\n📅 ${dateStr} at ${time}\n📍 ${location}\n\n✅ All ${session.max_participants} spots are filled. The training is happening!\nSee you there! 💪`
-            );
-          }
-        }
       }
 
       return new Response(JSON.stringify({ success: true }), {
@@ -181,7 +159,7 @@ serve(async (req) => {
       });
     }
 
-    // Send reminder directly to client if they have telegram_chat_id
+    // Send an account-specific reminder to the client's confirmed email.
     if (action === "sendReminder" && client_user_id) {
       const adminClient = createClient(supabaseUrl, supabaseServiceKey);
       if (!(await isAssignedClient(adminClient, user.id, client_user_id))) {
@@ -196,19 +174,18 @@ serve(async (req) => {
         .eq("user_id", client_user_id)
         .maybeSingle();
       const via = await notifyClient(adminClient, client_user_id, {
-        telegramText: message,
-        parseMode: "HTML",
+        message,
         idempotencyKey: `manual-reminder-${client_user_id}-${Date.now()}`,
       });
       const name = escapeHtml(clientProfile?.full_name || "Unknown");
-      if (via) {
-        await sendTelegramMessage(TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, `✅ Напоминание отправлено клиенту <b>${name}</b> ${via === "email" ? "на почту" : "в Telegram"}.`);
+      if (via === "email") {
+        await sendTelegramMessage(TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, `✅ Напоминание отправлено клиенту <b>${name}</b> на почту.`);
         return new Response(JSON.stringify({ success: true, sent_to: "client", via }), {
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
-      await sendTelegramMessage(TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, `⚠️ У клиента <b>${name}</b> нет ни почты, ни Telegram.\n\n${sanitizeForTelegram(message)}`);
-      return new Response(JSON.stringify({ success: true, sent_to: "trainer_only", reason: "no_channel" }), {
+      await sendTelegramMessage(TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, `⚠️ У клиента <b>${name}</b> нет подтверждённой почты. Сообщение не отправлено.`);
+      return new Response(JSON.stringify({ success: true, sent_to: "not_sent", reason: "no_email" }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }

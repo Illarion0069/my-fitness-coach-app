@@ -524,33 +524,29 @@ Deno.serve(async (req) => {
         });
       }
 
-      // Send Telegram notification to trainer + confirmation to client
+      // Trainer gets Telegram; the client confirmation always uses email.
       try {
         const telegramToken = Deno.env.get('TELEGRAM_BOT_TOKEN');
         const chatId = Deno.env.get('TELEGRAM_CHAT_ID');
-        if (telegramToken) {
-          const { data: profile } = await supabase.from('profiles').select('full_name, phone, telegram_chat_id').eq('user_id', user.id).maybeSingle();
-          const clientName = profile?.full_name || 'Unknown';
-          const dateFormatted = new Date(`${date}T12:00:00`).toLocaleDateString('ru-RU', { weekday: 'short', day: 'numeric', month: 'short' });
-          const paymentNote = pendingPayment ? `\n💳 Ожидает оплату: ${selectedPackageSessions || '?'} сессий (${selectedPackagePrice || '?'}€)` : '';
+        const { data: profile } = await supabase.from('profiles').select('full_name').eq('user_id', user.id).maybeSingle();
+        const clientName = profile?.full_name || 'Unknown';
+        const dateFormatted = new Date(`${date}T12:00:00`).toLocaleDateString('ru-RU', { weekday: 'short', day: 'numeric', month: 'short' });
+        const paymentNote = pendingPayment ? `\n💳 Ожидает оплату: ${selectedPackageSessions || '?'} сессий (${selectedPackagePrice || '?'}€)` : '';
 
-          // 1) Notify trainer
-          if (chatId) {
-            const trainerMsg = `📋 *Новая запись от клиента*\n\n👤 ${clientName}\n📅 ${dateFormatted}\n🕐 ${time}${paymentNote}`;
-            await fetch(`https://api.telegram.org/bot${telegramToken}/sendMessage`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ chat_id: chatId, text: trainerMsg, parse_mode: 'Markdown' }),
-            });
-          }
-
-          // 2) Confirmation to client: email if available, otherwise Telegram
-          const clientMsg = `✅ *Запись подтверждена!*\n\n📅 ${dateFormatted}\n🕐 ${time}\n📍 Eleftherias 119, Limassol\n\nЖду тебя на тренировке 💪\n\nЕсли нужно отменить — сделай это минимум за 24 часа в личном кабинете.`;
-          const via = await notifyClient(supabase, user.id, { telegramText: clientMsg, parseMode: 'Markdown', idempotencyKey: `booking-confirm-${session?.id}` });
-          console.log('[book] client confirmation via', via);
+        if (telegramToken && chatId) {
+          const trainerMsg = `📋 *Новая запись от клиента*\n\n👤 ${clientName}\n📅 ${dateFormatted}\n🕐 ${time}${paymentNote}`;
+          await fetch(`https://api.telegram.org/bot${telegramToken}/sendMessage`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ chat_id: chatId, text: trainerMsg, parse_mode: 'Markdown' }),
+          });
         }
+
+        const clientMsg = `✅ *Запись подтверждена!*\n\n📅 ${dateFormatted}\n🕐 ${time}\n📍 Eleftherias 119, Limassol\n\nЖду тебя на тренировке 💪\n\nЕсли нужно отменить — сделай это минимум за 24 часа в личном кабинете.`;
+        const via = await notifyClient(supabase, user.id, { message: clientMsg, idempotencyKey: `booking-confirm-${session?.id}` });
+        console.log('[book] client confirmation via', via ?? 'no confirmed email');
       } catch (e) {
-        console.error('Telegram notification failed:', e);
+        console.error('Booking notification failed:', e);
       }
 
 

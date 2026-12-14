@@ -14,17 +14,7 @@ const corsHeaders = {
 const MAX_ATTEMPTS_PER_IDENTIFIER = 3; // per window
 const MAX_ATTEMPTS_PER_IP = 10;        // per window
 const WINDOW_MINUTES = 15;
-const CONFIRM_MINUTES = 15;
 const SITE_URL = "https://limassol-fitness.com";
-
-async function sendTg(chatId: string, text: string): Promise<boolean> {
-  const res = await fetch(`https://api.telegram.org/bot${Deno.env.get("TELEGRAM_BOT_TOKEN")}/sendMessage`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ chat_id: chatId, text, parse_mode: "HTML", disable_web_page_preview: true }),
-  });
-  return res.ok;
-}
 
 serve(async (req) => {
   { const __b = blockedResponse(req, corsHeaders); if (__b) return __b; }
@@ -81,7 +71,7 @@ serve(async (req) => {
       return { limited: false };
     };
 
-    // ACTION: send_new_password — lookup by phone OR email, generate password, deliver via Telegram.
+    // ACTION: send_new_password — lookup by phone OR email, send recovery by email.
     if (action === "send_new_password") {
       if (!(await verifyTurnstile(req, body.captchaToken))) {
         return json({ error: "captcha_failed", message: "Подтвердите, что вы не робот, и попробуйте ещё раз." }, 403);
@@ -117,7 +107,7 @@ serve(async (req) => {
       // Lookup profile
       let profileQuery = adminClient
         .from("profiles")
-        .select("user_id, full_name, telegram_chat_id, phone, email")
+        .select("user_id, full_name, phone, email")
         .limit(1);
       if (mode === "phone") {
         profileQuery = profileQuery.eq("phone", identifier);
@@ -131,7 +121,7 @@ serve(async (req) => {
         success: true,
         delivered_via: null,
         auto_login: null,
-        message: "Если аккаунт существует, ссылка для восстановления отправлена в Telegram или на почту. Если ничего не пришло — свяжитесь с тренером.",
+        message: "Если у аккаунта есть подтверждённая почта, ссылка для восстановления отправлена на неё. Если ничего не пришло — свяжитесь с тренером.",
       };
 
       if (!profile) {
@@ -155,164 +145,35 @@ serve(async (req) => {
         return json(generic);
       }
 
-      // One channel per client: email when the client has a real address, otherwise Telegram.
-      const sendRecoveryEmail = async (): Promise<boolean> => {
-        const realEmail = profile.email && !String(profile.email).endsWith("@phone.fitness.local")
-          ? String(profile.email) : null;
-        if (!realEmail) return false;
-        try {
-          const anon = createClient(supabaseUrl, Deno.env.get("SUPABASE_ANON_KEY")!);
-          const { error: mailErr } = await anon.auth.resetPasswordForEmail(realEmail, { redirectTo: SITE_URL });
-          if (mailErr) console.warn("recovery email failed:", mailErr.message);
-          return !mailErr;
-        } catch (e) {
-          console.warn("recovery email threw:", e);
-          return false;
+      // Client recovery is email-only. A legacy Telegram chat is never used.
+      const realEmail = profile.email && !String(profile.email).endsWith("@phone.fitness.local")
+        ? String(profile.email) : null;
+      if (!realEmail) {
+        await logAttempt(identifier, false, "no_email");
+        return json(generic);
+      }
+
+      try {
+        const anon = createClient(supabaseUrl, Deno.env.get("SUPABASE_ANON_KEY")!);
+        const { error: mailError } = await anon.auth.resetPasswordForEmail(realEmail, { redirectTo: SITE_URL });
+        if (mailError) {
+          console.warn("recovery email failed:", mailError.message);
+          await logAttempt(identifier, false, "email_failed");
+          return json(generic);
         }
-      };
-
-      // Email first (clients get notifications by email); Telegram until they add one.
-      if (await sendRecoveryEmail()) {
-        await logAttempt(identifier, true, "email_sent");
-        return json({ ...generic, delivered_via: "email" });
-      }
-      if (!profile.telegram_chat_id) {
-        const emailSent = false;
-        await logAttempt(identifier, emailSent, emailSent ? "email_sent" : "no_telegram");
-        return json({ ...generic, delivered_via: emailSent ? "email" : null });
+      } catch (error) {
+        console.warn("recovery email threw:", error);
+        await logAttempt(identifier, false, "email_failed");
+        return json(generic);
       }
 
-      // SECURITY: do NOT change the password here. Anyone who knows a phone number
-      // can call this endpoint, so we only send a one-time confirmation link to the
-      // owner's Telegram. The password changes only after the owner taps it.
-      const tokBuf = new Uint8Array(32);
-      crypto.getRandomValues(tokBuf);
-      const token = Array.from(tokBuf, (b) => b.toString(16).padStart(2, "0")).join("");
-      const login = mode === "phone" ? profile.phone : (profile.email || profile.phone);
-      await adminClient.from("password_reset_confirmations").insert({
-        token,
-        user_id: profile.user_id,
-        login,
-        telegram_chat_id: profile.telegram_chat_id,
-        expires_at: new Date(Date.now() + CONFIRM_MINUTES * 60_000).toISOString(),
-      });
-      const link = `${SITE_URL}/?reset_confirm=${token}`;
-      const sent = await sendTg(profile.telegram_chat_id,
-        `🔐 <b>Запрос на сброс пароля</b>\n\n` +
-        `Кто-то запросил новый пароль для вашего аккаунта Limassol Fitness.\n\n` +
-        `Если это вы — откройте ссылку в течение ${CONFIRM_MINUTES} минут, и новый пароль придёт сюда:\n${link}\n\n` +
-        `Если это не вы — просто ничего не делайте. Пароль не изменится.`);
-      if (!sent) {
-        await logAttempt(identifier, false, "delivery_failed");
-        return json({ error: "delivery_failed", message: "Не удалось отправить в Telegram. Свяжитесь с тренером." }, 502);
-      }
-      await logAttempt(identifier, true, "confirm_sent");
-      return json({ success: true, delivered_via: "telegram", needs_confirmation: true });
+      await logAttempt(identifier, true, "email_sent");
+      return json({ ...generic, delivered_via: "email" });
     }
 
-    // ACTION: confirm_reset — owner opened the one-time link from Telegram.
-    if (action === "confirm_reset") {
-      const token = String(body.token || "");
-      if (!/^[0-9a-f]{64}$/.test(token)) return json({ error: "invalid_token" }, 400);
-      const { data: rows } = await adminClient
-        .from("password_reset_confirmations")
-        .update({ used_at: new Date().toISOString() })
-        .eq("token", token)
-        .is("used_at", null)
-        .gt("expires_at", new Date().toISOString())
-        .select("user_id, login, telegram_chat_id");
-      const c = rows?.[0];
-      if (!c) return json({ error: "expired", message: "Ссылка устарела или уже использована. Запросите сброс заново." }, 410);
-      const { data: privRoles } = await adminClient
-        .from("user_roles").select("role").eq("user_id", c.user_id).in("role", ["admin", "trainer"]);
-      if (privRoles && privRoles.length > 0) return json({ error: "expired", message: "Ссылка недействительна." }, 410);
-      const profile = { user_id: c.user_id, telegram_chat_id: c.telegram_chat_id };
-      const loginLabel = c.login;
-      // Generate strong unique password
-      const genPassword = () => {
-        const upper = "ABCDEFGHJKLMNPQRSTUVWXYZ";
-        const lower = "abcdefghjkmnpqrstuvwxyz";
-        const digits = "23456789";
-        const symbols = "!@#$%&*+-";
-        const all = upper + lower + digits + symbols;
-        const pick = (s: string, n: number) => {
-          let out = "";
-          const buf = new Uint32Array(n);
-          crypto.getRandomValues(buf);
-          for (let i = 0; i < n; i++) out += s[buf[i] % s.length];
-          return out;
-        };
-        const parts = pick(upper, 2) + pick(lower, 3) + pick(digits, 3) + pick(symbols, 2) + pick(all, 6);
-        const arr = parts.split("");
-        // Fisher-Yates with crypto
-        const r = new Uint32Array(arr.length);
-        crypto.getRandomValues(r);
-        for (let i = arr.length - 1; i > 0; i--) {
-          const j = r[i] % (i + 1);
-          [arr[i], arr[j]] = [arr[j], arr[i]];
-        }
-        return arr.join("");
-      };
-
-      const TELEGRAM_BOT_TOKEN = Deno.env.get("TELEGRAM_BOT_TOKEN")!;
-
-      // Try up to 3 times to generate a password that (a) is not in HIBP breach list
-      // and (b) can be delivered to Telegram BEFORE we actually change the auth password.
-      // This guarantees: either the client receives the new password, or nothing changes.
-      let newPassword = "";
-      let deliveredOk = false;
-      let lastErrMsg = "";
-
-      for (let attempt = 0; attempt < 3; attempt++) {
-        newPassword = genPassword();
-
-        // 1. Send to Telegram FIRST (dry run — password not applied yet)
-        const tgText =
-          `🔐 <b>Новый пароль для входа</b>\n\n` +
-          `Логин: <code>${loginLabel}</code>\n` +
-          `Пароль: <code>${newPassword}</code>\n\n` +
-          `Войдите и при желании смените пароль в профиле.\n` +
-          `Если вы не запрашивали сброс — сообщите тренеру.`;
-        const tgRes = await fetch(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            chat_id: profile.telegram_chat_id,
-            text: tgText,
-            parse_mode: "HTML",
-          }),
-        });
-        if (!tgRes.ok) {
-          lastErrMsg = await tgRes.text();
-          console.error("Telegram send failed:", lastErrMsg);
-          continue; // try again with a fresh password (unlikely to help, but cheap)
-        }
-
-        // 2. Telegram delivered — now apply the password to auth
-        const { error } = await adminClient.auth.admin.updateUserById(profile.user_id, {
-          password: newPassword,
-        });
-        if (!error) {
-          deliveredOk = true;
-          break;
-        }
-        lastErrMsg = error.message || "";
-        const msg = lastErrMsg.toLowerCase();
-        if (!msg.includes("pwned") && !msg.includes("breach") && !msg.includes("compromised")) {
-          // Non-recoverable auth error — do not loop.
-          break;
-        }
-        // Password was pwned — retry with new one. Old auth password still valid,
-        // client just gets a second Telegram message on next iteration.
-      }
-
-      if (!deliveredOk) return json({ error: "delivery_failed", message: "Не удалось сбросить пароль. Свяжитесь с тренером." }, 502);
-      return json({ success: true, delivered_via: "telegram" });
-    }
-
-    // Legacy six-digit codes are disabled. Use the confirmed Telegram-link flow above.
-    if (action === "request_reset" || action === "verify_and_reset") {
-      return json({ error: "legacy_reset_disabled", message: "Запросите ссылку-подтверждение в Telegram." }, 410);
+    // Legacy Telegram confirmation links and six-digit codes are disabled.
+    if (action === "confirm_reset" || action === "request_reset" || action === "verify_and_reset") {
+      return json({ error: "legacy_reset_disabled", message: "Запросите ссылку для восстановления на подтверждённую почту." }, 410);
     }
 
     // ACTION: trainer_reset — trainer resets client password (requires auth + trainer role)

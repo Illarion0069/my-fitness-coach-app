@@ -1147,8 +1147,8 @@ const BookingModal = ({ open, onClose, onLoginRequest, onBooked, initialStep, fo
                       ? 'The trainer will contact you to confirm the session'
                       : 'Тренер свяжется с вами для подтверждения')
                     : (lang === 'en'
-                      ? 'You will receive a confirmation in Telegram'
-                      : 'Вы получите подтверждение в Telegram')
+                      ? 'You will receive a confirmation at your confirmed email'
+                      : 'Подтверждение придёт на вашу подтверждённую почту')
                   }
                 </p>
 

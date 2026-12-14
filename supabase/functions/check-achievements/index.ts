@@ -367,11 +367,11 @@ serve(async (req) => {
           );
           if (granted) freeSessionGranted = true;
 
-          // Telegram notifications are sent only when the session was really granted.
+          // Notifications are sent only when the session was really granted.
           if (granted) try {
             const { data: clientProfile } = await supabase
               .from("profiles")
-              .select("full_name, telegram_chat_id")
+              .select("full_name")
               .eq("user_id", userId)
               .single();
 
@@ -382,12 +382,12 @@ serve(async (req) => {
             if (TELEGRAM_BOT_TOKEN && TELEGRAM_CHAT_ID) {
               const trainerMsg = `🎁 <b>3-Week Nutrition Reward #${cycle}!</b>\n\n👤 <b>${clientName}</b> держит ≥75% балл питания уже ${consecutiveWeeks} недель подряд!\n\n🏋️ +1 бесплатная тренировка автоматически добавлена.\n\n🥈🥈🥈`;
               await sendTelegram(TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, trainerMsg);
-
-              const clientMsg = `🎁 <b>Поздравляем!</b>\n\nВы держите балл питания ≥75% уже ${consecutiveWeeks} недель подряд!\n\n🏋️ +1 бесплатная тренировка добавлена!\n\nПродолжайте! 💪🥈`;
-              await notifyClient(supabase, userId, { telegramText: clientMsg, parseMode: "HTML", idempotencyKey: `nutrition-reward-${userId}-${cycle}` });
             }
-          } catch (tgErr) {
-            console.error("Failed to send 3-week reward Telegram notification:", tgErr);
+
+            const clientMsg = `🎁 <b>Поздравляем!</b>\n\nВы держите балл питания ≥75% уже ${consecutiveWeeks} недель подряд!\n\n🏋️ +1 бесплатная тренировка добавлена!\n\nПродолжайте! 💪🥈`;
+            await notifyClient(supabase, userId, { message: clientMsg, idempotencyKey: `nutrition-reward-${userId}-${cycle}` });
+          } catch (notificationError) {
+            console.error("Failed to send 3-week reward notification:", notificationError);
           }
         }
       }

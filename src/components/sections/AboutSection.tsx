@@ -1,9 +1,8 @@
 import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
-import { Award, Shield, Target, Handshake, Gem, Star, Phone, MapPin, Facebook, Instagram, Send, MessageCircle, ArrowUpRight, Bot, Sparkles, Dumbbell, Activity, HeartPulse, Languages, Clock, ChevronDown, Calendar, Building2 } from 'lucide-react';
+import { Award, Shield, Target, Handshake, Gem, Star, Phone, MapPin, Facebook, Instagram, Send, MessageCircle, ArrowUpRight, Sparkles, Dumbbell, Activity, HeartPulse, Languages, Clock, ChevronDown, Calendar, Building2 } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { LEGAL_PAGES_PUBLIC } from '@/pages/legal/legalContent';
-import { useAuth } from '@/contexts/AuthContext';
 import { translations } from '@/i18n/translations';
 import trainerPhoto from '@/assets/trainer-photo.jpg';
 import nataliaBefore from '@/assets/transformation-natalia-before.jpeg';
@@ -168,15 +167,10 @@ interface AboutSectionProps {
 
 const AboutSection = ({ onNavigate, onBookClick, compact = false }: AboutSectionProps) => {
   const { t, lang } = useLanguage();
-  const { profile } = useAuth();
   const about = translations.about;
   const reviews = translations.reviews;
   const contact = translations.contact;
   const transformations = translations.transformations;
-
-  const botLink = profile?.telegram_link_code
-    ? `https://t.me/LimassolFitness_bot?start=${profile.telegram_link_code}`
-    : 'https://t.me/LimassolFitness_bot';
 
   const whatsappLink = `https://wa.me/35795144819?text=${encodeURIComponent(
     lang === 'en' ? 'Hi Illarion! I would like to arrange a training session.' : 'Привет, Илларион! Хочу записаться на тренировку.',
@@ -278,7 +272,7 @@ const AboutSection = ({ onNavigate, onBookClick, compact = false }: AboutSection
             <Button variant="ghost" asChild><a href={whatsappLink} target="_blank" rel="noopener noreferrer" title={lang === 'en' ? 'Write or call on WhatsApp' : 'Написать или позвонить в WhatsApp'} aria-label={lang === 'en' ? 'Write or call on WhatsApp' : 'Написать или позвонить в WhatsApp'}><MessageCircle />WhatsApp</a></Button>
             <Button variant="ghost" asChild><a href="https://t.me/Illarion_Ientin" target="_blank" rel="noopener noreferrer" title={lang === 'en' ? 'Write on Telegram' : 'Написать в Telegram'} aria-label={lang === 'en' ? 'Write on Telegram' : 'Написать в Telegram'}><Send /></a></Button>
             <Button asChild><a href="https://maps.app.goo.gl/WYfEfPT6yYauYg3j7" target="_blank" rel="noopener noreferrer"><MapPin />{lang === 'en' ? 'Open in Maps' : 'Открыть карту'}</a></Button>
-            {[{ icon: Instagram, href: 'https://www.instagram.com/illarion_ientin/', label: 'Instagram' }, { icon: Facebook, href: 'https://www.facebook.com/illarion.ientin/', label: 'Facebook' }, { icon: Bot, href: botLink, label: 'Telegram Bot' }].map(link => <Button key={link.label} variant="ghost" size="icon" asChild><a href={link.href} target="_blank" rel="noopener noreferrer" aria-label={link.label} title={link.label}><link.icon /></a></Button>)}
+            {[{ icon: Instagram, href: 'https://www.instagram.com/illarion_ientin/', label: 'Instagram' }, { icon: Facebook, href: 'https://www.facebook.com/illarion.ientin/', label: 'Facebook' }].map(link => <Button key={link.label} variant="ghost" size="icon" asChild><a href={link.href} target="_blank" rel="noopener noreferrer" aria-label={link.label} title={link.label}><link.icon /></a></Button>)}
           </div>
           {LEGAL_PAGES_PUBLIC && (
             <div className="w-full flex flex-wrap gap-x-4 gap-y-1 text-xs">
@@ -668,21 +662,6 @@ const AboutSection = ({ onNavigate, onBookClick, compact = false }: AboutSection
               <ArrowUpRight className="w-4 h-4 text-muted-foreground shrink-0" />
             </a>
 
-            <a
-              href={botLink}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center gap-3 bg-card rounded-2xl p-4 border border-border/50 hover:border-primary/30 transition-colors"
-            >
-              <div className="w-11 h-11 rounded-xl bg-primary/15 flex items-center justify-center shrink-0">
-                <Bot className="w-5 h-5 text-primary" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-[10px] text-muted-foreground font-semibold uppercase tracking-wider">Telegram Bot</p>
-                <p className="text-sm font-bold">{lang === 'en' ? 'Booking & reminders' : 'Бронирование и напоминания'}</p>
-              </div>
-              <ArrowUpRight className="w-4 h-4 text-muted-foreground shrink-0" />
-            </a>
           </div>
 
           {/* Socials: personal Telegram + Instagram + Facebook */}

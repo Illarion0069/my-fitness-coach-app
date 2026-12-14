@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useMemo, forwardRef, useCallback } from 'react';
 import { ChevronLeft, ChevronRight, ChevronDown, Camera, Mic, Loader2, Trash2, Plus, Droplets, Coffee, Wine, Minus, Sparkles, Edit3, ImagePlus, Flame, X, Check, PencilLine, HelpCircle, RefreshCw } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
+import type { Database, Json } from '@/integrations/supabase/types';
 import { computeNutritionTotals, FIBER_GOAL_G } from '@/lib/nutritionTotals';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
@@ -77,6 +78,9 @@ interface Props {
 }
 
 type MealType = 'breakfast' | 'lunch' | 'dinner' | 'snack';
+type NutritionLogInsert = Database['public']['Tables']['nutrition_logs']['Insert'];
+type NutritionLogUpdate = Database['public']['Tables']['nutrition_logs']['Update'];
+type LiquidField = 'water_ml' | 'coffee_cups' | 'tea_cups' | 'alcohol_ml';
 
 const MAX_PHOTOS_PER_DAY = 15;
 const MAX_ANALYSES_PER_DAY = 12;
@@ -486,21 +490,24 @@ const NutritionDiary = forwardRef<HTMLDivElement, Props>(({ userId, lang, isTrai
 
   const isToday = date === todayStr;
 
-  const upsertLog = async (field: string, value: number) => {
+  const upsertLog = async (field: LiquidField, value: number) => {
     if (isReadOnly || !user) return;
-    const payload = {
-      user_id: user.id,
-      log_date: date,
-      water_ml: log?.water_ml || 0,
-      coffee_cups: log?.coffee_cups || 0,
-      tea_cups: log?.tea_cups || 0,
-      alcohol_ml: log?.alcohol_ml || 0,
-      [field]: Math.max(0, value),
-    };
+    const nextValue = Math.max(0, value);
     if (log?.id) {
-      const { data, error } = await supabase.from('nutrition_logs').update({ [field]: Math.max(0, value) }).eq('id', log.id).select().single();
+      const changes: NutritionLogUpdate = {};
+      changes[field] = nextValue;
+      const { data, error } = await supabase.from('nutrition_logs').update(changes).eq('id', log.id).select().single();
       if (!error) setLog(data as any);
     } else {
+      const payload: NutritionLogInsert = {
+        user_id: user.id,
+        log_date: date,
+        water_ml: log?.water_ml || 0,
+        coffee_cups: log?.coffee_cups || 0,
+        tea_cups: log?.tea_cups || 0,
+        alcohol_ml: log?.alcohol_ml || 0,
+      };
+      payload[field] = nextValue;
       const { data, error } = await supabase.from('nutrition_logs').insert(payload).select().single();
       if (!error) setLog(data as any);
     }
@@ -672,14 +679,14 @@ const NutritionDiary = forwardRef<HTMLDivElement, Props>(({ userId, lang, isTrai
       }
 
       if (log?.id) {
-        const updatePayload: Record<string, any> = {};
-        if (entriesChanged) updatePayload.manual_entries = filteredEntries;
+        const updatePayload: NutritionLogUpdate = {};
+        if (entriesChanged) updatePayload.manual_entries = filteredEntries as unknown as Json;
         if (hasAnalysis) {
           const prevAnalysis = log.ai_analysis as Record<string, any> | null;
           const preservedCount = Math.max(0, (prevAnalysis?.analysis_count || analysisCount) - 1);
           updatePayload.ai_score = null;
           updatePayload.ai_feedback = null;
-          updatePayload.ai_analysis = { ...prevAnalysis, invalidated: true, analysis_count: preservedCount };
+          updatePayload.ai_analysis = { ...prevAnalysis, invalidated: true, analysis_count: preservedCount } as Json;
           setAnalysisCount(preservedCount);
         }
         if (Object.keys(updatePayload).length > 0) {
@@ -1433,7 +1440,7 @@ const NutritionDiary = forwardRef<HTMLDivElement, Props>(({ userId, lang, isTrai
     { key: 'coffee_cups', emoji: '☕', label: lang === 'en' ? 'Coffee' : 'Кофе', value: coffeeCups, display: `${coffeeCups}`, step: 1 },
     { key: 'tea_cups', emoji: '🍵', label: lang === 'en' ? 'Tea' : 'Чай', value: teaCups, display: `${teaCups}`, step: 1 },
     { key: 'alcohol_ml', emoji: '🍷', label: lang === 'en' ? 'Alcohol' : 'Алкоголь', value: alcoholMl, display: `${(alcoholMl / 1000).toFixed(1)}л`, step: 250 },
-  ];
+  ] as const;
 
   return (
     <div ref={ref} className="space-y-4 pb-4">

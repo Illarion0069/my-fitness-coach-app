@@ -148,9 +148,8 @@ const WelcomeModal = ({ open, onClose, consultationFlow, onRegistered }: Welcome
   const [forgotCountryCode, setForgotCountryCode] = useState('+357');
   const [forgotPhone, setForgotPhone] = useState('');
   const [forgotEmail, setForgotEmail] = useState('');
-  const [forgotChannel, setForgotChannel] = useState<'telegram' | 'email' | null>(null);
+  const [forgotChannel, setForgotChannel] = useState<'email' | null>(null);
   const [forgotDeliveredTo, setForgotDeliveredTo] = useState<string>('');
-  const [autoLoginCreds, setAutoLoginCreds] = useState<{ email: string; password: string } | null>(null);
 
   useEffect(() => {
     if (open) {
@@ -364,19 +363,9 @@ const WelcomeModal = ({ open, onClose, consultationFlow, onRegistered }: Welcome
           ? t('Phone number not found', 'Номер телефона не найден')
           : t('Email not found', 'Email не найден'));
       }
-      if (payload?.error === 'no_telegram') {
-        throw new Error(t(
-          'No Telegram linked to this account. Contact your trainer to reset.',
-          'К аккаунту не привязан Telegram. Обратитесь к тренеру для сброса.'
-        ));
-      }
-      if (payload?.error === 'telegram_failed') {
-        throw new Error(t('Failed to send Telegram message. Try again.', 'Не удалось отправить в Telegram. Попробуйте ещё раз.'));
-      }
       if (payload?.error) throw new Error(payload.message || payload.error);
       setForgotDeliveredTo(identifier);
-      setForgotChannel(payload?.delivered_via === 'telegram' ? 'telegram' : payload?.delivered_via === 'email' ? 'email' : null);
-      setAutoLoginCreds(payload?.auto_login ?? null);
+      setForgotChannel(payload?.delivered_via === 'email' ? 'email' : null);
       setStep('forgot-done');
     } catch (err: any) {
       setFormError(err.message);
@@ -439,7 +428,7 @@ const WelcomeModal = ({ open, onClose, consultationFlow, onRegistered }: Welcome
               {step === 'welcome' ? t('Welcome!', 'Добро пожаловать!')
                 : step === 'register' ? t('New Client', 'Новый клиент')
                 : step === 'forgot' ? t('Reset Password', 'Сброс пароля')
-                : step === 'forgot-done' ? (forgotChannel === 'telegram' ? t('Check Telegram', 'Проверьте Telegram') : forgotChannel === 'email' ? t('Check your email', 'Проверьте почту') : t('Check Telegram or email', 'Проверьте Telegram или почту'))
+                : step === 'forgot-done' ? t('Check your email', 'Проверьте почту')
                 : step === 'confirm-email' ? t('Enter the code', 'Введите код из письма')
                 : t('Welcome Back', 'С возвращением')}
             </h3>
@@ -635,13 +624,13 @@ const WelcomeModal = ({ open, onClose, consultationFlow, onRegistered }: Welcome
                 </motion.div>
               )}
 
-              {/* Step: Forgot Password — phone/email toggle, single-shot via Telegram */}
+              {/* Step: Forgot Password — phone/email lookup, recovery by email */}
               {step === 'forgot' && (
                 <motion.div key="forgot" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} className="space-y-3">
                   <p className="text-xs text-muted-foreground text-center">
                     {t(
-                      'We\'ll send a confirmation link to your Telegram. Your password changes only after you open it.',
-                      'Мы отправим ссылку-подтверждение в Telegram. Пароль изменится только после перехода по ней.'
+                      'We\'ll send a recovery link to your confirmed email. Your password changes only after you open it.',
+                      'Мы отправим ссылку для восстановления на подтверждённую почту. Пароль изменится только после перехода по ней.'
                     )}
                   </p>
 
@@ -710,56 +699,23 @@ const WelcomeModal = ({ open, onClose, consultationFlow, onRegistered }: Welcome
                     <CheckCircle className="w-8 h-8 text-emerald-500" />
                   </div>
                   <p className="text-sm text-foreground">
-                    {forgotChannel === 'telegram'
-                      ? t('We sent a password recovery link to your Telegram. Open the message from @LimassolFitness_bot. If nothing arrives, ask your trainer.',
-                          'Мы отправили ссылку для восстановления в ваш Telegram. Откройте сообщение от @LimassolFitness_bot. Если ничего не пришло — напишите тренеру.')
-                      : forgotChannel === 'email'
+                    {forgotChannel === 'email'
                       ? t('We sent a password recovery link to your email. Check Spam too. If nothing arrives, ask your trainer.',
                           'Мы отправили ссылку для восстановления на вашу почту. Загляните и в «Спам». Если ничего не пришло — напишите тренеру.')
-                      : t('If the account exists, we sent a link: to your email if you added one, otherwise to Telegram (check Spam too). If nothing arrives, ask your trainer.',
-                          'Мы отправили ссылку для восстановления: на почту, если она указана, иначе в Telegram (загляните и в «Спам»). Если ничего не пришло — напишите тренеру.')}
+                      : t('If the account has a confirmed email, we sent a recovery link there. Check Spam too. Without an email, ask your trainer to reset the password.',
+                          'Если у аккаунта есть подтверждённая почта, мы отправили ссылку на неё. Загляните и в «Спам». Если почты нет — попросите тренера сбросить пароль.')}
                   </p>
                   {forgotDeliveredTo && (
                     <p className="text-[11px] text-muted-foreground">
                       {t('For account:', 'Для аккаунта:')} <span className="font-mono">{forgotDeliveredTo}</span>
                     </p>
                   )}
-                  {autoLoginCreds && (
-                    <button
-                      onClick={async () => {
-                        if (!autoLoginCreds) return;
-                        setSubmitting(true);
-                        setFormError(null);
-                        try {
-                          const { error } = await supabase.auth.signInWithPassword({
-                            email: autoLoginCreds.email,
-                            password: autoLoginCreds.password,
-                          });
-                          if (error) throw error;
-                          setPendingAuthResolution(true);
-                          setAutoLoginCreds(null);
-                        } catch (err: any) {
-                          setFormError(err.message || t('Auto sign-in failed', 'Не удалось войти автоматически'));
-                          setSubmitting(false);
-                        }
-                      }}
-                      disabled={submitting}
-                      className="w-full gradient-primary text-primary-foreground font-bold py-3.5 rounded-xl flex items-center justify-center gap-2 hover:scale-[1.01] active:scale-[0.99] transition-all disabled:opacity-60"
-                    >
-                      <LogIn className="w-4 h-4" />
-                      {submitting
-                        ? t('Signing in…', 'Входим…')
-                        : t('Sign in automatically', 'Войти автоматически')}
-                    </button>
-                  )}
                   <button
-                    onClick={() => { setStep('login'); setFormError(null); setAutoLoginCreds(null); }}
-                    className={`w-full ${autoLoginCreds ? 'text-xs text-muted-foreground hover:text-foreground py-2' : 'gradient-primary text-primary-foreground font-bold py-3.5 rounded-xl flex items-center justify-center gap-2 hover:scale-[1.01] active:scale-[0.99]'} transition-all`}
+                    onClick={() => { setStep('login'); setFormError(null); }}
+                    className="w-full gradient-primary text-primary-foreground font-bold py-3.5 rounded-xl flex items-center justify-center gap-2 hover:scale-[1.01] active:scale-[0.99] transition-all"
                   >
-                    {!autoLoginCreds && <LogIn className="w-4 h-4" />}
-                    {autoLoginCreds
-                      ? t('Sign in manually instead', 'Ввести пароль вручную')
-                      : t('Sign In', 'Войти')}
+                    <LogIn className="w-4 h-4" />
+                    {t('Sign In', 'Войти')}
                   </button>
                   {formError && (
                     <p className="text-xs text-destructive">{formError}</p>

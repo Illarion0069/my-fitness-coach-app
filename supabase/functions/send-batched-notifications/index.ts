@@ -21,22 +21,18 @@ serve(async (req) => {
   if (!cronSecret || req.headers.get('x-cron-secret') !== cronSecret) {
     return new Response(JSON.stringify({ error: 'Unauthorized' }), {
       status: 401,
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   }
-
 
   try {
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
-    const TELEGRAM_BOT_TOKEN = Deno.env.get("TELEGRAM_BOT_TOKEN");
-    if (!TELEGRAM_BOT_TOKEN) throw new Error("TELEGRAM_BOT_TOKEN not configured");
-    const TELEGRAM_CHAT_ID = Deno.env.get("TELEGRAM_CHAT_ID");
-    if (!TELEGRAM_CHAT_ID) throw new Error("TELEGRAM_CHAT_ID not configured");
+    const telegramToken = Deno.env.get("TELEGRAM_BOT_TOKEN");
+    const trainerChatId = Deno.env.get("TELEGRAM_CHAT_ID");
 
-    // Get all unsent notifications
     const { data: pending, error } = await supabase
       .from("pending_notifications")
       .select("*")
@@ -50,72 +46,76 @@ serve(async (req) => {
       });
     }
 
-    // Group by client_user_id
     const grouped: Record<string, typeof pending> = {};
-    for (const n of pending) {
-      if (!grouped[n.client_user_id]) grouped[n.client_user_id] = [];
-      grouped[n.client_user_id].push(n);
+    for (const notification of pending) {
+      if (!grouped[notification.client_user_id]) grouped[notification.client_user_id] = [];
+      grouped[notification.client_user_id].push(notification);
     }
 
     const now = new Date();
     const sentIds: string[] = [];
     let sentCount = 0;
+    let awaitingEmailCount = 0;
 
     for (const [clientId, notifications] of Object.entries(grouped)) {
-      // Check if last notification is older than BATCH_DELAY_SECONDS
       const lastCreated = new Date(notifications[notifications.length - 1].created_at);
       const secondsSinceLast = (now.getTime() - lastCreated.getTime()) / 1000;
+      if (secondsSinceLast < BATCH_DELAY_SECONDS) continue;
 
-      if (secondsSinceLast < BATCH_DELAY_SECONDS) {
-        // Trainer might still be making changes, skip this client
-        continue;
-      }
-
-      // Get client's telegram_chat_id and preferred language
       const { data: profile } = await supabase
         .from("profiles")
-        .select("telegram_chat_id, full_name, preferred_language")
+        .select("full_name, preferred_language")
         .eq("user_id", clientId)
         .single();
 
       const clientLang = profile?.preferred_language === "en" ? "en" : "ru";
-
-      // Build consolidated message in the client's language
-      const clientLines = notifications.map((n: any) => {
-        if (clientLang === "en") return n.details_en || n.details_ru || n.details;
-        return n.details_ru || n.details_en || n.details;
+      const clientLines = notifications.map((notification: any) => {
+        if (clientLang === "en") return notification.details_en || notification.details_ru || notification.details;
+        return notification.details_ru || notification.details_en || notification.details;
       });
       const clientHeader = clientLang === "en" ? "📋 <b>Schedule update</b>" : "📋 <b>Обновление расписания</b>";
       const consolidatedMessage = `${clientHeader}\n\n${clientLines.join("\n\n")}`;
 
-      // Send to client
-      await notifyClient(supabase, clientId, {
-        telegramText: consolidatedMessage,
-        parseMode: "HTML",
+      const via = await notifyClient(supabase, clientId, {
+        message: consolidatedMessage,
         lang: clientLang,
-        idempotencyKey: `schedule-update-${notifications.map((n: any) => n.id).join("-").slice(0, 180)}`,
+        idempotencyKey: `schedule-update-${notifications.map((notification: any) => notification.id).join("-").slice(0, 180)}`,
       });
 
-      // Summary to trainer — always in Russian (trainer UI)
-      const trainerLines = notifications.map((n: any) => n.details_ru || n.details_en || n.details);
-      const clientName = escapeHtml(profile?.full_name || "Клиент");
-      const trainerSummary = `📋 <b>Изменения отправлены клиенту ${clientName}</b> (lang: ${clientLang})\n\n${trainerLines.join("\n\n")}`;
-      await sendTelegramMessage(TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, trainerSummary);
+      // Keep unsent rows pending: adding a confirmed email later must not lose
+      // schedule changes, and no client Telegram fallback is allowed.
+      if (via !== "email") {
+        awaitingEmailCount++;
+        console.warn(`[schedule-email] client ${clientId} has no deliverable confirmed email; keeping ${notifications.length} notifications pending`);
+        continue;
+      }
 
-      sentIds.push(...notifications.map((n) => n.id));
+      sentIds.push(...notifications.map((notification) => notification.id));
       sentCount++;
+
+      if (telegramToken && trainerChatId) {
+        const trainerLines = notifications.map((notification: any) => notification.details_ru || notification.details_en || notification.details);
+        const clientName = escapeHtml(profile?.full_name || "Клиент");
+        const trainerSummary = `📋 <b>Изменения отправлены клиенту ${clientName} на почту</b> (lang: ${clientLang})\n\n${trainerLines.join("\n\n")}`;
+        await sendTelegramMessage(telegramToken, trainerChatId, trainerSummary);
+      }
     }
 
-    // Mark as sent
     if (sentIds.length > 0) {
-      await supabase
+      const { error: markError } = await supabase
         .from("pending_notifications")
         .update({ is_sent: true })
         .in("id", sentIds);
+      if (markError) throw markError;
     }
 
     return new Response(
-      JSON.stringify({ success: true, clients_notified: sentCount, messages_processed: sentIds.length }),
+      JSON.stringify({
+        success: true,
+        clients_notified: sentCount,
+        clients_awaiting_email: awaitingEmailCount,
+        messages_processed: sentIds.length,
+      }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } catch (error) {
@@ -134,8 +134,6 @@ async function sendTelegramMessage(token: string, chatId: string, text: string) 
     body: JSON.stringify({ chat_id: chatId, text, parse_mode: "HTML" }),
   });
   const data = await res.json();
-  if (!res.ok) {
-    console.error(`Telegram API error [${res.status}]:`, data);
-  }
+  if (!res.ok) console.error(`Telegram API error [${res.status}]:`, data);
   return data;
 }

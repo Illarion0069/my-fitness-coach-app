@@ -119,8 +119,10 @@ serve(async (req) => {
     }
 
 
-    // Handle /start command — link telegram chat_id to profile
-    if (text.startsWith("/start")) {
+    // FROZEN: client Telegram linking is disabled. Client notifications use
+    // confirmed email only; the bot remains an outbound trainer alert channel.
+    // Keep the legacy block for the frozen direct-chat feature, but never run it.
+    if (false && text.startsWith("/start")) {
       const TELEGRAM_BOT_TOKEN = Deno.env.get("TELEGRAM_BOT_TOKEN")!;
       const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
       const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;

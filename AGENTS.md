@@ -1,5 +1,5 @@
 # Architecture rules
-- Share Telegram onboarding status through useTelegramConnection with immediate reads and focus/pageshow/visibility refresh; never offer a bot link without the personal code, so mobile returns advance safely.
+- Do not offer Telegram bot linking to clients: automated client notifications and password recovery use confirmed email only, while Telegram remains the trainer's technical alert channel.
 - Keep the trainer calendar's display slots (06:00–23:00) separate from working-hour/booking rules so personal entries are visible without expanding client availability.
 - Render desktop calendars as a week grid with a single time axis and a continuous day detail view; week selections delegate to existing day actions so presentation cannot change persistence or booking rules.
 - Mount decorative snowfall once at the app root with pointer events disabled and reduced-motion support; this preserves interactions and keeps animation independent of page state.
@@ -16,4 +16,4 @@
 - Render stored avatars through StoredAvatarImg/src/lib/avatarUrl.ts (signed URL with stored-URL fallback, accepts legacy public URL or bare path); keeps display working before and after the avatars bucket goes private.
 - Keep the App Store screenshot stand in screenshot-harness/ with its own Vite config, aliasing the backend client, AuthContext and analytics to offline stand-ins; it must never get a site route or enter the production build, so screenshots cannot touch live data.
 - New self-registrations use a real email as the auth identity, created unconfirmed by the signup function and confirmed by emailed link; phone login falls back to the phone-login function, so legacy phone-alias accounts keep working and emails are never revealed.
-- Send client notifications through _shared/clientNotify.ts (email when the profile has a real address, otherwise Telegram); trainer notifications stay in Telegram, so channel rules live in one place.
+- Send client notifications through _shared/clientNotify.ts using confirmed email only; never fall back to a client's Telegram. Keep schedule notices pending without an email, and keep trainer technical alerts in Telegram so channel rules live in one place.

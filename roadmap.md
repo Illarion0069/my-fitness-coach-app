@@ -1,3 +1,11 @@
+# Task roadmap
+
+## Email-only client notifications (2026-12-14)
+- [x] Remove every client Telegram fallback, including password recovery and legacy bot linking.
+- [x] Keep schedule notices pending when no confirmed email exists; decouple email sends from trainer Telegram availability.
+- [x] Update client/trainer copy and remove client bot links; keep personal trainer contact links.
+- [x] Add channel-policy tests, deploy affected functions, and verify without live client sends: 5 Deno tests, 85 app tests, browser recovery flow and safe live rejection checks.
+
 # Desktop adaptation
 - [x] Fix Telegram onboarding detection on return from the bot; five tests and desktop/mobile browser checks verify automatic advance with synthetic data and no live messages.
 - [x] Replace rejected split-day calendar with reference-based week/day presentation, preserving all records and save handlers; verify populated views without booking/client writes.

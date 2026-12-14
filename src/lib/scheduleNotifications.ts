@@ -1,4 +1,4 @@
-// Bilingual builders for schedule-related Telegram notifications.
+// Bilingual builders for schedule-related client email notifications.
 // Each builder returns { en, ru } strings — the cron picks one based on the
 // client's preferred_language.
 

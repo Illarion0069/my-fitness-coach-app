@@ -231,37 +231,6 @@ const AdminSection = () => {
     });
   };
 
-  const sendReactivationOffer = async (client: Profile) => {
-    const message = `💪 <b>Limassol Fitness</b>\n\n${client.full_name}, давно не виделись! Скучаем по вашим тренировкам.\n\n🎁 <b>Возвращайтесь со скидкой -20%</b> на любой пакет тренировок:\n• 8 занятий — <s>750€</s> <b>600€</b>\n• 12 занятий — <s>1030€</s> <b>824€</b>\n• 20 занятий — <s>1599€</s> <b>1279€</b>\n\nПросто напишите тренеру — забронируем удобное время. Ждём! 🔥`;
-    const { data, error } = await supabase.functions.invoke('send-telegram', {
-      body: { action: 'sendReminder', client_user_id: client.user_id, message },
-    });
-    if (error) {
-      let detail = error.message;
-      try {
-        const ctx = (error as any).context;
-        if (ctx && typeof ctx.json === 'function') {
-          const body = await ctx.json();
-          if (body?.error) detail = body.error;
-        }
-      } catch {}
-      console.error('sendReactivationOffer failed:', detail, error);
-      toast({ title: lang === 'en' ? 'Error' : 'Ошибка', description: detail, variant: 'destructive' });
-      return;
-    }
-    await supabase
-      .from('profiles')
-      .update({ reactivation_sent_at: new Date().toISOString() })
-      .eq('user_id', client.user_id);
-    fetchData();
-    const sentToClient = data?.sent_to === 'client';
-    toast({
-      title: lang === 'en' ? 'Offer sent' : 'Предложение отправлено',
-      description: sentToClient
-        ? (lang === 'en' ? `Sent to ${client.full_name} via Telegram` : `Отправлено ${client.full_name} в Telegram`)
-        : (lang === 'en' ? `${client.full_name} has no Telegram — sent to you` : `У ${client.full_name} нет Telegram — отправлено вам`),
-    });
-  };
   const weeklySessionCounts = useMemo(() => {
     const now = new Date();
     const dayOfWeek = now.getDay();
@@ -367,8 +336,8 @@ const AdminSection = () => {
     toast({
       title: lang === 'en' ? 'Sent' : 'Отправлено',
       description: sentToClient
-        ? (lang === 'en' ? `Sent to ${client.full_name} via Telegram` : `Отправлено ${client.full_name} в Telegram`)
-        : (lang === 'en' ? `${client.full_name} has no Telegram — sent to you` : `У ${client.full_name} нет Telegram — отправлено вам`),
+        ? (lang === 'en' ? `Sent to ${client.full_name} by email` : `Отправлено ${client.full_name} на почту`)
+        : (lang === 'en' ? `${client.full_name} has no confirmed email — not sent` : `У ${client.full_name} нет подтверждённой почты — не отправлено`),
     });
   };
 
@@ -766,7 +735,6 @@ const AdminSection = () => {
                       onDeleteClient={() => deleteClient(client)}
                       onArchiveClient={() => archiveClient(client)}
                       onUnarchiveClient={() => unarchiveClient(client)}
-                      onSendReactivation={() => sendReactivationOffer(client)}
                     />
                   )}
                 </div>
