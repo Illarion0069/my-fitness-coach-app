@@ -345,13 +345,6 @@ const WelcomeModal = ({ open, onClose, consultationFlow, onRegistered }: Welcome
         throw new Error(t('Failed to send Telegram message. Try again.', 'Не удалось отправить в Telegram. Попробуйте ещё раз.'));
       }
       if (payload?.error) throw new Error(payload.message || payload.error);
-      if (forgotMode === 'email' && !payload?.delivered_via && !identifier.endsWith('@phone.fitness.local')) {
-        // No Telegram: email a one-tap sign-in link instead
-        await supabase.auth.signInWithOtp({
-          email: identifier,
-          options: { shouldCreateUser: false, emailRedirectTo: window.location.origin },
-        });
-      }
       setForgotDeliveredTo(identifier);
       setAutoLoginCreds(payload?.auto_login ?? null);
       setStep('forgot-done');
@@ -417,7 +410,7 @@ const WelcomeModal = ({ open, onClose, consultationFlow, onRegistered }: Welcome
                 : step === 'register' ? t('New Client', 'Новый клиент')
                 : step === 'telegram' ? t('Stay Connected', 'Будьте на связи')
                 : step === 'forgot' ? t('Reset Password', 'Сброс пароля')
-                : step === 'forgot-done' ? t('Check Telegram', 'Проверьте Telegram')
+                : step === 'forgot-done' ? t('Check Telegram or email', 'Проверьте Telegram или почту')
                 : step === 'confirm-email' ? t('Check your email', 'Проверьте почту')
                 : t('Welcome Back', 'С возвращением')}
             </h3>
@@ -672,15 +665,10 @@ const WelcomeModal = ({ open, onClose, consultationFlow, onRegistered }: Welcome
                     <CheckCircle className="w-8 h-8 text-emerald-500" />
                   </div>
                   <p className="text-sm text-foreground">
-                    {forgotMode === 'email'
-                      ? t(
-                        'We sent a confirmation link to your Telegram or a one-tap sign-in link to your email. If nothing arrives, ask your trainer for a sign-in link.',
-                        'Мы отправили ссылку-подтверждение в Telegram или ссылку для входа на почту. Если ничего не пришло — попросите у тренера ссылку для входа.'
-                      )
-                      : t(
-                        'We sent a confirmation link to your Telegram. Open it and a new password will arrive there. If nothing arrives, ask your trainer for a sign-in link.',
-                        'Мы отправили ссылку-подтверждение в Telegram. Откройте её — и туда придёт новый пароль. Если ничего не пришло — попросите у тренера ссылку для входа.'
-                      )}
+                    {t(
+                      'If the account exists, we sent a link to your Telegram and/or email. From email, the link lets you set a new password right away. Check Spam too. If nothing arrives, ask your trainer.',
+                      'Если аккаунт есть, мы отправили ссылку в Telegram и/или на почту. Ссылка из письма сразу откроет окно для нового пароля. Загляните и в «Спам». Если ничего не пришло — напишите тренеру.'
+                    )}
                   </p>
                   {forgotDeliveredTo && (
                     <p className="text-[11px] text-muted-foreground">

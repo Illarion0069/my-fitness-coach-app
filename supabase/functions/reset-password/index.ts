@@ -127,23 +127,19 @@ serve(async (req) => {
       const { data: profileRows } = await profileQuery;
       const profile = profileRows?.[0];
 
-      // UNIFIED RESPONSE — do not leak account existence.
-      // If account is missing or has no telegram, return a generic-looking response
-      // but still log internally for monitoring.
-      if (!profile || !profile.telegram_chat_id) {
-        await logAttempt(identifier, false, !profile ? "not_found" : "no_telegram");
-        // Return success-shape but no auto_login + a soft hint that an account
-        // without Telegram cannot be auto-recovered.
-        return json({
-          success: true,
-          delivered_via: null,
-          auto_login: null,
-          message: "Если аккаунт существует и привязан к Telegram, новый пароль отправлен. Если сообщения нет — свяжитесь с тренером.",
-        });
+      const generic = {
+        success: true,
+        delivered_via: null,
+        auto_login: null,
+        message: "Если аккаунт существует, ссылка для восстановления отправлена в Telegram и/или на почту. Если ничего не пришло — свяжитесь с тренером.",
+      };
+
+      if (!profile) {
+        await logAttempt(identifier, false, "not_found");
+        return json(generic);
       }
 
       // SECURITY: never let a public request change the trainer/admin password.
-      // Attackers can trigger this endpoint with the owner's phone number.
       const { data: privRoles } = await adminClient
         .from("user_roles")
         .select("role")
@@ -156,12 +152,27 @@ serve(async (req) => {
           severity: "attack",
           detail: "Кто-то запросил сброс пароля для аккаунта тренера. Запрос заблокирован, пароль не изменён.",
         });
-        return json({
-          success: true,
-          delivered_via: null,
-          auto_login: null,
-          message: "Если аккаунт существует и привязан к Telegram, новый пароль отправлен. Если сообщения нет — свяжитесь с тренером.",
-        });
+        return json(generic);
+      }
+
+      // Email recovery link: only the mailbox owner can use it to set a new password.
+      const realEmail = profile.email && !String(profile.email).endsWith("@phone.fitness.local")
+        ? String(profile.email) : null;
+      let emailSent = false;
+      if (realEmail) {
+        try {
+          const anon = createClient(supabaseUrl, Deno.env.get("SUPABASE_ANON_KEY")!);
+          const { error: mailErr } = await anon.auth.resetPasswordForEmail(realEmail, { redirectTo: SITE_URL });
+          emailSent = !mailErr;
+          if (mailErr) console.warn("recovery email failed:", mailErr.message);
+        } catch (e) {
+          console.warn("recovery email threw:", e);
+        }
+      }
+
+      if (!profile.telegram_chat_id) {
+        await logAttempt(identifier, emailSent, emailSent ? "email_sent" : "no_telegram");
+        return json({ ...generic, delivered_via: emailSent ? "email" : null });
       }
 
       // SECURITY: do NOT change the password here. Anyone who knows a phone number
@@ -185,11 +196,12 @@ serve(async (req) => {
         `Если это вы — откройте ссылку в течение ${CONFIRM_MINUTES} минут, и новый пароль придёт сюда:\n${link}\n\n` +
         `Если это не вы — просто ничего не делайте. Пароль не изменится.`);
       if (!sent) {
-        await logAttempt(identifier, false, "delivery_failed");
+        await logAttempt(identifier, emailSent, "delivery_failed");
+        if (emailSent) return json({ ...generic, delivered_via: "email" });
         return json({ error: "delivery_failed", message: "Не удалось отправить в Telegram. Свяжитесь с тренером." }, 502);
       }
       await logAttempt(identifier, true, "confirm_sent");
-      return json({ success: true, delivered_via: "telegram", needs_confirmation: true });
+      return json({ success: true, delivered_via: emailSent ? "telegram_email" : "telegram", needs_confirmation: true });
     }
 
     // ACTION: confirm_reset — owner opened the one-time link from Telegram.
