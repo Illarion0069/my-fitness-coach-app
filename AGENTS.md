@@ -17,3 +17,5 @@
 - Keep the App Store screenshot stand in screenshot-harness/ with its own Vite config, aliasing the backend client, AuthContext and analytics to offline stand-ins; it must never get a site route or enter the production build, so screenshots cannot touch live data.
 - New self-registrations use a real email as the auth identity, created unconfirmed by the signup function and confirmed by emailed link; phone login falls back to the phone-login function, so legacy phone-alias accounts keep working and emails are never revealed.
 - Send client notifications through _shared/clientNotify.ts using confirmed email only; never fall back to a client's Telegram. Keep schedule notices pending without an email, and keep trainer technical alerts in Telegram so channel rules live in one place.
+
+- Keep Whoop integration code and credentials absent; retain historical tables until separately approved for deletion to avoid destroying client records.
