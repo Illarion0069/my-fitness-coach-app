@@ -156,6 +156,7 @@ const WelcomeModal = ({ open, onClose, consultationFlow, onRegistered }: Welcome
   const [forgotCountryCode, setForgotCountryCode] = useState('+357');
   const [forgotPhone, setForgotPhone] = useState('');
   const [forgotEmail, setForgotEmail] = useState('');
+  const [forgotChannel, setForgotChannel] = useState<'telegram' | 'email' | null>(null);
   const [forgotDeliveredTo, setForgotDeliveredTo] = useState<string>('');
   const [autoLoginCreds, setAutoLoginCreds] = useState<{ email: string; password: string } | null>(null);
 
@@ -346,6 +347,7 @@ const WelcomeModal = ({ open, onClose, consultationFlow, onRegistered }: Welcome
       }
       if (payload?.error) throw new Error(payload.message || payload.error);
       setForgotDeliveredTo(identifier);
+      setForgotChannel(payload?.delivered_via === 'telegram' ? 'telegram' : payload?.delivered_via === 'email' ? 'email' : null);
       setAutoLoginCreds(payload?.auto_login ?? null);
       setStep('forgot-done');
     } catch (err: any) {
@@ -410,7 +412,7 @@ const WelcomeModal = ({ open, onClose, consultationFlow, onRegistered }: Welcome
                 : step === 'register' ? t('New Client', 'Новый клиент')
                 : step === 'telegram' ? t('Stay Connected', 'Будьте на связи')
                 : step === 'forgot' ? t('Reset Password', 'Сброс пароля')
-                : step === 'forgot-done' ? t('Check Telegram or email', 'Проверьте Telegram или почту')
+                : step === 'forgot-done' ? (forgotChannel === 'telegram' ? t('Check Telegram', 'Проверьте Telegram') : forgotChannel === 'email' ? t('Check your email', 'Проверьте почту') : t('Check Telegram or email', 'Проверьте Telegram или почту'))
                 : step === 'confirm-email' ? t('Check your email', 'Проверьте почту')
                 : t('Welcome Back', 'С возвращением')}
             </h3>
@@ -665,10 +667,14 @@ const WelcomeModal = ({ open, onClose, consultationFlow, onRegistered }: Welcome
                     <CheckCircle className="w-8 h-8 text-emerald-500" />
                   </div>
                   <p className="text-sm text-foreground">
-                    {t(
-                      'If the account exists, we sent a link: to Telegram if it is linked, otherwise to your email (check Spam too). If nothing arrives, ask your trainer.',
-                      'Мы отправили ссылку для восстановления: в Telegram, если он привязан, иначе на почту (загляните и в «Спам»). Если ничего не пришло — напишите тренеру.'
-                    )}
+                    {forgotChannel === 'telegram'
+                      ? t('We sent a password recovery link to your Telegram. Open the message from @LimassolFitness_bot. If nothing arrives, ask your trainer.',
+                          'Мы отправили ссылку для восстановления в ваш Telegram. Откройте сообщение от @LimassolFitness_bot. Если ничего не пришло — напишите тренеру.')
+                      : forgotChannel === 'email'
+                      ? t('We sent a password recovery link to your email. Check Spam too. If nothing arrives, ask your trainer.',
+                          'Мы отправили ссылку для восстановления на вашу почту. Загляните и в «Спам». Если ничего не пришло — напишите тренеру.')
+                      : t('If the account exists, we sent a link: to Telegram if it is linked, otherwise to your email (check Spam too). If nothing arrives, ask your trainer.',
+                          'Мы отправили ссылку для восстановления: в Telegram, если он привязан, иначе на почту (загляните и в «Спам»). Если ничего не пришло — напишите тренеру.')}
                   </p>
                   {forgotDeliveredTo && (
                     <p className="text-[11px] text-muted-foreground">
