@@ -48,10 +48,14 @@ Deno.serve(async (req) => {
   try {
     const raw = await req.json().catch(() => null);
     if (!(await verifyTurnstile(req, raw?.captchaToken))) {
+      console.warn("signup rejected: security check failed");
       return json({ error: "Security check failed. Please refresh the page and try again." }, 403);
     }
     const parsed = Body.safeParse(raw);
-    if (!parsed.success) return json({ error: "Invalid registration details", fields: parsed.error.flatten().fieldErrors }, 400);
+    if (!parsed.success) {
+      console.warn("signup rejected: invalid fields", JSON.stringify(parsed.error.flatten().fieldErrors));
+      return json({ error: "Invalid registration details", fields: parsed.error.flatten().fieldErrors }, 400);
+    }
     const { email, password, full_name, phone, redirectTo } = parsed.data;
 
     const url = Deno.env.get("SUPABASE_URL")!;
@@ -60,9 +64,16 @@ Deno.serve(async (req) => {
     });
 
     const digits = phone.replace(/[^0-9]/g, "");
-    const { data: phoneTaken } = await admin.from("profiles").select("id")
+    const { data: phoneTaken, error: phoneLookupError } = await admin.from("profiles").select("id")
       .in("phone", [phone, `+${digits}`, digits]).limit(1);
-    if (phoneTaken && phoneTaken.length > 0) return json({ error: "User already registered" }, 422);
+    if (phoneLookupError) {
+      console.error("signup phone lookup failed", phoneLookupError.message);
+      return json({ error: "Registration failed" }, 500);
+    }
+    if (phoneTaken && phoneTaken.length > 0) {
+      console.warn("signup rejected: phone already registered");
+      return json({ error: "User already registered" }, 422);
+    }
 
     // Account stays unconfirmed until the client clicks the link in the email.
     const { error } = await admin.auth.admin.createUser({
@@ -73,6 +84,7 @@ Deno.serve(async (req) => {
     });
     if (error) {
       const dup = /already|registered|exists/i.test(error.message);
+      console.error("signup account creation failed", error.message);
       return json({ error: dup ? "User already registered" : "Registration failed" }, 422);
     }
 
