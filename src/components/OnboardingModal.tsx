@@ -1,11 +1,10 @@
 import { useState, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Bot, CalendarDays, ClipboardCheck, CheckCircle, ChevronRight, Sparkles } from 'lucide-react';
+import { CalendarDays, ClipboardCheck, CheckCircle, Sparkles } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { supabase } from '@/integrations/supabase/client';
-import { useTelegramConnection } from '@/hooks/useTelegramConnection';
 
 interface OnboardingModalProps {
   open: boolean;
@@ -18,39 +17,16 @@ interface OnboardingModalProps {
 const ONBOARDING_DONE_KEY = 'onboarding_completed';
 
 const OnboardingModal = ({ open, onClose, onOpenBooking, onNavigateToTest, bookingJustCompleted }: OnboardingModalProps) => {
-  const { user, profile, refreshProfile } = useAuth();
+  const { user, profile } = useAuth();
   const { lang } = useLanguage();
-  const [step, setStep] = useState(0); // 0=telegram, 1=booking, 2=test
-  const telegram = useTelegramConnection(user?.id, open && step === 0);
-  const telegramConnected = !!(telegram.data?.telegram_chat_id || profile?.telegram_chat_id);
-  const telegramLinkCode = telegram.data?.telegram_link_code || profile?.telegram_link_code;
-  const [showSkip, setShowSkip] = useState(false);
+  const [step, setStep] = useState(0); // 0=booking, 1=test
   const [bookingDone, setBookingDone] = useState(false);
 
   const t = (en: string, ru: string) => (lang === 'en' ? en : ru);
 
-  // Keep the delayed skip option independent from connection checks.
-  useEffect(() => {
-    if (!open || step !== 0) return;
-    const skipTimer = setTimeout(() => setShowSkip(true), 30000);
-    return () => clearTimeout(skipTimer);
-  }, [open, step]);
-
-  useEffect(() => {
-    if (!open || step !== 0 || !telegramConnected) return;
-    const advance = setTimeout(() => setStep(1), 1500);
-    return () => clearTimeout(advance);
-  }, [open, step, telegramConnected]);
-
-  useEffect(() => {
-    if (open && telegram.data?.telegram_chat_id && !profile?.telegram_chat_id) {
-      void refreshProfile();
-    }
-  }, [open, telegram.data?.telegram_chat_id, profile?.telegram_chat_id, refreshProfile]);
-
   // Listen for booking completion via Realtime
   useEffect(() => {
-    if (!open || step !== 1 || !user) return;
+    if (!open || step !== 0 || !user) return;
 
     const channel = supabase
       .channel('onboarding-sessions')
@@ -61,7 +37,7 @@ const OnboardingModal = ({ open, onClose, onOpenBooking, onNavigateToTest, booki
         filter: `user_id=eq.${user.id}`,
       }, () => {
         setBookingDone(true);
-        setTimeout(() => setStep(2), 1500);
+        setTimeout(() => setStep(1), 1500);
       })
       .subscribe();
 
@@ -70,9 +46,9 @@ const OnboardingModal = ({ open, onClose, onOpenBooking, onNavigateToTest, booki
 
   // Also advance when parent signals booking completed (covers race condition with Realtime)
   useEffect(() => {
-    if (bookingJustCompleted && open && step === 1 && !bookingDone) {
+    if (bookingJustCompleted && open && step === 0 && !bookingDone) {
       setBookingDone(true);
-      setTimeout(() => setStep(2), 800);
+      setTimeout(() => setStep(1), 800);
     }
   }, [bookingJustCompleted, open, step, bookingDone]);
 
@@ -84,16 +60,6 @@ const OnboardingModal = ({ open, onClose, onOpenBooking, onNavigateToTest, booki
   if (!open || !user) return null;
 
   const steps = [
-    {
-      icon: Bot,
-      title: t('Connect Telegram', 'Подключи Telegram'),
-      desc: t(
-        'Get instant notifications about your training schedule, reminders and updates.',
-        'Получай мгновенные уведомления о расписании тренировок, напоминания и обновления.'
-      ),
-      color: 'text-blue-400',
-      bg: 'bg-blue-500/15',
-    },
     {
       icon: CalendarDays,
       title: t('Book Your First Session', 'Забронируй первую тренировку'),
@@ -132,7 +98,7 @@ const OnboardingModal = ({ open, onClose, onOpenBooking, onNavigateToTest, booki
           {/* Progress bar */}
           <div className="px-6 pt-2 pb-4">
             <div className="flex gap-2">
-              {[0, 1, 2].map(i => (
+              {[0, 1].map(i => (
                 <div key={i} className="flex-1 h-1 rounded-full overflow-hidden bg-border/30">
                   <motion.div
                     initial={{ width: 0 }}
@@ -144,7 +110,7 @@ const OnboardingModal = ({ open, onClose, onOpenBooking, onNavigateToTest, booki
               ))}
             </div>
             <p className="text-[10px] text-muted-foreground text-center mt-2 uppercase tracking-wider font-bold">
-              {t(`Step ${step + 1} of 3`, `Шаг ${step + 1} из 3`)}
+              {t(`Step ${step + 1} of 2`, `Шаг ${step + 1} из 2`)}
             </p>
           </div>
 
@@ -166,7 +132,7 @@ const OnboardingModal = ({ open, onClose, onOpenBooking, onNavigateToTest, booki
                   transition={{ type: 'spring', damping: 15 }}
                   className={`w-24 h-24 rounded-3xl ${currentStep.bg} flex items-center justify-center mx-auto mb-8`}
                 >
-                  {(step === 0 && telegramConnected) || (step === 1 && bookingDone) ? (
+                  {(step === 0 && bookingDone) ? (
                     <CheckCircle className="w-12 h-12 text-emerald-400" />
                   ) : (
                     <Icon className={`w-12 h-12 ${currentStep.color}`} />
@@ -194,50 +160,6 @@ const OnboardingModal = ({ open, onClose, onOpenBooking, onNavigateToTest, booki
                 {/* Step-specific actions */}
                 {step === 0 && (
                   <div className="space-y-3">
-                    {telegramConnected ? (
-                      <motion.div
-                        initial={{ scale: 0.8 }}
-                        animate={{ scale: 1 }}
-                        className="bg-emerald-500/10 border border-emerald-500/30 rounded-2xl p-4"
-                      >
-                        <p className="text-sm font-bold text-emerald-400 flex items-center justify-center gap-2">
-                          <CheckCircle className="w-4 h-4" />
-                          {t('Telegram connected!', 'Telegram подключён!')}
-                        </p>
-                      </motion.div>
-                    ) : (
-                      <>
-                        {telegramLinkCode ? <a
-                          href={`https://t.me/LimassolFitness_bot?start=${telegramLinkCode}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="w-full gradient-primary text-primary-foreground font-bold py-4 rounded-2xl flex items-center justify-center gap-3 text-base hover:scale-[1.01] active:scale-[0.99] transition-all"
-                        >
-                          <Bot className="w-5 h-5" />
-                          {t('Open Telegram Bot', 'Открыть Telegram-бот')}
-                        </a> : <p role="status" className="text-sm text-muted-foreground">
-                          {t('Preparing your Telegram link…', 'Готовим ссылку Telegram…')}
-                        </p>}
-                        <p className="text-[11px] text-muted-foreground">
-                          {t('Press START in the bot — we\'ll detect it automatically', 'Нажмите START в боте — мы определим это автоматически')}
-                        </p>
-                        {showSkip && (
-                          <motion.button
-                            initial={{ opacity: 0 }}
-                            animate={{ opacity: 1 }}
-                            onClick={() => setStep(1)}
-                            className="text-xs text-muted-foreground hover:text-foreground transition-colors"
-                          >
-                            {t('Skip for now →', 'Пропустить →')}
-                          </motion.button>
-                        )}
-                      </>
-                    )}
-                  </div>
-                )}
-
-                {step === 1 && (
-                  <div className="space-y-3">
                     {bookingDone ? (
                       <motion.div
                         initial={{ scale: 0.8 }}
@@ -262,7 +184,7 @@ const OnboardingModal = ({ open, onClose, onOpenBooking, onNavigateToTest, booki
                           {t('Book a Session', 'Забронировать тренировку')}
                         </button>
                         <button
-                          onClick={() => setStep(2)}
+                          onClick={() => setStep(1)}
                           className="text-xs text-muted-foreground hover:text-foreground transition-colors"
                         >
                           {t('Skip for now →', 'Пропустить →')}
@@ -272,7 +194,7 @@ const OnboardingModal = ({ open, onClose, onOpenBooking, onNavigateToTest, booki
                   </div>
                 )}
 
-                {step === 2 && (
+                {step === 1 && (
                   <div className="space-y-3">
                     <button
                       onClick={(e) => {

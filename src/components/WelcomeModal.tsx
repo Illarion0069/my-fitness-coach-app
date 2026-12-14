@@ -1,12 +1,11 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { UserPlus, LogIn, X, Loader2, Bot, Eye, EyeOff, KeyRound, CheckCircle } from 'lucide-react';
+import { UserPlus, LogIn, X, Loader2, Eye, EyeOff, KeyRound, CheckCircle } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { lovable } from '@/integrations/lovable/index';
 import { useToast } from '@/hooks/use-toast';
-import { useTelegramConnection } from '@/hooks/useTelegramConnection';
 import CountryCodeSelect from './CountryCodeSelect';
 import trainerLogo from '@/assets/trainer-logo.png';
 import { trackFunnel } from '@/lib/analytics';
@@ -14,7 +13,7 @@ import TurnstileWidget from './TurnstileWidget';
 import { TURNSTILE_SITE_KEY } from '@/lib/turnstile';
 import { readEdgeFunctionError, signupErrorMessage } from '@/lib/edgeFunctionError';
 
-type Step = 'welcome' | 'register' | 'login' | 'telegram' | 'forgot' | 'forgot-done' | 'confirm-email';
+type Step = 'welcome' | 'register' | 'login' | 'forgot' | 'forgot-done' | 'confirm-email';
 
 interface WelcomeModalProps {
   open: boolean;
@@ -126,17 +125,9 @@ const phoneToEmail = (countryCode: string, phone: string) => {
 
 const WelcomeModal = ({ open, onClose, consultationFlow, onRegistered }: WelcomeModalProps) => {
   const { lang } = useLanguage();
-  const { refreshProfile, profile, user, loading } = useAuth();
+  const { user, loading } = useAuth();
   const { toast } = useToast();
   const [step, setStep] = useState<Step>('welcome');
-  const telegram = useTelegramConnection(user?.id, open && step === 'telegram');
-  const telegramLinkCode = telegram.data?.telegram_link_code || profile?.telegram_link_code;
-  useEffect(() => {
-    if (open && step === 'telegram' && (telegram.data?.telegram_chat_id || profile?.telegram_chat_id)) {
-      void refreshProfile();
-      onClose();
-    }
-  }, [open, step, telegram.data?.telegram_chat_id, profile?.telegram_chat_id, refreshProfile, onClose]);
 
   const [name, setName] = useState('');
   const [password, setPassword] = useState('');
@@ -224,7 +215,7 @@ const WelcomeModal = ({ open, onClose, consultationFlow, onRegistered }: Welcome
     localStorage.setItem('user_role_hint', 'client');
     trackFunnel('signup_confirmed');
     setSubmitting(false);
-    setStep('telegram');
+    onClose();
   };
 
   const handleResendCode = async () => {
@@ -447,7 +438,6 @@ const WelcomeModal = ({ open, onClose, consultationFlow, onRegistered }: Welcome
             <h3 className="text-lg font-extrabold font-heading uppercase tracking-tight">
               {step === 'welcome' ? t('Welcome!', 'Добро пожаловать!')
                 : step === 'register' ? t('New Client', 'Новый клиент')
-                : step === 'telegram' ? t('Stay Connected', 'Будьте на связи')
                 : step === 'forgot' ? t('Reset Password', 'Сброс пароля')
                 : step === 'forgot-done' ? (forgotChannel === 'telegram' ? t('Check Telegram', 'Проверьте Telegram') : forgotChannel === 'email' ? t('Check your email', 'Проверьте почту') : t('Check Telegram or email', 'Проверьте Telegram или почту'))
                 : step === 'confirm-email' ? t('Enter the code', 'Введите код из письма')
@@ -777,32 +767,6 @@ const WelcomeModal = ({ open, onClose, consultationFlow, onRegistered }: Welcome
                 </motion.div>
               )}
 
-              {/* Step: Telegram */}
-              {step === 'telegram' && (
-                <motion.div key="telegram" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} className="space-y-4 text-center">
-                  <div className="w-16 h-16 rounded-2xl bg-primary/15 flex items-center justify-center mx-auto">
-                    <Bot className="w-8 h-8 text-primary" />
-                  </div>
-                  <p className="text-sm text-muted-foreground">
-                    {t(
-                      'Tap the button below to connect Telegram — you\'ll receive training reminders automatically!',
-                      'Нажмите кнопку ниже, чтобы подключить Telegram — вы будете получать напоминания автоматически!'
-                    )}
-                  </p>
-                  {telegramLinkCode ? <a
-                    href={`https://t.me/LimassolFitness_bot?start=${telegramLinkCode}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="w-full gradient-primary text-primary-foreground font-bold py-3.5 rounded-xl flex items-center justify-center gap-2 hover:scale-[1.01] active:scale-[0.99] transition-all"
-                  >
-                    <Bot className="w-4 h-4" />
-                    {t('Connect Telegram', 'Подключить Telegram')}
-                  </a> : <p role="status">{t('Preparing your Telegram link…', 'Готовим ссылку Telegram…')}</p>}
-                  <button onClick={onClose} className="w-full text-xs text-muted-foreground hover:text-foreground py-2 transition-colors">
-                    {t('Skip for now', 'Пропустить')}
-                  </button>
-                </motion.div>
-              )}
             </AnimatePresence>
           </div>
         </motion.div>

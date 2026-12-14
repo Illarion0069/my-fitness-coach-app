@@ -175,7 +175,7 @@ const MockupAccount = ({ lang }: { lang: string }) => (
     <div className="px-4 mt-6 space-y-2">
       {[
         { Icon: CalendarDays, text: lang === 'en' ? 'Next session: Mon 18:00' : 'Ближайшая: Пн 18:00', color: 'text-primary' },
-        { Icon: Bell, text: lang === 'en' ? 'Telegram reminders' : 'Напоминания в Telegram', color: 'text-blue-400' },
+        { Icon: Bell, text: lang === 'en' ? 'Email reminders' : 'Напоминания по почте', color: 'text-blue-400' },
         { Icon: History, text: lang === 'en' ? 'Full session history' : 'История списаний', color: 'text-emerald-400' },
       ].map((item, i) => (
         <motion.div
@@ -373,8 +373,8 @@ const slides = [
     Mockup: MockupAccount,
     title: { en: 'Your personal account', ru: 'Твой личный кабинет' },
     description: {
-      en: 'Sessions left, schedule, Telegram reminders and full history in one card',
-      ru: 'Остаток занятий, расписание, напоминания в Telegram и вся история — в одной карточке',
+      en: 'Sessions left, schedule, email reminders and full history in one card',
+      ru: 'Остаток занятий, расписание, напоминания по почте и вся история — в одной карточке',
     },
   },
   {
