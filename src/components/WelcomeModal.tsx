@@ -12,6 +12,7 @@ import trainerLogo from '@/assets/trainer-logo.png';
 import { trackFunnel } from '@/lib/analytics';
 import TurnstileWidget from './TurnstileWidget';
 import { TURNSTILE_SITE_KEY } from '@/lib/turnstile';
+import { readEdgeFunctionError, signupErrorMessage } from '@/lib/edgeFunctionError';
 
 type Step = 'welcome' | 'register' | 'login' | 'telegram' | 'forgot' | 'forgot-done' | 'confirm-email';
 
@@ -249,12 +250,14 @@ const WelcomeModal = ({ open, onClose, consultationFlow, onRegistered }: Welcome
         body: { email: realEmail, password, full_name: name.trim(), phone: fullPhone, captchaToken, redirectTo: window.location.origin },
       });
 
-      if (fnError) throw new Error(t('Registration failed. This phone or email may already be registered.', 'Не удалось зарегистрироваться. Возможно, этот телефон или email уже зарегистрированы.'));
+      if (fnError) {
+        const { status, body } = await readEdgeFunctionError(fnError);
+        const msg = signupErrorMessage(status, body);
+        throw new Error(t(msg.en, msg.ru));
+      }
       if (fnData?.error) {
-        if (fnData.error.includes('already registered')) {
-          throw new Error(t('This phone number or email is already registered. Please sign in.', 'Этот номер или email уже зарегистрирован. Войдите в систему.'));
-        }
-        throw new Error(t('Registration failed. Please check your details.', 'Не удалось зарегистрироваться. Проверьте данные.'));
+        const msg = signupErrorMessage(null, fnData);
+        throw new Error(t(msg.en, msg.ru));
       }
       trackFunnel('signup_done');
 
