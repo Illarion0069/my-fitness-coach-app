@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { z } from "npm:zod@3.23.8";
 import { blockedResponse } from "../_shared/ipBlock.ts";
 import { verifyTurnstile } from "../_shared/turnstile.ts";
 
@@ -7,87 +8,86 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
+const ALLOWED_REDIRECT_HOSTS = [
+  "limassol-fitness.com",
+  "www.limassol-fitness.com",
+  "my-fitness-coach-app.lovable.app",
+];
+
+const Body = z.object({
+  email: z.string().trim().toLowerCase().email().max(255)
+    .refine((e) => !e.endsWith("@phone.fitness.local"), "invalid email"),
+  password: z.string().min(6).max(128),
+  full_name: z.string().trim().min(1).max(100),
+  phone: z.string().trim().regex(/^\+?[0-9]{6,16}$/),
+  captchaToken: z.string().min(1).max(4096),
+  redirectTo: z.string().url().max(500).optional(),
+});
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+
+function safeRedirect(url?: string): string {
+  const fallback = "https://limassol-fitness.com";
+  if (!url) return fallback;
+  try {
+    const u = new URL(url);
+    const host = u.hostname;
+    const ok = ALLOWED_REDIRECT_HOSTS.includes(host) ||
+      (host.endsWith(".lovable.app") && host.includes("08bea299-c81b-4786-af0f-083833241396"));
+    return ok && u.protocol === "https:" ? u.origin : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
 Deno.serve(async (req) => {
   { const __b = blockedResponse(req, corsHeaders); if (__b) return __b; }
-  if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders });
-  }
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 
   try {
-    const { email, password, full_name, phone, captchaToken } = await req.json();
-
-    if (!(await verifyTurnstile(req, captchaToken))) {
-      return new Response(JSON.stringify({ error: "Security check failed. Please refresh the page and try again." }), {
-        status: 403,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+    const raw = await req.json().catch(() => null);
+    if (!(await verifyTurnstile(req, raw?.captchaToken))) {
+      return json({ error: "Security check failed. Please refresh the page and try again." }, 403);
     }
+    const parsed = Body.safeParse(raw);
+    if (!parsed.success) return json({ error: "Invalid registration details", fields: parsed.error.flatten().fieldErrors }, 400);
+    const { email, password, full_name, phone, redirectTo } = parsed.data;
 
-    if (!email || !password) {
-      return new Response(JSON.stringify({ error: "Email and password are required" }), {
-        status: 400,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
-    if (password.length < 6) {
-      return new Response(JSON.stringify({ error: "Password must be at least 6 characters" }), {
-        status: 400,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
-    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-
-    const adminClient = createClient(supabaseUrl, serviceRoleKey, {
+    const url = Deno.env.get("SUPABASE_URL")!;
+    const admin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
       auth: { autoRefreshToken: false, persistSession: false },
     });
 
-    // Check if user already exists
-    const { data: existingUsers } = await adminClient.auth.admin.listUsers();
-    const exists = existingUsers?.users?.some((u) => u.email === email);
-    if (exists) {
-      return new Response(
-        JSON.stringify({ error: "User already registered" }),
-        { status: 422, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
+    const digits = phone.replace(/[^0-9]/g, "");
+    const { data: phoneTaken } = await admin.from("profiles").select("id")
+      .in("phone", [phone, `+${digits}`, digits]).limit(1);
+    if (phoneTaken && phoneTaken.length > 0) return json({ error: "User already registered" }, 422);
 
-    // Create user via Admin API (bypasses HaveIBeenPwned check)
-    const { data, error } = await adminClient.auth.admin.createUser({
+    // Account stays unconfirmed until the client clicks the link in the email.
+    const { error } = await admin.auth.admin.createUser({
       email,
       password,
-      email_confirm: true,
+      email_confirm: false,
       user_metadata: { full_name, phone },
     });
-
     if (error) {
-      return new Response(JSON.stringify({ error: error.message }), {
-        status: 422,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      const dup = /already|registered|exists/i.test(error.message);
+      return json({ error: dup ? "User already registered" : "Registration failed" }, 422);
     }
 
-    // Sign in the user to get a session
-    const { data: signInData, error: signInError } = await adminClient.auth.signInWithPassword({
+    const anon = createClient(url, Deno.env.get("SUPABASE_ANON_KEY")!, {
+      auth: { autoRefreshToken: false, persistSession: false },
+    });
+    const { error: sendError } = await anon.auth.resend({
+      type: "signup",
       email,
-      password,
+      options: { emailRedirectTo: safeRedirect(redirectTo) },
     });
+    if (sendError) console.error("signup confirmation email failed", sendError.message);
 
-    // Even if sign-in after creation fails, user is created
-    return new Response(
-      JSON.stringify({
-        user: data.user,
-        session: signInData?.session ?? null,
-        signInError: signInError?.message ?? null,
-      }),
-      { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-    );
-  } catch (err) {
-    return new Response(JSON.stringify({ error: err.message }), {
-      status: 500,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    return json({ needsConfirmation: true, emailSent: !sendError });
+  } catch (_err) {
+    return json({ error: "Registration failed" }, 500);
   }
 });

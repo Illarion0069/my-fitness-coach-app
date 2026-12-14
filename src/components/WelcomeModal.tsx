@@ -13,7 +13,7 @@ import { trackFunnel } from '@/lib/analytics';
 import TurnstileWidget from './TurnstileWidget';
 import { TURNSTILE_SITE_KEY } from '@/lib/turnstile';
 
-type Step = 'welcome' | 'register' | 'login' | 'telegram' | 'forgot' | 'forgot-done';
+type Step = 'welcome' | 'register' | 'login' | 'telegram' | 'forgot' | 'forgot-done' | 'confirm-email';
 
 interface WelcomeModalProps {
   open: boolean;
@@ -182,6 +182,7 @@ const WelcomeModal = ({ open, onClose, consultationFlow, onRegistered }: Welcome
   const getRegisterErrors = (): string | null => {
     if (!name.trim()) return t('Please enter your name', 'Введите ваше имя');
     if (!phoneNumber.trim() || phoneNumber.length < 5) return t('Please enter a valid phone number', 'Введите корректный номер телефона');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(registerEmail.trim())) return t('Please enter a valid email', 'Введите корректный email');
     if (password.length < 6) return t('Password must be at least 6 characters', 'Пароль минимум 6 символов');
     if (password !== confirmPassword) return t('Passwords do not match', 'Пароли не совпадают');
     return null;
@@ -198,6 +199,7 @@ const WelcomeModal = ({ open, onClose, consultationFlow, onRegistered }: Welcome
   };
 
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [registerEmail, setRegisterEmail] = useState('');
 
   const handleRegister = async () => {
     trackFunnel('signup_submit');
@@ -208,48 +210,22 @@ const WelcomeModal = ({ open, onClose, consultationFlow, onRegistered }: Welcome
     setSubmitting(true);
     try {
       const fullPhone = `${countryCode}${phoneNumber}`;
-      const fakeEmail = phoneToEmail(countryCode, phoneNumber);
+      const realEmail = registerEmail.trim().toLowerCase();
 
-      // Use admin signup edge function to bypass HaveIBeenPwned check
       const { data: fnData, error: fnError } = await supabase.functions.invoke('signup', {
-        body: { email: fakeEmail, password, full_name: name.trim(), phone: fullPhone, captchaToken },
+        body: { email: realEmail, password, full_name: name.trim(), phone: fullPhone, captchaToken, redirectTo: window.location.origin },
       });
 
-      if (fnError) throw new Error(fnError.message || t('Registration failed', 'Ошибка регистрации'));
+      if (fnError) throw new Error(t('Registration failed. This phone or email may already be registered.', 'Не удалось зарегистрироваться. Возможно, этот телефон или email уже зарегистрированы.'));
       if (fnData?.error) {
         if (fnData.error.includes('already registered')) {
-          throw new Error(t('This phone number is already registered. Please sign in.', 'Этот номер уже зарегистрирован. Войдите в систему.'));
+          throw new Error(t('This phone number or email is already registered. Please sign in.', 'Этот номер или email уже зарегистрирован. Войдите в систему.'));
         }
-        throw new Error(fnData.error);
+        throw new Error(t('Registration failed. Please check your details.', 'Не удалось зарегистрироваться. Проверьте данные.'));
       }
-
-      // If we got a session back, set it; otherwise sign in manually
-      if (fnData?.session) {
-        await supabase.auth.setSession(fnData.session);
-      } else {
-        // Sign in with the newly created credentials
-        const { error: signInErr } = await supabase.auth.signInWithPassword({ email: fakeEmail, password });
-        if (signInErr) throw signInErr;
-      }
-      await refreshProfile();
       trackFunnel('signup_done');
-      toast({ title: t('Registration successful!', 'Регистрация успешна!') });
 
-      // Non-blocking trainer notification
-      supabase.functions.invoke('send-telegram', {
-        body: {
-          action: 'notifyRegistration',
-          message: `🆕 <b>New Client Registered!</b>\n\n👤 ${name.trim()}\n📱 ${fullPhone}`,
-        },
-      }).catch(() => {});
-
-      // Trigger fullscreen onboarding instead of inline telegram step
-      if (onRegistered) {
-        onClose();
-        onRegistered();
-      } else {
-        setStep('telegram');
-      }
+      setStep('confirm-email');
     } catch (err: any) {
       setFormError(err.message);
     }
@@ -279,10 +255,23 @@ const WelcomeModal = ({ open, onClose, consultationFlow, onRegistered }: Welcome
       const emailForAuth = loginMode === 'phone'
         ? phoneToEmail(loginCountryCode, loginPhone)
         : loginEmail.trim().toLowerCase();
-      const { data, error } = await supabase.auth.signInWithPassword({
+      let { data, error } = await supabase.auth.signInWithPassword({
         email: emailForAuth,
         password: loginPassword,
       });
+      if (error && loginMode === 'phone') {
+        // Newer clients sign in with a real email; resolve it server-side by phone.
+        const { data: fn } = await supabase.functions.invoke('phone-login', {
+          body: { phone: `${loginCountryCode}${loginPhone}`, password: loginPassword },
+        });
+        if (fn?.session) {
+          const res = await supabase.auth.setSession(fn.session);
+          data = res.data as typeof data;
+          error = res.error;
+        } else if (fn?.error === 'Email not confirmed') {
+          error = new Error('Email not confirmed') as typeof error;
+        }
+      }
       if (error) throw error;
 
       const signedUserId = data.user?.id;
@@ -297,7 +286,9 @@ const WelcomeModal = ({ open, onClose, consultationFlow, onRegistered }: Welcome
 
       setPendingAuthResolution(true);
     } catch (err: any) {
-      if (err.message?.includes('Invalid login credentials')) {
+      if (err.message?.includes('Email not confirmed')) {
+        setFormError(t('Please confirm your email first — open the link we sent you.', 'Сначала подтвердите email — откройте ссылку из письма.'));
+      } else if (err.message?.includes('Invalid login credentials')) {
         setFormError(t('Wrong credentials', 'Неверные данные для входа'));
       } else {
         setFormError(err.message);
@@ -427,6 +418,7 @@ const WelcomeModal = ({ open, onClose, consultationFlow, onRegistered }: Welcome
                 : step === 'telegram' ? t('Stay Connected', 'Будьте на связи')
                 : step === 'forgot' ? t('Reset Password', 'Сброс пароля')
                 : step === 'forgot-done' ? t('Check Telegram', 'Проверьте Telegram')
+                : step === 'confirm-email' ? t('Check your email', 'Проверьте почту')
                 : t('Welcome Back', 'С возвращением')}
             </h3>
             {step === 'welcome' && (
@@ -483,6 +475,7 @@ const WelcomeModal = ({ open, onClose, consultationFlow, onRegistered }: Welcome
                     onPhoneChange={setPhoneNumber}
                     placeholder={t('Phone number', 'Номер телефона')}
                   />
+                  <input type="email" autoComplete="email" placeholder={t('Email', 'Email')} value={registerEmail} onChange={(e) => setRegisterEmail(e.target.value)} className={inputClass} maxLength={255} />
                   <div>
                     <PasswordInput value={password} onChange={setPassword} placeholder={t('Password', 'Пароль')} className={inputClass} />
                     <PasswordChecklist password={password} lang={lang} />
@@ -522,6 +515,17 @@ const WelcomeModal = ({ open, onClose, consultationFlow, onRegistered }: Welcome
 
                   <button onClick={() => { setStep('welcome'); setFormError(null); }} className="w-full text-xs text-muted-foreground hover:text-foreground py-2 transition-colors">
                     ← {t('Back', 'Назад')}
+                  </button>
+                </motion.div>
+              )}
+
+              {step === 'confirm-email' && (
+                <motion.div key="confirm-email" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} className="space-y-3 text-center">
+                  <p className="text-sm">{t('We sent a confirmation link to', 'Мы отправили ссылку для подтверждения на')}</p>
+                  <p className="text-sm font-bold text-primary break-all">{registerEmail.trim().toLowerCase()}</p>
+                  <p className="text-xs text-muted-foreground">{t('Open the email and tap the link to activate your account. Check the Spam folder if you don\'t see it.', 'Откройте письмо и нажмите на ссылку, чтобы активировать аккаунт. Если письма нет — проверьте папку «Спам».')}</p>
+                  <button onClick={() => { setStep('login'); setFormError(null); }} className="w-full gradient-primary text-primary-foreground font-bold py-3 rounded-xl">
+                    {t('I confirmed — sign in', 'Я подтвердил — войти')}
                   </button>
                 </motion.div>
               )}
