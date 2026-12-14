@@ -723,8 +723,8 @@ const WelcomeModal = ({ open, onClose, consultationFlow, onRegistered }: Welcome
                       : forgotChannel === 'email'
                       ? t('We sent a password recovery link to your email. Check Spam too. If nothing arrives, ask your trainer.',
                           'Мы отправили ссылку для восстановления на вашу почту. Загляните и в «Спам». Если ничего не пришло — напишите тренеру.')
-                      : t('If the account exists, we sent a link: to Telegram if it is linked, otherwise to your email (check Spam too). If nothing arrives, ask your trainer.',
-                          'Мы отправили ссылку для восстановления: в Telegram, если он привязан, иначе на почту (загляните и в «Спам»). Если ничего не пришло — напишите тренеру.')}
+                      : t('If the account exists, we sent a link: to your email if you added one, otherwise to Telegram (check Spam too). If nothing arrives, ask your trainer.',
+                          'Мы отправили ссылку для восстановления: на почту, если она указана, иначе в Telegram (загляните и в «Спам»). Если ничего не пришло — напишите тренеру.')}
                   </p>
                   {forgotDeliveredTo && (
                     <p className="text-[11px] text-muted-foreground">

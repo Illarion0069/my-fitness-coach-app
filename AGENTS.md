@@ -16,3 +16,4 @@
 - Render stored avatars through StoredAvatarImg/src/lib/avatarUrl.ts (signed URL with stored-URL fallback, accepts legacy public URL or bare path); keeps display working before and after the avatars bucket goes private.
 - Keep the App Store screenshot stand in screenshot-harness/ with its own Vite config, aliasing the backend client, AuthContext and analytics to offline stand-ins; it must never get a site route or enter the production build, so screenshots cannot touch live data.
 - New self-registrations use a real email as the auth identity, created unconfirmed by the signup function and confirmed by emailed link; phone login falls back to the phone-login function, so legacy phone-alias accounts keep working and emails are never revealed.
+- Send client notifications through _shared/clientNotify.ts (email when the profile has a real address, otherwise Telegram); trainer notifications stay in Telegram, so channel rules live in one place.

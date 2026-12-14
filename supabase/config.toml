@@ -35,3 +35,7 @@ project_id = "yzzgkjwyhnvlyqldvzxf"
     verify_jwt = false
   [functions.validate-food-photo]
     verify_jwt = false
+  [functions.client-email]
+    verify_jwt = false
+  [functions.preview-transactional-email]
+    verify_jwt = false

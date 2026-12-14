@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.177.0/http/server.ts";
 import { blockedResponse } from "../_shared/ipBlock.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { notifyClient } from "../_shared/clientNotify.ts";
 import { cyprusDateFromTimestamp, isEligibleNutritionScore } from "../_shared/achievementRules.ts";
 
 const corsHeaders = {
@@ -382,10 +383,8 @@ serve(async (req) => {
               const trainerMsg = `🎁 <b>3-Week Nutrition Reward #${cycle}!</b>\n\n👤 <b>${clientName}</b> держит ≥75% балл питания уже ${consecutiveWeeks} недель подряд!\n\n🏋️ +1 бесплатная тренировка автоматически добавлена.\n\n🥈🥈🥈`;
               await sendTelegram(TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, trainerMsg);
 
-              if (clientProfile?.telegram_chat_id) {
-                const clientMsg = `🎁 <b>Поздравляем!</b>\n\nВы держите балл питания ≥75% уже ${consecutiveWeeks} недель подряд!\n\n🏋️ +1 бесплатная тренировка добавлена!\n\nПродолжайте! 💪🥈`;
-                await sendTelegram(TELEGRAM_BOT_TOKEN, clientProfile.telegram_chat_id, clientMsg);
-              }
+              const clientMsg = `🎁 <b>Поздравляем!</b>\n\nВы держите балл питания ≥75% уже ${consecutiveWeeks} недель подряд!\n\n🏋️ +1 бесплатная тренировка добавлена!\n\nПродолжайте! 💪🥈`;
+              await notifyClient(supabase, userId, { telegramText: clientMsg, parseMode: "HTML", idempotencyKey: `nutrition-reward-${userId}-${cycle}` });
             }
           } catch (tgErr) {
             console.error("Failed to send 3-week reward Telegram notification:", tgErr);

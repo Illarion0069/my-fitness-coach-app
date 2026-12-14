@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { notifyClient } from "../_shared/clientNotify.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -88,9 +89,12 @@ serve(async (req) => {
       const consolidatedMessage = `${clientHeader}\n\n${clientLines.join("\n\n")}`;
 
       // Send to client
-      if (profile?.telegram_chat_id) {
-        await sendTelegramMessage(TELEGRAM_BOT_TOKEN, profile.telegram_chat_id, consolidatedMessage);
-      }
+      await notifyClient(supabase, clientId, {
+        telegramText: consolidatedMessage,
+        parseMode: "HTML",
+        lang: clientLang,
+        idempotencyKey: `schedule-update-${notifications.map((n: any) => n.id).join("-").slice(0, 180)}`,
+      });
 
       // Summary to trainer — always in Russian (trainer UI)
       const trainerLines = notifications.map((n: any) => n.details_ru || n.details_en || n.details);

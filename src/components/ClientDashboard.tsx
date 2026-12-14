@@ -32,6 +32,7 @@ import AvatarTierBadge, { highestTierFromKeys, tierRingClass, type Tier } from '
 import SessionLedgerHistory from './SessionLedgerHistory';
 import HintDot, { markHintSeen } from './HintDot';
 import ClientSettings from './ClientSettings';
+import AddEmailCard, { hasRealEmail } from './AddEmailCard';
 import { Button } from '@/components/ui/button';
 
 
@@ -666,6 +667,9 @@ const ClientDashboard = ({ forceClientView = false, onNavigate }: ClientDashboar
       </div>
 
       <div className="px-4 sm:px-5 space-y-4 mt-4">
+        {!forceClientView && !isTrainer && profile && !hasRealEmail(profile.email) && (
+          <AddEmailCard onSaved={() => refreshProfile?.()} />
+        )}
         {/* ═══════════ Weekly streak strip ═══════════ */}
         <motion.div
           initial={{ opacity: 0, y: 8 }}

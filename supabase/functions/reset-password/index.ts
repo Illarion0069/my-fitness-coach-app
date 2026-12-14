@@ -155,7 +155,7 @@ serve(async (req) => {
         return json(generic);
       }
 
-      // One channel per client: Telegram when linked, email otherwise (or if Telegram fails).
+      // One channel per client: email when the client has a real address, otherwise Telegram.
       const sendRecoveryEmail = async (): Promise<boolean> => {
         const realEmail = profile.email && !String(profile.email).endsWith("@phone.fitness.local")
           ? String(profile.email) : null;
@@ -171,8 +171,13 @@ serve(async (req) => {
         }
       };
 
+      // Email first (clients get notifications by email); Telegram until they add one.
+      if (await sendRecoveryEmail()) {
+        await logAttempt(identifier, true, "email_sent");
+        return json({ ...generic, delivered_via: "email" });
+      }
       if (!profile.telegram_chat_id) {
-        const emailSent = await sendRecoveryEmail();
+        const emailSent = false;
         await logAttempt(identifier, emailSent, emailSent ? "email_sent" : "no_telegram");
         return json({ ...generic, delivered_via: emailSent ? "email" : null });
       }
@@ -198,9 +203,7 @@ serve(async (req) => {
         `Если это вы — откройте ссылку в течение ${CONFIRM_MINUTES} минут, и новый пароль придёт сюда:\n${link}\n\n` +
         `Если это не вы — просто ничего не делайте. Пароль не изменится.`);
       if (!sent) {
-        const emailSent = await sendRecoveryEmail();
-        await logAttempt(identifier, emailSent, "delivery_failed");
-        if (emailSent) return json({ ...generic, delivered_via: "email" });
+        await logAttempt(identifier, false, "delivery_failed");
         return json({ error: "delivery_failed", message: "Не удалось отправить в Telegram. Свяжитесь с тренером." }, 502);
       }
       await logAttempt(identifier, true, "confirm_sent");

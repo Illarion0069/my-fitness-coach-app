@@ -1,3 +1,4 @@
+import { notifyClient } from "../_shared/clientNotify.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { blockedResponse } from "../_shared/ipBlock.ts";
 import { isAssignedClient } from "../_shared/clientAccess.ts";
@@ -543,20 +544,10 @@ Deno.serve(async (req) => {
             });
           }
 
-          // 2) Confirmation to client (if Telegram linked)
-          if (profile?.telegram_chat_id) {
-            const clientMsg = `✅ *Запись подтверждена!*\n\n📅 ${dateFormatted}\n🕐 ${time}\n📍 Eleftherias 119, Limassol\n\nЖду тебя на тренировке 💪\n\nЕсли нужно отменить — сделай это минимум за 24 часа в личном кабинете.`;
-            const res = await fetch(`https://api.telegram.org/bot${telegramToken}/sendMessage`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ chat_id: profile.telegram_chat_id, text: clientMsg, parse_mode: 'Markdown' }),
-            });
-            if (!res.ok) {
-              console.error('[book] client TG confirmation failed:', res.status, await res.text());
-            }
-          } else {
-            console.log('[book] client has no telegram_chat_id, skipping client confirmation');
-          }
+          // 2) Confirmation to client: email if available, otherwise Telegram
+          const clientMsg = `✅ *Запись подтверждена!*\n\n📅 ${dateFormatted}\n🕐 ${time}\n📍 Eleftherias 119, Limassol\n\nЖду тебя на тренировке 💪\n\nЕсли нужно отменить — сделай это минимум за 24 часа в личном кабинете.`;
+          const via = await notifyClient(supabase, user.id, { telegramText: clientMsg, parseMode: 'Markdown', idempotencyKey: `booking-confirm-${session?.id}` });
+          console.log('[book] client confirmation via', via);
         }
       } catch (e) {
         console.error('Telegram notification failed:', e);

@@ -1,0 +1,43 @@
+import * as React from 'npm:react@18.3.1'
+import { Body, Container, Head, Heading, Html, Link, Preview, Text } from 'npm:@react-email/components@0.0.22'
+import type { TemplateEntry } from './registry.ts'
+
+interface Props {
+  heading?: string
+  lines?: string[]
+  lang?: 'ru' | 'en'
+}
+
+const ClientNotification = ({ heading, lines = [], lang = 'ru' }: Props) => (
+  <Html lang={lang} dir="ltr">
+    <Head />
+    <Preview>{heading || 'Limassol Fitness'}</Preview>
+    <Body style={main}>
+      <Container style={container}>
+        <Text style={brand}>LIMASSOL FITNESS</Text>
+        <Heading style={h1}>{heading || 'Limassol Fitness'}</Heading>
+        {lines.filter((l) => l.trim()).map((line, i) => (
+          <Text key={i} style={text}>{line}</Text>
+        ))}
+        <Text style={footer}>
+          <Link href="https://limassol-fitness.com" style={link}>limassol-fitness.com</Link>
+        </Text>
+      </Container>
+    </Body>
+  </Html>
+)
+
+export const template = {
+  component: ClientNotification,
+  subject: (d: Record<string, any>) => d.subject || d.heading || 'Limassol Fitness',
+  displayName: 'Уведомление клиенту',
+  previewData: { heading: 'Запись подтверждена!', lines: ['📅 пн, 14 дек.', '🕐 10:00', '📍 Eleftherias 119, Limassol'] },
+} satisfies TemplateEntry
+
+const main = { backgroundColor: '#ffffff', fontFamily: 'Inter, Arial, sans-serif' }
+const container = { padding: '24px 28px', maxWidth: '520px' }
+const brand = { fontSize: '13px', letterSpacing: '3px', fontWeight: 'bold' as const, color: '#e8453c', margin: '0 0 16px' }
+const h1 = { fontSize: '22px', fontWeight: 'bold' as const, color: '#111111', margin: '0 0 18px' }
+const text = { fontSize: '15px', color: '#333333', lineHeight: '1.5', margin: '0 0 10px' }
+const footer = { fontSize: '12px', color: '#999999', margin: '28px 0 0' }
+const link = { color: '#e8453c' }

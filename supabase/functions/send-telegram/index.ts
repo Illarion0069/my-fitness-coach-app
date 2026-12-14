@@ -2,6 +2,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { blockedResponse } from "../_shared/ipBlock.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { isAssignedClient } from "../_shared/clientAccess.ts";
+import { notifyClient } from "../_shared/clientNotify.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -191,25 +192,25 @@ serve(async (req) => {
 
       const { data: clientProfile } = await adminClient
         .from("profiles")
-        .select("telegram_chat_id, full_name")
+        .select("full_name")
         .eq("user_id", client_user_id)
-        .single();
-
-      if (clientProfile?.telegram_chat_id) {
-        // Send to client directly
-        await sendTelegramMessage(TELEGRAM_BOT_TOKEN, clientProfile.telegram_chat_id, message);
-        // Also notify trainer
-        await sendTelegramMessage(TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, `✅ Напоминание отправлено клиенту <b>${escapeHtml(clientProfile.full_name)}</b> в Telegram.`);
-        return new Response(JSON.stringify({ success: true, sent_to: "client" }), {
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
-      } else {
-        // No telegram linked — send to trainer with note
-        await sendTelegramMessage(TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, `⚠️ У клиента <b>${escapeHtml(clientProfile?.full_name || 'Unknown')}</b> не привязан Telegram.\n\n${sanitizeForTelegram(message)}`);
-        return new Response(JSON.stringify({ success: true, sent_to: "trainer_only", reason: "no_telegram" }), {
+        .maybeSingle();
+      const via = await notifyClient(adminClient, client_user_id, {
+        telegramText: message,
+        parseMode: "HTML",
+        idempotencyKey: `manual-reminder-${client_user_id}-${Date.now()}`,
+      });
+      const name = escapeHtml(clientProfile?.full_name || "Unknown");
+      if (via) {
+        await sendTelegramMessage(TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, `✅ Напоминание отправлено клиенту <b>${name}</b> ${via === "email" ? "на почту" : "в Telegram"}.`);
+        return new Response(JSON.stringify({ success: true, sent_to: "client", via }), {
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
+      await sendTelegramMessage(TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, `⚠️ У клиента <b>${name}</b> нет ни почты, ни Telegram.\n\n${sanitizeForTelegram(message)}`);
+      return new Response(JSON.stringify({ success: true, sent_to: "trainer_only", reason: "no_channel" }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
     }
 
     // Client cancels a session — notify trainer
