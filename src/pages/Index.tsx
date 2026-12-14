@@ -7,7 +7,6 @@ import DesktopHeader from '@/components/DesktopHeader';
 import FloatingContactButton from '@/components/FloatingContactButton';
 import ConsentBanner from '@/components/ConsentBanner';
 import ConnectionSplash from '@/components/ConnectionSplash';
-// import ChatAssistant from '@/components/ChatAssistant'; // frozen: chat assistant is disabled for now
 
 import HeroSection from '@/components/sections/HeroSection';
 import ThemeToggle from '@/components/ThemeToggle';
@@ -323,7 +322,6 @@ const AppContent = () => {
       <ConsentBanner />
       {/* swipe hint removed: single-page for everyone */}
 
-      {/* {activeSection !== 'admin' && <ChatAssistant />} */}
       {/* Frozen: chat feature disabled for now — DirectChat removed from UI, code kept for later */}
       {/* {!loading && !(isTrainer && clientPreview) && (!user || isTrainer) && (
         <DirectChat key={isTrainer ? 't' : 'g'} asTrainer={!!user && isTrainer} />
