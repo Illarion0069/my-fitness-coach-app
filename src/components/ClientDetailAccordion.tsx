@@ -111,30 +111,59 @@ const ClientDetailAccordion = ({
   const [savingNutritionGoal, setSavingNutritionGoal] = useState(false);
   const [editName, setEditName] = useState(client.full_name || '');
   const [editPhone, setEditPhone] = useState(client.phone || '');
-  const [editEmail, setEditEmail] = useState(client.email || '');
+  const realClientEmail = (client.email || '').endsWith('@phone.fitness.local') ? '' : (client.email || '');
+  const [editEmail, setEditEmail] = useState(realClientEmail);
   const [savingProfile, setSavingProfile] = useState(false);
 
   useEffect(() => {
     setEditName(client.full_name || '');
     setEditPhone(client.phone || '');
-    setEditEmail(client.email || '');
+    setEditEmail(realClientEmail);
   }, [client.user_id, client.full_name, client.phone, client.email]);
 
   const profileDirty =
     editName.trim() !== (client.full_name || '') ||
     editPhone.trim() !== (client.phone || '') ||
-    editEmail.trim() !== (client.email || '');
+    editEmail.trim().toLowerCase() !== realClientEmail.toLowerCase();
 
   const saveProfile = async () => {
     if (!editName.trim()) {
       toast({ title: lang === 'en' ? 'Name is required' : 'Укажите имя', variant: 'destructive' });
       return;
     }
+    const newEmail = editEmail.trim().toLowerCase();
+    const emailChanged = newEmail !== realClientEmail.toLowerCase();
+    if (emailChanged && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newEmail)) {
+      toast({ title: lang === 'en' ? 'Enter a valid email' : 'Введите корректный email', variant: 'destructive' });
+      return;
+    }
     setSavingProfile(true);
     const { error } = await supabase
       .from('profiles')
-      .update({ full_name: editName.trim(), phone: editPhone.trim(), email: editEmail.trim() } as any)
+      .update({ full_name: editName.trim(), phone: editPhone.trim() } as any)
       .eq('user_id', client.user_id);
+    if (!error && emailChanged) {
+      const { data, error: fnErr } = await supabase.functions.invoke('set-client-email', {
+        body: { client_user_id: client.user_id, email: newEmail },
+      });
+      let code = data?.error || '';
+      if (fnErr) {
+        try { const b = await (fnErr as any).context?.json?.(); code = b?.error || code; } catch {}
+        if (!code) code = 'error';
+      }
+      if (code) {
+        setSavingProfile(false);
+        toast({
+          title: lang === 'en' ? 'Email not saved' : 'Email не сохранён',
+          description: code === 'email_taken'
+            ? (lang === 'en' ? 'This email already belongs to another account' : 'Этот email уже используется в другом аккаунте')
+            : (lang === 'en' ? 'Please try again' : 'Попробуйте ещё раз'),
+          variant: 'destructive',
+        });
+        onSessionChange();
+        return;
+      }
+    }
     setSavingProfile(false);
     if (error) {
       toast({ title: lang === 'en' ? 'Save failed' : 'Не удалось сохранить', description: error.message, variant: 'destructive' });
@@ -338,7 +367,7 @@ const ClientDetailAccordion = ({
                   type="email"
                   value={editEmail}
                   onChange={(e) => setEditEmail(e.target.value)}
-                  placeholder="email"
+                  placeholder={lang === 'en' ? 'Email (for password recovery)' : 'Email (для восстановления пароля)'}
                   className="flex-1 bg-secondary/50 border border-border/50 rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:border-primary/50"
                 />
               </div>
@@ -462,7 +491,7 @@ const ClientDetailAccordion = ({
           <div className="space-y-3">
             {/* Contact strip — compact */}
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
-              <span className="flex items-center gap-1"><Mail className="w-3 h-3" />{client.email}</span>
+              {realClientEmail && <span className="flex items-center gap-1"><Mail className="w-3 h-3" />{realClientEmail}</span>}
               {client.phone && <span className="flex items-center gap-1"><Phone className="w-3 h-3" />{client.phone}</span>}
             </div>
 
