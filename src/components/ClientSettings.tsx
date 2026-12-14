@@ -372,7 +372,7 @@ const ClientSettings = ({
                     autoComplete="new-password"
                   />
                   <p className="text-[10px] text-muted-foreground">
-                    {en ? 'Forgot it? Ask your trainer — a code is sent via Telegram.' : 'Забыли пароль? Напишите тренеру — код придёт в Telegram.'}
+                    {en ? 'Forgot it? Sign out and tap “Forgot password” — we will send a link to your email (or Telegram if you have no email).' : 'Забыли пароль? Выйдите и нажмите «Забыли пароль» — ссылка придёт на почту (или в Telegram, если почты нет).'}
                   </p>
                   <div className="flex gap-2 pt-1">
                     <button onClick={() => { setPwdOpen(false); setCurrentPwd(''); setNewPwd(''); setNewPwd2(''); }} className="flex-1 text-xs font-semibold py-2 rounded-lg border border-border/50">
