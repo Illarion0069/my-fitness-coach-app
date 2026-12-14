@@ -520,9 +520,6 @@ const WelcomeModal = ({ open, onClose, consultationFlow, onRegistered }: Welcome
                     )}
                   </button>
 
-                  {divider}
-                  {googleButton}
-
                   <button onClick={() => { setStep('welcome'); setFormError(null); }} className="w-full text-xs text-muted-foreground hover:text-foreground py-2 transition-colors">
                     ← {t('Back', 'Назад')}
                   </button>
