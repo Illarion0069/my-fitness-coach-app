@@ -666,8 +666,8 @@ const WelcomeModal = ({ open, onClose, consultationFlow, onRegistered }: Welcome
                   </div>
                   <p className="text-sm text-foreground">
                     {t(
-                      'If the account exists, we sent a link to your Telegram and/or email. From email, the link lets you set a new password right away. Check Spam too. If nothing arrives, ask your trainer.',
-                      'Если аккаунт есть, мы отправили ссылку в Telegram и/или на почту. Ссылка из письма сразу откроет окно для нового пароля. Загляните и в «Спам». Если ничего не пришло — напишите тренеру.'
+                      'If the account exists, we sent a link: to Telegram if it is linked, otherwise to your email (check Spam too). If nothing arrives, ask your trainer.',
+                      'Мы отправили ссылку для восстановления: в Telegram, если он привязан, иначе на почту (загляните и в «Спам»). Если ничего не пришло — напишите тренеру.'
                     )}
                   </p>
                   {forgotDeliveredTo && (

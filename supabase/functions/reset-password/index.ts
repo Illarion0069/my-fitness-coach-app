@@ -131,7 +131,7 @@ serve(async (req) => {
         success: true,
         delivered_via: null,
         auto_login: null,
-        message: "Если аккаунт существует, ссылка для восстановления отправлена в Telegram и/или на почту. Если ничего не пришло — свяжитесь с тренером.",
+        message: "Если аккаунт существует, ссылка для восстановления отправлена в Telegram или на почту. Если ничего не пришло — свяжитесь с тренером.",
       };
 
       if (!profile) {
@@ -155,22 +155,24 @@ serve(async (req) => {
         return json(generic);
       }
 
-      // Email recovery link: only the mailbox owner can use it to set a new password.
-      const realEmail = profile.email && !String(profile.email).endsWith("@phone.fitness.local")
-        ? String(profile.email) : null;
-      let emailSent = false;
-      if (realEmail) {
+      // One channel per client: Telegram when linked, email otherwise (or if Telegram fails).
+      const sendRecoveryEmail = async (): Promise<boolean> => {
+        const realEmail = profile.email && !String(profile.email).endsWith("@phone.fitness.local")
+          ? String(profile.email) : null;
+        if (!realEmail) return false;
         try {
           const anon = createClient(supabaseUrl, Deno.env.get("SUPABASE_ANON_KEY")!);
           const { error: mailErr } = await anon.auth.resetPasswordForEmail(realEmail, { redirectTo: SITE_URL });
-          emailSent = !mailErr;
           if (mailErr) console.warn("recovery email failed:", mailErr.message);
+          return !mailErr;
         } catch (e) {
           console.warn("recovery email threw:", e);
+          return false;
         }
-      }
+      };
 
       if (!profile.telegram_chat_id) {
+        const emailSent = await sendRecoveryEmail();
         await logAttempt(identifier, emailSent, emailSent ? "email_sent" : "no_telegram");
         return json({ ...generic, delivered_via: emailSent ? "email" : null });
       }
@@ -196,12 +198,13 @@ serve(async (req) => {
         `Если это вы — откройте ссылку в течение ${CONFIRM_MINUTES} минут, и новый пароль придёт сюда:\n${link}\n\n` +
         `Если это не вы — просто ничего не делайте. Пароль не изменится.`);
       if (!sent) {
+        const emailSent = await sendRecoveryEmail();
         await logAttempt(identifier, emailSent, "delivery_failed");
         if (emailSent) return json({ ...generic, delivered_via: "email" });
         return json({ error: "delivery_failed", message: "Не удалось отправить в Telegram. Свяжитесь с тренером." }, 502);
       }
       await logAttempt(identifier, true, "confirm_sent");
-      return json({ success: true, delivered_via: emailSent ? "telegram_email" : "telegram", needs_confirmation: true });
+      return json({ success: true, delivered_via: "telegram", needs_confirmation: true });
     }
 
     // ACTION: confirm_reset — owner opened the one-time link from Telegram.
