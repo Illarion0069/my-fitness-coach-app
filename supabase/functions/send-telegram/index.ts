@@ -123,6 +123,42 @@ serve(async (req) => {
       });
     }
 
+    // Notify all participants when group is full
+    if (action === "notifyGroupFull" && session_id) {
+      const supabase = createClient(supabaseUrl, supabaseServiceKey);
+
+      const { data: session } = await supabase
+        .from("group_sessions")
+        .select("*")
+        .eq("id", session_id)
+        .single();
+
+      const { data: sessionBookings } = await supabase
+        .from("group_bookings")
+        .select("*")
+        .eq("session_id", session_id);
+
+      if (session && sessionBookings) {
+        const date = new Date(session.session_date + "T00:00:00");
+        const dateStr = date.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+        const time = session.start_time.slice(0, 5);
+
+        // Notify trainer
+        const participantList = sessionBookings.map((b: any, i: number) =>
+          `${i + 1}. ${escapeHtml(b.participant_name)} (📱${escapeHtml(b.participant_phone)})`
+        ).join("\n");
+
+        await sendTelegramMessage(TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID,
+          `🎉 <b>GROUP CLASS CONFIRMED!</b>\n\n📅 ${dateStr} at ${time}\n📍 ${location}\n\n<b>Participants:</b>\n${participantList}\n\n✅ All ${session.max_participants} spots filled!`
+        );
+
+      }
+
+      return new Response(JSON.stringify({ success: true }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     // Send an account-specific reminder to the client's confirmed email.
     if (action === "sendReminder" && client_user_id) {
       const adminClient = createClient(supabaseUrl, supabaseServiceKey);

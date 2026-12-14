@@ -11,7 +11,7 @@ export interface TimelineEntry {
   time: string;
   durationMinutes: number;
   isRecurring: boolean;
-  tone: 'session' | 'travel' | 'blocked' | 'neutral' | 'personal' | 'guest';
+  tone: 'session' | 'travel' | 'blocked' | 'neutral' | 'reload' | 'personal' | 'guest';
 }
 
 interface PositionedEntry extends TimelineEntry {
@@ -90,6 +90,7 @@ const toneClasses: Record<TimelineEntry['tone'], string> = {
   travel: 'border-orange-400/30 bg-orange-500/15 text-foreground',
   blocked: 'border-destructive/20 bg-destructive/10 text-foreground',
   neutral: 'border-border bg-secondary text-foreground',
+  reload: 'border-teal-400/30 bg-teal-500/15 text-foreground',
   personal: 'border-blue-400/30 bg-blue-500/15 text-foreground',
   guest: 'border-amber-400/40 bg-amber-500/15 text-foreground',
 };

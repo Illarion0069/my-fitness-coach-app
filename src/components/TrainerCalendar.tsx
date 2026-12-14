@@ -495,6 +495,7 @@ const TrainerCalendar = ({ lang, clients, onSessionChange }: Props) => {
   const blockTypeLabel = (block: TrainerBlock) => {
     if (block.title) return block.title;
     if (block.block_type === 'travel') return lang === 'en' ? 'Travel' : 'В пути';
+    if (block.block_type === 'reload') return 'Reload';
     if (block.block_type === 'personal') return lang === 'en' ? 'Personal' : 'Личное';
     return lang === 'en' ? 'Blocked' : 'Закрыто';
   };
@@ -562,11 +563,13 @@ const TrainerCalendar = ({ lang, clients, onSessionChange }: Props) => {
       tone:
         block.block_type === 'travel'
           ? ('travel' as const)
-          : block.block_type === 'personal'
-            ? ('personal' as const)
-            : block.block_type === 'block'
-              ? ('blocked' as const)
-              : ('neutral' as const),
+          : block.block_type === 'reload'
+            ? ('reload' as const)
+            : block.block_type === 'personal'
+              ? ('personal' as const)
+              : block.block_type === 'block'
+                ? ('blocked' as const)
+                : ('neutral' as const),
     }));
 
     const guestEntries = dayGuests.map((g) => ({
@@ -610,7 +613,7 @@ const TrainerCalendar = ({ lang, clients, onSessionChange }: Props) => {
     const entries: TimelineEntry[] = [
       ...weekSessions.map(session => ({ id: session.id, kind: 'session' as const, title: getClientName(session), time: (session.is_recurring ? session.recurrence_time : session.session_time) || '09:00', durationMinutes: session.duration_minutes || 60, isRecurring: session.is_recurring, tone: 'session' as const })),
       ...weekBlocks.map(block => ({ id: block.id, kind: 'block' as const, title: blockTypeLabel(block), time: block.block_time, durationMinutes: block.duration_minutes, isRecurring: block.is_recurring,
-        tone: (block.block_type === 'travel' ? 'travel' : block.block_type === 'personal' ? 'personal' : block.block_type === 'block' ? 'blocked' : 'neutral') as TimelineEntry['tone'] })),
+        tone: (block.block_type === 'travel' ? 'travel' : block.block_type === 'reload' ? 'reload' : block.block_type === 'personal' ? 'personal' : block.block_type === 'block' ? 'blocked' : 'neutral') as TimelineEntry['tone'] })),
       ...weekGuests.map(guest => ({ id: `guest:${guest.id}`, kind: 'session' as const, title: `👤 ${guest.guest_name}`, time: (guest.session_time || '09:00').slice(0, 5), durationMinutes: 60, isRecurring: false, tone: 'guest' as const })),
     ];
     return { date, entries: entries.filter(entry => !clientSearch.trim() || entry.title.toLowerCase().includes(clientSearch.trim().toLowerCase())) };
