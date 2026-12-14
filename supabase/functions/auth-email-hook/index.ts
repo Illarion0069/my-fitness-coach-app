@@ -15,7 +15,7 @@ const corsHeaders = {
 }
 
 // Configuration
-const SITE_NAME = "Fitness Coach Connect"
+const SITE_NAME = "Limassol Fitness"
 const SENDER_DOMAIN = "notify.limassol-fitness.com"
 const ROOT_DOMAIN = "limassol-fitness.com"
 const FROM_DOMAIN = "limassol-fitness.com"
