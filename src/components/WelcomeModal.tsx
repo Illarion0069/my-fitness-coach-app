@@ -201,6 +201,38 @@ const WelcomeModal = ({ open, onClose, consultationFlow, onRegistered }: Welcome
 
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
   const [registerEmail, setRegisterEmail] = useState('');
+  const [signupCode, setSignupCode] = useState('');
+  const [resendCooldown, setResendCooldown] = useState(0);
+  useEffect(() => {
+    if (resendCooldown <= 0) return;
+    const id = setTimeout(() => setResendCooldown((s) => s - 1), 1000);
+    return () => clearTimeout(id);
+  }, [resendCooldown]);
+
+  const handleVerifyCode = async () => {
+    setFormError(null);
+    const code = signupCode.replace(/\D/g, '');
+    if (code.length < 6) { setFormError(t('Enter the code from the email', 'Введите код из письма')); return; }
+    setSubmitting(true);
+    const { error } = await supabase.auth.verifyOtp({ email: registerEmail.trim().toLowerCase(), token: code, type: 'signup' });
+    if (error) {
+      setFormError(t('Wrong or expired code. Request a new one.', 'Неверный или устаревший код. Запросите новый.'));
+      setSubmitting(false);
+      return;
+    }
+    localStorage.setItem('user_role_hint', 'client');
+    trackFunnel('signup_confirmed');
+    setSubmitting(false);
+    setStep('telegram');
+  };
+
+  const handleResendCode = async () => {
+    setFormError(null);
+    setResendCooldown(60);
+    const { error } = await supabase.auth.resend({ type: 'signup', email: registerEmail.trim().toLowerCase(), options: { emailRedirectTo: window.location.origin } });
+    if (error) setFormError(t('Could not resend. Try again in a minute.', 'Не удалось отправить. Попробуйте через минуту.'));
+    else toast({ title: t('New code sent', 'Новый код отправлен') });
+  };
 
   const handleRegister = async () => {
     trackFunnel('signup_submit');
@@ -226,6 +258,8 @@ const WelcomeModal = ({ open, onClose, consultationFlow, onRegistered }: Welcome
       }
       trackFunnel('signup_done');
 
+      setSignupCode('');
+      setResendCooldown(60);
       setStep('confirm-email');
     } catch (err: any) {
       setFormError(err.message);
@@ -413,7 +447,7 @@ const WelcomeModal = ({ open, onClose, consultationFlow, onRegistered }: Welcome
                 : step === 'telegram' ? t('Stay Connected', 'Будьте на связи')
                 : step === 'forgot' ? t('Reset Password', 'Сброс пароля')
                 : step === 'forgot-done' ? (forgotChannel === 'telegram' ? t('Check Telegram', 'Проверьте Telegram') : forgotChannel === 'email' ? t('Check your email', 'Проверьте почту') : t('Check Telegram or email', 'Проверьте Telegram или почту'))
-                : step === 'confirm-email' ? t('Check your email', 'Проверьте почту')
+                : step === 'confirm-email' ? t('Enter the code', 'Введите код из письма')
                 : t('Welcome Back', 'С возвращением')}
             </h3>
             {step === 'welcome' && (
@@ -516,11 +550,27 @@ const WelcomeModal = ({ open, onClose, consultationFlow, onRegistered }: Welcome
 
               {step === 'confirm-email' && (
                 <motion.div key="confirm-email" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} className="space-y-3 text-center">
-                  <p className="text-sm">{t('We sent a confirmation link to', 'Мы отправили ссылку для подтверждения на')}</p>
+                  <p className="text-sm">{t('We sent a 6-digit code to', 'Мы отправили 6-значный код на')}</p>
                   <p className="text-sm font-bold text-primary break-all">{registerEmail.trim().toLowerCase()}</p>
-                  <p className="text-xs text-muted-foreground">{t('Open the email and tap the link to activate your account. Check the Spam folder if you don\'t see it.', 'Откройте письмо и нажмите на ссылку, чтобы активировать аккаунт. Если письма нет — проверьте папку «Спам».')}</p>
-                  <button onClick={() => { setStep('login'); setFormError(null); }} className="w-full gradient-primary text-primary-foreground font-bold py-3 rounded-xl">
-                    {t('I confirmed — sign in', 'Я подтвердил — войти')}
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    maxLength={8}
+                    value={signupCode}
+                    onChange={(e) => setSignupCode(e.target.value.replace(/\D/g, ''))}
+                    onKeyDown={(e) => { if (e.key === 'Enter') handleVerifyCode(); }}
+                    placeholder="000000"
+                    aria-label={t('Code from the email', 'Код из письма')}
+                    className="w-full bg-secondary/40 border border-border rounded-xl px-4 py-3 text-center text-2xl font-bold tracking-[0.4em] focus:outline-none focus:border-primary"
+                  />
+                  <p className="text-xs text-muted-foreground">{t("Can't find the email? Check the Spam folder.", 'Не видите письмо? Загляните в папку «Спам».')}</p>
+                  {formError && <p className="text-xs text-destructive">{formError}</p>}
+                  <button onClick={handleVerifyCode} disabled={submitting} className="w-full gradient-primary text-primary-foreground font-bold py-3 rounded-xl disabled:opacity-60">
+                    {submitting ? <Loader2 className="w-4 h-4 animate-spin mx-auto" /> : t('Confirm', 'Подтвердить')}
+                  </button>
+                  <button onClick={handleResendCode} disabled={resendCooldown > 0} className="w-full text-xs text-muted-foreground underline disabled:no-underline disabled:opacity-60">
+                    {resendCooldown > 0 ? t(`Resend code in ${resendCooldown}s`, `Отправить код ещё раз через ${resendCooldown} с`) : t('Resend code', 'Отправить код ещё раз')}
                   </button>
                 </motion.div>
               )}
