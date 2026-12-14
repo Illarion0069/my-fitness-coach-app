@@ -648,7 +648,7 @@ const WelcomeModal = ({ open, onClose, consultationFlow, onRegistered }: Welcome
                     {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : (
                       <>
                         <KeyRound className="w-4 h-4" />
-                        {t('Send New Password', 'Отправить новый пароль')}
+                        {t('Send recovery link', 'Отправить ссылку для восстановления')}
                       </>
                     )}
                   </button>

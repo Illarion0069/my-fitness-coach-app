@@ -6,7 +6,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 /** Opens a "set new password" dialog when the user arrives from the email recovery link. */
 const PasswordRecoveryHandler = () => {
   const [open, setOpen] = useState(
-    () => typeof window !== "undefined" && window.location.hash.includes("type=recovery"),
+    () => typeof window !== "undefined" &&
+      (window.location.hash.includes("type=recovery") || sessionStorage.getItem("pw_recovery") === "1"),
   );
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -32,12 +33,13 @@ const PasswordRecoveryHandler = () => {
     if (err) return setError(err.message);
     toast.success(t("New password saved", "Новый пароль сохранён"));
     setOpen(false);
+    sessionStorage.removeItem("pw_recovery");
     window.history.replaceState({}, "", window.location.pathname + window.location.search);
   };
 
   const input = "w-full bg-secondary/50 border border-border/50 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-primary/50";
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) sessionStorage.removeItem("pw_recovery"); }}>
       <DialogContent className="z-[200]">
         <DialogHeader>
           <DialogTitle>{t("Set a new password", "Новый пароль")}</DialogTitle>
