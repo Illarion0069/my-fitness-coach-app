@@ -89,7 +89,7 @@ function getNoPackageRevenue(
   }, 0);
 }
 
-/** Personal-training sales only. Reload/group revenue is reported separately. */
+/** Personal-training sales only. */
 export function calculateMonthlyPersonalRevenue({
   packages,
   noPackageSessionCounts,
@@ -107,7 +107,7 @@ export function calculateMonthlyPersonalRevenue({
   return packageRevenue + getNoPackageRevenue(noPackageSessionCounts, profiles);
 }
 
-/** Personal-training income delivered in the selected month, without group classes. */
+/** Personal-training income delivered in the selected month. */
 export function calculateEarnedPersonalRevenue({
   ledger,
   packages,
@@ -129,7 +129,7 @@ export function calculateEarnedPersonalRevenue({
   return packageRevenue + getNoPackageRevenue(noPackageSessionCounts, profiles);
 }
 
-/** Expected personal-training income for the selected month, without group classes. */
+/** Expected personal-training income for the selected month. */
 export function calculateExpectedPersonalRevenue({
   packages,
   sessions,

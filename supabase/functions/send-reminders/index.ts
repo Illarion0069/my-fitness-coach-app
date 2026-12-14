@@ -112,9 +112,9 @@ Deno.serve(async (req) => {
         });
 
         sent++;
-        console.log(`  ✓ Sent 1h reminder to trainer for ${clientName}`);
+        console.log('  ✓ Sent 1h reminder to trainer');
       } catch (e) {
-        console.error(`  ✗ Error for session ${session.id}:`, e);
+        console.error('  ✗ Failed to send one reminder:', e);
       }
     }
 

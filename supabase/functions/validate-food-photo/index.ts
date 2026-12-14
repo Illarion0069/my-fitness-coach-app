@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { blockedResponse } from "../_shared/ipBlock.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { ownedFoodPhotoPath } from "../_shared/foodPhotoAccess.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -42,19 +43,11 @@ serve(async (req) => {
 
 
     const body = await req.json();
-    const rawPath: unknown = body?.photo_path ??
-      (typeof body?.photo_url === "string" ? body.photo_url.split("?")[0].split("/food-photos/")[1] : undefined);
-
-    if (!rawPath || typeof rawPath !== "string" || rawPath.length > 500) {
-      return new Response(JSON.stringify({ error: "photo_path required" }), {
-        status: 400,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-    const photoPath = decodeURIComponent(rawPath);
+    const requestedPath: unknown = body?.photo_path ?? body?.photo_url;
+    const photoPath = ownedFoodPhotoPath(requestedPath, userData.user.id);
 
     // Photos live under "<user_id>/..." — a client may only validate its own upload.
-    if (photoPath.split("/")[0] !== userData.user.id) {
+    if (!photoPath) {
       return new Response(JSON.stringify({ error: "Forbidden" }), {
         status: 403,
         headers: { ...corsHeaders, "Content-Type": "application/json" },

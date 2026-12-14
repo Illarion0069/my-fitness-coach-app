@@ -1,7 +1,7 @@
 import { useEffect, useState, useMemo } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { DollarSign, TrendingUp, Users, Calendar, ChevronLeft, ChevronRight, Activity, Receipt, Plus, Trash2 } from 'lucide-react';
-import { format, startOfMonth, endOfMonth, subMonths, addMonths, eachWeekOfInterval, eachDayOfInterval, getDay } from 'date-fns';
+import { format, startOfMonth, endOfMonth, subMonths, addMonths, eachWeekOfInterval } from 'date-fns';
 import { ru } from 'date-fns/locale';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
@@ -26,20 +26,6 @@ interface FinanceStatsViewProps {
   lang: 'en' | 'ru';
 }
 
-interface BlockRecord {
-  id: string;
-  block_type: string;
-  block_date: string | null;
-  block_time: string;
-  duration_minutes: number;
-  is_recurring: boolean;
-  recurrence_day: number | null;
-  title: string | null;
-  recurring_exceptions: string[];
-}
-
-const RELOAD_RATE_PER_CLASS = 25;
-
 function cyprusToday(): string {
   return new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Asia/Nicosia',
@@ -55,7 +41,6 @@ const FinanceStatsView = ({ lang }: FinanceStatsViewProps) => {
   const [ledger, setLedger] = useState<LedgerEntry[]>([]);
   const [sessions, setSessions] = useState<SessionRecord[]>([]);
   const [profiles, setProfiles] = useState<ProfileRecord[]>([]);
-  const [blocks, setBlocks] = useState<BlockRecord[]>([]);
   const [expenses, setExpenses] = useState<ExpenseRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [currentMonth, setCurrentMonth] = useState(new Date());
@@ -69,19 +54,17 @@ const FinanceStatsView = ({ lang }: FinanceStatsViewProps) => {
 
   useEffect(() => {
     const fetch = async () => {
-      const [{ data: pkgs }, { data: ldg }, { data: sess }, { data: profs }, { data: blks }, { data: exp }] = await Promise.all([
+      const [{ data: pkgs }, { data: ldg }, { data: sess }, { data: profs }, { data: exp }] = await Promise.all([
         supabase.from('client_packages').select('*').order('purchased_at', { ascending: false }),
         supabase.from('session_ledger').select('*').order('created_at', { ascending: false }),
         supabase.from('scheduled_sessions').select('id, user_id, session_date, is_recurring, is_deducted, notes'),
         supabase.from('profiles').select('user_id, full_name, archived_at'),
-        supabase.from('trainer_blocks').select('id, block_type, block_date, block_time, duration_minutes, is_recurring, recurrence_day, title, recurring_exceptions'),
         supabase.from('trainer_expenses').select('*').order('expense_date', { ascending: false }),
       ]);
       setPackages((pkgs || []) as PackageRecord[]);
       setLedger((ldg || []) as LedgerEntry[]);
       setSessions((sess || []) as SessionRecord[]);
       setProfiles((profs || []) as ProfileRecord[]);
-      setBlocks((blks || []) as BlockRecord[]);
       setExpenses((exp || []) as ExpenseRecord[]);
       setLoading(false);
     };
@@ -90,67 +73,6 @@ const FinanceStatsView = ({ lang }: FinanceStatsViewProps) => {
 
   const monthStart = startOfMonth(currentMonth);
   const monthEnd = endOfMonth(currentMonth);
-
-  // Reload (group classes) details for this month — €25/class
-  // Match block_type='reload' OR title containing 'reload' (legacy blocks)
-  const reloadDetails = useMemo(() => {
-    const reloadBlocks = blocks.filter(b =>
-      b.block_type === 'reload' || (b.title && b.title.toLowerCase().includes('reload'))
-    );
-    const today = new Date();
-    today.setHours(0, 0, 0, 0); // start of today — today's classes are NOT yet "done"
-    const daysInMonth = eachDayOfInterval({ start: monthStart, end: monthEnd });
-
-    const items: { title: string; hours: number; revenue: number; doneCount: number; totalCount: number }[] = [];
-    let totalClasses = 0;
-    let doneClasses = 0;
-
-    reloadBlocks.forEach(b => {
-      const label = b.title || 'Reload';
-      const classesPerBlock = Math.round(b.duration_minutes / 60);
-      if (b.is_recurring && b.recurrence_day != null) {
-        const exceptions = new Set((b.recurring_exceptions || []).map(d => String(d)));
-        const occurrences = daysInMonth.filter(d => getDay(d) === b.recurrence_day && !exceptions.has(format(d, 'yyyy-MM-dd')));
-        const doneOccurrences = occurrences.filter(d => d < today);
-        const total = classesPerBlock * occurrences.length;
-        const done = classesPerBlock * doneOccurrences.length;
-        totalClasses += total;
-        doneClasses += done;
-        items.push({
-          title: label,
-          hours: total,
-          revenue: total * RELOAD_RATE_PER_CLASS,
-          doneCount: done,
-          totalCount: total,
-        });
-      } else if (b.block_date) {
-        const d = new Date(b.block_date + 'T00:00:00');
-        if (d >= monthStart && d <= monthEnd) {
-          const isDone = d < today;
-          totalClasses += classesPerBlock;
-          if (isDone) doneClasses += classesPerBlock;
-          items.push({
-            title: label,
-            hours: classesPerBlock,
-            revenue: classesPerBlock * RELOAD_RATE_PER_CLASS,
-            doneCount: isDone ? classesPerBlock : 0,
-            totalCount: classesPerBlock,
-          });
-        }
-      }
-    });
-
-    return {
-      items,
-      totalHours: totalClasses,
-      totalRevenue: totalClasses * RELOAD_RATE_PER_CLASS,
-      doneHours: doneClasses,
-      doneRevenue: doneClasses * RELOAD_RATE_PER_CLASS,
-    };
-  }, [blocks, monthStart, monthEnd]);
-
-  const reloadRevenue = reloadDetails.totalRevenue;
-  const reloadHours = reloadDetails.totalHours;
 
   // Helper: get no-package sessions delivered this month (from scheduled_sessions, not ledger)
   const noPackageMonthSessions = useMemo(() => {
@@ -187,7 +109,7 @@ const FinanceStatsView = ({ lang }: FinanceStatsViewProps) => {
     return counts;
   }, [noPackageMonthSessions, noPackageRecurringSessions]);
 
-  // Personal-training sales only; Reload stays in its own separate row.
+  // Personal-training sales only.
   const monthlyRevenue = useMemo(() => calculateMonthlyPersonalRevenue({
     packages,
     noPackageSessionCounts,
@@ -207,7 +129,7 @@ const FinanceStatsView = ({ lang }: FinanceStatsViewProps) => {
     return ledgerSessions + noPackageTotal;
   }, [ledger, noPackageSessionCounts, monthStart, monthEnd]);
 
-  // Personal-training income delivered this month, without group classes.
+  // Personal-training income delivered this month.
   const earnedRevenue = useMemo(() => calculateEarnedPersonalRevenue({
     ledger,
     packages,
@@ -429,23 +351,6 @@ const FinanceStatsView = ({ lang }: FinanceStatsViewProps) => {
           color="text-purple-500"
           bgColor="bg-purple-500/10"
         />
-        {reloadDetails.items.length > 0 && (
-          <div className={`col-span-2 bg-card border border-border/50 rounded-xl p-3 flex items-center gap-3 md:col-span-3 ${showExpectedRevenue ? 'lg:col-span-5' : 'lg:col-span-4'}`}>
-            <div className="w-8 h-8 rounded-lg bg-teal-500/10 flex items-center justify-center text-teal-500 shrink-0">
-              <Users className="w-4 h-4" />
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-[10px] text-muted-foreground">Reload {lang === 'en' ? '(group classes)' : '(групповые)'}</p>
-              <p className="text-sm font-extrabold text-teal-500">
-                €{reloadDetails.doneRevenue}<span className="text-muted-foreground font-normal text-[10px]"> / €{reloadRevenue}</span>
-              </p>
-            </div>
-            <p className="text-[10px] text-muted-foreground shrink-0 text-right">
-              {reloadDetails.doneHours}/{reloadHours} {lang === 'en' ? 'h' : 'ч'}<br/>
-              €{RELOAD_RATE_PER_CLASS}/{lang === 'en' ? 'class' : 'занятие'}
-            </p>
-          </div>
-        )}
       </div>
 
       {detail && (detail !== 'expected' || showExpectedRevenue) && (

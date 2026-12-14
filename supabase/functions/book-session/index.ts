@@ -309,7 +309,7 @@ Deno.serve(async (req) => {
     }
 
     if (action === 'trainerBook') {
-      console.log('[trainerBook] start', JSON.stringify(body));
+      console.log('[trainerBook] request received');
       const user = await getAuthUser();
       if (!user || !(await isTrainer(user.id))) {
         console.log('[trainerBook] forbidden, user:', user?.id);

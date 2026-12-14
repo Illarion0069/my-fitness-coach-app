@@ -5,6 +5,7 @@ import { calculateNutritionTargets } from "../_shared/nutritionTargets.ts";
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { nutritionAddressPolicy, enforcePersonalAddress, AFFECTIONATE_ADDRESS_INSTRUCTIONS } from "../_shared/nutritionAddress.ts";
 import { isAssignedClient } from "../_shared/clientAccess.ts";
+import { ownedFoodPhotoPath } from "../_shared/foodPhotoAccess.ts";
 
 const MAX_ANALYSES_PER_DAY = 12;
 const PERSONAL_TARGET_RULES = `\n\n## PERSONAL TARGETS — OVERRIDE ALL GENERIC EXAMPLES
@@ -360,8 +361,19 @@ serve(async (req) => {
 
     if (photosError) throw photosError;
 
+    // A client controls its food_photos rows, so photo_url alone is not proof of ownership.
+    // Only sign images stored under the analysed client's own folder.
+    const storedPhotos = (photos || []) as Array<Record<string, unknown>>;
+    const ownedPhotos = storedPhotos.filter((photo) =>
+      ownedFoodPhotoPath(photo.photo_url, user_id) !== null
+    );
+    const rejectedPhotoCount = storedPhotos.length - ownedPhotos.length;
+    if (rejectedPhotoCount > 0) {
+      console.warn(`[analyze-nutrition] skipped ${rejectedPhotoCount} photo(s) outside the owner's folder`);
+    }
+
     const manualEntries = ((logData?.manual_entries || []) as Array<Record<string, unknown>>);
-    const hasPhotos = photos && photos.length > 0;
+    const hasPhotos = ownedPhotos.length > 0;
     const hasManual = manualEntries.length > 0;
 
     // Fingerprint of the day's ACTUAL food content. Used further below to decide
@@ -369,7 +381,7 @@ serve(async (req) => {
     // (opening the diary on another device, schedule change, preview mode)
     // must never trigger a new report — only real food/liquid edits do.
     const contentSignature = JSON.stringify({
-      p: (photos || []).map((p: Record<string, unknown>) => String(p.id)).sort(),
+      p: ownedPhotos.map((p) => String(p.id)).sort(),
       m: manualEntries
         .map((e) => `${e.id || e.name || ""}:${Math.round(Number(e.calories) || 0)}`)
         .sort(),
@@ -407,7 +419,7 @@ serve(async (req) => {
       }).join('\n')}\n\nCRITICAL: Manual entries are REAL meals the client ate. They MUST affect the overall score. Junk food (pizza, burgers, ice cream, fries, etc.) in manual entries should be penalized just as harshly as if you saw it in a photo. Include each manual entry as a separate meal item in your response.`;
     }
 
-    const photoCount = photos?.length || 0;
+    const photoCount = ownedPhotos.length;
 
     // --- Bulletproof client name resolution ---
     // Priority: profiles.full_name → auth user metadata (full_name/name) → email local-part → "друг"
@@ -689,7 +701,7 @@ The personal targets below override ALL generic calorie/protein bands and exampl
     // The AI gateway accepts at most 10 images per request — send the most recent ones,
     // older photos are described in text (their food is already in manual_entries via photo_id).
     const MAX_IMAGES = 10;
-    const allPhotos = (photos || []) as Array<Record<string, unknown>>;
+    const allPhotos = ownedPhotos;
     const imagePhotos = allPhotos.slice(-MAX_IMAGES);
     const skippedCount = allPhotos.length - imagePhotos.length;
     const attachedIds = new Set(imagePhotos.map((p) => String(p.id)));
@@ -703,12 +715,11 @@ The personal targets below override ALL generic calorie/protein bands and exampl
 
     // The food-photos bucket is private — sign each stored path for the AI gateway fetch.
     for (const photo of imagePhotos) {
-      const storedUrl = String(photo.photo_url || "");
-      const rawPath = storedUrl.split("?")[0].split("/food-photos/")[1];
-      if (!rawPath) continue;
+      const photoPath = ownedFoodPhotoPath(photo.photo_url, user_id);
+      if (!photoPath) continue;
       const { data: signed, error: signError } = await supabase.storage
         .from("food-photos")
-        .createSignedUrl(decodeURIComponent(rawPath), 600);
+        .createSignedUrl(photoPath, 600);
       if (signError || !signed?.signedUrl) {
         console.error("Failed to sign food photo for analysis:", signError);
         continue;

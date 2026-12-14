@@ -21,7 +21,6 @@ const tones: Record<TimelineEntry['tone'], string> = {
   travel: 'border-[hsl(var(--calendar-travel))] bg-[hsl(var(--calendar-travel)/0.15)]',
   blocked: 'border-destructive bg-destructive/15',
   neutral: 'border-border bg-secondary',
-  reload: 'border-[hsl(var(--calendar-reload))] bg-[hsl(var(--calendar-reload)/0.15)]',
   personal: 'border-[hsl(var(--calendar-personal))] bg-[hsl(var(--calendar-personal)/0.15)]',
   guest: 'border-[hsl(var(--calendar-travel))] bg-[hsl(var(--calendar-travel)/0.15)]',
 };

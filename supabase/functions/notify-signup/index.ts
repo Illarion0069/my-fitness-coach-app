@@ -92,8 +92,8 @@ serve(async (req) => {
       body: JSON.stringify({ chat_id: TELEGRAM_CHAT_ID, text: msg, parse_mode: "HTML" }),
     });
     if (!tgRes.ok) {
-      const body = await tgRes.text();
-      console.error("Telegram error", tgRes.status, body);
+      await tgRes.body?.cancel();
+      console.error("Telegram error", tgRes.status);
       // Don't mark notified — allow retry
       return new Response(JSON.stringify({ ok: false, error: "telegram_failed" }), {
         status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },

@@ -313,11 +313,10 @@ const AboutSection = ({ onNavigate, onBookClick, compact = false }: AboutSection
       <div className="px-5">
 
         {/* ── Stats ── */}
-        <motion.div {...fade(0.1)} className="grid grid-cols-3 gap-3 mt-6 mb-7">
+        <motion.div {...fade(0.1)} className="grid grid-cols-2 gap-3 mt-6 mb-7">
           {[
             { value: '200+', label: lang === 'en' ? 'Clients' : 'Клиентов' },
             { value: '8+', label: lang === 'en' ? 'Years' : 'Лет опыта' },
-            { value: '1000+', label: lang === 'en' ? 'Group classes' : 'Групп. занятий' },
           ].map((stat, i) => (
             <div key={i} className="text-center py-4 rounded-2xl bg-card border border-border/50">
               <div className="text-3xl font-extrabold text-primary font-heading leading-none">{stat.value}</div>
