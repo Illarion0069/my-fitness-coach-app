@@ -117,7 +117,7 @@ export async function sendTemplateEmail(
         reply_to: options.replyTo,
         attachments: options.attachments,
         send_at: sendAt,
-        essential: options.essential,
+        essential: options.essential ?? template.essential,
       },
       { apiKey, sendUrl: Deno.env.get('LOVABLE_SEND_URL') }
     )

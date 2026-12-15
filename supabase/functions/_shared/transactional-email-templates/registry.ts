@@ -9,6 +9,12 @@ export interface TemplateEntry {
   previewData?: Record<string, any>
   /** Fixed recipient — overrides caller-provided recipientEmail when set. */
   to?: string
+  /**
+   * Transactional mail: sent without the unsubscribe footer and not stopped by
+   * an unsubscribe. Set it on templates the recipient needs as a record of
+   * something they or the trainer started.
+   */
+  essential?: boolean
 }
 
 /**

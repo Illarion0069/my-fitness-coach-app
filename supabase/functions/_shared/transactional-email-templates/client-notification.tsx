@@ -57,6 +57,9 @@ export const template = {
   component: ClientNotification,
   subject: (d: Record<string, any>) => d.subject || d.heading || 'Limassol Fitness',
   displayName: 'Уведомление клиенту',
+  // Booking, schedule and account notices are records the client needs, not a
+  // newsletter: no unsubscribe footer, no bulk-mail marking.
+  essential: true,
   previewData: {
     heading: 'Запись подтверждена!',
     lines: ['📅 пн, 14 дек.', '🕐 10:00'],

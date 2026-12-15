@@ -31,6 +31,8 @@ export const template = {
   component: EmailVerificationCode,
   subject: 'Код подтверждения почты — Limassol Fitness',
   displayName: 'Код подтверждения почты',
+  // The client needs this code to finish signing in: no unsubscribe footer.
+  essential: true,
   previewData: { code: '482913' },
 } satisfies TemplateEntry
 
