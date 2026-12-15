@@ -8,6 +8,14 @@ interface Props {
   lang?: 'ru' | 'en'
 }
 
+// The gym every client trains in. One place to change the address or the map link.
+const GYM = {
+  name: 'Reload Fitness Studio',
+  address: 'Eleftherias 119, 3042 Limassol, Cyprus',
+  mapsUrl:
+    'https://www.google.com/maps/search/?api=1&query=Reload+Fitness+Studio+Eleftherias+119+Limassol',
+}
+
 const ClientNotification = ({ heading, lines = [], lang = 'ru' }: Props) => (
   <Html lang={lang} dir="ltr">
     <Head />
@@ -26,6 +34,14 @@ const ClientNotification = ({ heading, lines = [], lang = 'ru' }: Props) => (
         {lines.filter((l) => l.trim()).map((line, i) => (
           <Text key={i} style={text}>{line}</Text>
         ))}
+        <Text style={address}>
+          📍 {GYM.name} — {GYM.address}
+        </Text>
+        <Text style={mapsLine}>
+          <Link href={GYM.mapsUrl} style={link}>
+            {lang === 'ru' ? 'Открыть в Google Картах' : 'Open in Google Maps'}
+          </Link>
+        </Text>
         <Text style={footer}>
           <Link href="https://limassol-fitness.com" style={link}>limassol-fitness.com</Link>
         </Text>
@@ -38,7 +54,10 @@ export const template = {
   component: ClientNotification,
   subject: (d: Record<string, any>) => d.subject || d.heading || 'Limassol Fitness',
   displayName: 'Уведомление клиенту',
-  previewData: { heading: 'Запись подтверждена!', lines: ['📅 пн, 14 дек.', '🕐 10:00', '📍 Eleftherias 119, Limassol'] },
+  previewData: {
+    heading: 'Запись подтверждена!',
+    lines: ['📅 пн, 14 дек.', '🕐 10:00'],
+  },
 } satisfies TemplateEntry
 
 const main = { backgroundColor: '#ffffff', fontFamily: 'Inter, Arial, sans-serif' }
@@ -47,5 +66,7 @@ const container = { padding: '24px 28px', maxWidth: '520px' }
 const brand = { fontSize: '13px', letterSpacing: '3px', fontWeight: 'bold' as const, color: '#e8453c', margin: '0 0 16px' }
 const h1 = { fontSize: '22px', fontWeight: 'bold' as const, color: '#111111', margin: '0 0 18px' }
 const text = { fontSize: '15px', color: '#333333', lineHeight: '1.5', margin: '0 0 10px' }
+const address = { fontSize: '14px', color: '#333333', lineHeight: '1.5', margin: '18px 0 4px' }
+const mapsLine = { fontSize: '14px', margin: '0 0 10px' }
 const footer = { fontSize: '12px', color: '#999999', margin: '28px 0 0' }
 const link = { color: '#e8453c' }
