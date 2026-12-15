@@ -9,7 +9,13 @@ export const hasRealEmail = (email?: string | null) =>
   !!email && /^\S+@\S+\.\S+$/.test(email) && !email.toLowerCase().endsWith(PHONE_ALIAS);
 
 /** Asks a client without a real email to add one, confirmed with a 6-digit code. */
-export default function AddEmailCard({ onSaved }: { onSaved: () => void }) {
+export default function AddEmailCard({
+  onSaved,
+  context = 'dashboard',
+}: {
+  onSaved: () => void;
+  context?: 'dashboard' | 'booking';
+}) {
   const { lang: language } = useLanguage();
   const t = (en: string, ru: string) => (language === 'en' ? en : ru);
   const { toast } = useToast();
@@ -67,10 +73,16 @@ export default function AddEmailCard({ onSaved }: { onSaved: () => void }) {
           <Mail className="w-5 h-5 text-primary" />
         </div>
         <div>
-          <p className="font-semibold text-sm text-foreground">{t('Add your email', 'Добавьте почту')}</p>
+          <p className="font-semibold text-sm text-foreground">
+            {context === 'booking'
+              ? t('Get training updates by email', 'Получайте новости о тренировке на почту')
+              : t('Add your email', 'Добавьте почту')}
+          </p>
           <p className="text-xs text-muted-foreground">
             {stage === 'email'
-              ? t('Booking confirmations, schedule changes and password recovery will come here.', 'Сюда будут приходить подтверждения записи, изменения расписания и восстановление пароля.')
+              ? context === 'booking'
+                ? t('Add your email to receive reminders about this session and any schedule changes.', 'Добавьте почту, чтобы получать напоминания об этой тренировке и изменения расписания.')
+                : t('Booking confirmations, schedule changes and password recovery will come here.', 'Сюда будут приходить подтверждения записи, изменения расписания и восстановление пароля.')
               : t(`We sent a 6-digit code to ${email.trim().toLowerCase()}. Check Spam too.`, `Мы отправили 6-значный код на ${email.trim().toLowerCase()}. Загляните и в «Спам».`)}
           </p>
         </div>

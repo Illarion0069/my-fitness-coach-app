@@ -11,7 +11,9 @@ import PhoneInput from '@/components/PhoneInput';
 import { trackFunnel } from '@/lib/analytics';
 import { trackBookingConversion } from '@/lib/gtag';
 import LocalTimeLine from './LocalTimeLine';
+import AddEmailCard from './AddEmailCard';
 import { hoursUntilCyprus } from '@/lib/cyprusTime';
+import { shouldOfferClientEmailAfterBooking } from '@/lib/clientEmail';
 
 interface BookingModalProps {
   open: boolean;
@@ -100,11 +102,17 @@ const BookingModal = ({ open, onClose, onLoginRequest, onBooked, initialStep, fo
     trackFunnel('booking_done');
     trackBookingConversion(bookingId);
   };
-  const { user, isTrainer } = useAuth();
+  const { user, profile, isTrainer, refreshProfile } = useAuth();
   const { lang } = useLanguage();
   const { toast } = useToast();
   const locale = lang === 'en' ? enUS : ru;
   const trainerOverride = isTrainer && !forceClientView;
+  const offerEmailAfterBooking = shouldOfferClientEmailAfterBooking({
+    signedIn: !!user,
+    isTrainer,
+    profileLoaded: !!profile,
+    email: profile?.email,
+  });
 
   const [step, setStep] = useState<Step>('date');
   const [currentMonth, setCurrentMonth] = useState(new Date());
@@ -1141,16 +1149,24 @@ const BookingModal = ({ open, onClose, onLoginRequest, onBooked, initialStep, fo
                   </div>
                 )}
 
-                <p className="text-xs text-muted-foreground">
-                  {!user
-                    ? (lang === 'en'
-                      ? 'The trainer will contact you to confirm the session'
-                      : 'Тренер свяжется с вами для подтверждения')
-                    : (lang === 'en'
-                      ? 'You will receive a confirmation at your confirmed email'
-                      : 'Подтверждение придёт на вашу подтверждённую почту')
-                  }
-                </p>
+                {offerEmailAfterBooking && (
+                  <div className="text-left">
+                    <AddEmailCard context="booking" onSaved={() => refreshProfile()} />
+                  </div>
+                )}
+
+                {!offerEmailAfterBooking && (
+                  <p className="text-xs text-muted-foreground">
+                    {!user
+                      ? (lang === 'en'
+                        ? 'The trainer will contact you to confirm the session'
+                        : 'Тренер свяжется с вами для подтверждения')
+                      : (lang === 'en'
+                        ? 'Booking confirmations and schedule changes are sent to your confirmed email'
+                        : 'Подтверждения записи и изменения расписания приходят на вашу подтверждённую почту')
+                    }
+                  </p>
+                )}
 
                 <div className="flex flex-col gap-2 pt-2">
                   <button

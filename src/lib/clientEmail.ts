@@ -8,3 +8,18 @@ export function deliverableClientEmail(email?: string | null): string {
   if (value.toLowerCase().endsWith(PHONE_ALIAS_DOMAIN)) return '';
   return value;
 }
+
+/** Offer email only after a registered client's booking, never to guests or trainer preview. */
+export function shouldOfferClientEmailAfterBooking({
+  signedIn,
+  isTrainer,
+  profileLoaded,
+  email,
+}: {
+  signedIn: boolean;
+  isTrainer: boolean;
+  profileLoaded: boolean;
+  email?: string | null;
+}): boolean {
+  return signedIn && !isTrainer && profileLoaded && !deliverableClientEmail(email);
+}
