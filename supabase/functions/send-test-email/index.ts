@@ -33,6 +33,7 @@ async function sendViaLovableSender(
     "Если письмо попало в «Спам» — перенесите его во «Входящие», чтобы следующие пришли нормально.",
   ];
   const gym = {
+    pin: "\u{1F4CD}",
     name: "Reload Fitness Studio",
     address: "Eleftherias 119, 3042 Limassol, Cyprus",
     mapsUrl:
@@ -42,7 +43,7 @@ async function sendViaLovableSender(
 <div style="font-size:13px;letter-spacing:3px;font-weight:bold;color:#e8453c;margin:0 0 16px">LIMASSOL FITNESS</div>
 <h1 style="font-size:22px;font-weight:bold;color:#111111;margin:0 0 18px">Это тестовое письмо</h1>
 ${lines.map((l) => `<p style="font-size:15px;color:#333333;line-height:1.5;margin:0 0 10px">${esc(l)}</p>`).join("\n")}
-<p style="font-size:14px;color:#333333;line-height:1.5;margin:18px 0 4px">📍 ${esc(gym.name)} — ${esc(gym.address)}</p>
+<p style="font-size:14px;color:#333333;line-height:1.5;margin:18px 0 4px">${gym.pin} ${esc(gym.name)} — ${esc(gym.address)}</p>
 <p style="font-size:14px;margin:0 0 10px"><a href="${gym.mapsUrl}" style="color:#e8453c">Открыть в Google Картах</a></p>
 <p style="font-size:12px;color:#999999;margin:28px 0 0"><a href="https://limassol-fitness.com" style="color:#e8453c">limassol-fitness.com</a></p>
 </div>`;

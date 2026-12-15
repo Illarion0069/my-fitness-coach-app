@@ -9,7 +9,10 @@ interface Props {
 }
 
 // The gym every client trains in. One place to change the address or the map link.
+// The pin is written as an escape, not a literal emoji: the deploy step mangles
+// 4-byte emoji in source files, which reached clients as black question diamonds.
 const GYM = {
+  pin: '\u{1F4CD}',
   name: 'Reload Fitness Studio',
   address: 'Eleftherias 119, 3042 Limassol, Cyprus',
   mapsUrl:
@@ -35,7 +38,7 @@ const ClientNotification = ({ heading, lines = [], lang = 'ru' }: Props) => (
           <Text key={i} style={text}>{line}</Text>
         ))}
         <Text style={address}>
-          📍 {GYM.name} — {GYM.address}
+          {GYM.pin} {GYM.name} — {GYM.address}
         </Text>
         <Text style={mapsLine}>
           <Link href={GYM.mapsUrl} style={link}>
