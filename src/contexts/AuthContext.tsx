@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import type { User, Session } from '@supabase/supabase-js';
+import { isAccountGoneError } from '@/lib/accountGone';
 
 interface Profile {
   id: string;
@@ -21,9 +22,23 @@ interface AuthContextType {
   loading: boolean;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
+  /** Asks the server whether this account still exists; signs out and returns false when it does not. */
+  checkAccount: () => Promise<boolean>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
+
+// The stored token stays valid for a while after the trainer deletes an
+// account, so confirm with the server and drop the local session when gone.
+const checkAccount = async (): Promise<boolean> => {
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session) return true;
+  const { error } = await supabase.auth.getUser();
+  if (!isAccountGoneError(error)) return true;
+  console.warn('[Auth] account no longer exists, signing out');
+  await supabase.auth.signOut({ scope: 'local' });
+  return false;
+};
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
@@ -78,6 +93,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       if (nextSession?.user) {
         const currentFetchId = ++profileFetchId;
         setLoading(true);
+        void checkAccount();
         setIsTrainer(localStorage.getItem('user_role_hint') === 'trainer');
 
         try {
@@ -147,7 +163,17 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       });
     }
 
-    return () => subscription.unsubscribe();
+    const recheck = () => {
+      if (document.visibilityState === 'visible') void checkAccount();
+    };
+    document.addEventListener('visibilitychange', recheck);
+    window.addEventListener('focus', recheck);
+
+    return () => {
+      subscription.unsubscribe();
+      document.removeEventListener('visibilitychange', recheck);
+      window.removeEventListener('focus', recheck);
+    };
   }, []);
 
   const signOut = async () => {
@@ -160,7 +186,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   };
 
   return (
-    <AuthContext.Provider value={{ user, session, profile, isTrainer, loading, signOut, refreshProfile }}>
+    <AuthContext.Provider value={{ user, session, profile, isTrainer, loading, signOut, refreshProfile, checkAccount }}>
       {children}
     </AuthContext.Provider>
   );

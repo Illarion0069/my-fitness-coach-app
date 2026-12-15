@@ -102,7 +102,7 @@ const BookingModal = ({ open, onClose, onLoginRequest, onBooked, initialStep, fo
     trackFunnel('booking_done');
     trackBookingConversion(bookingId);
   };
-  const { user, profile, isTrainer, refreshProfile } = useAuth();
+  const { user, profile, isTrainer, refreshProfile, checkAccount } = useAuth();
   const { lang } = useLanguage();
   const { toast } = useToast();
   const locale = lang === 'en' ? enUS : ru;
@@ -457,7 +457,14 @@ const BookingModal = ({ open, onClose, onLoginRequest, onBooked, initialStep, fo
       if (error || data?.error) {
         const msg = data?.error || error?.message || '';
         trackFunnel('booking_error', { reason: `submit:${msg || 'unknown'}`.slice(0, 80) });
-        if (msg.includes('Unauthorized') || msg.includes('401')) {
+        if (error && !(await checkAccount())) {
+          toast({
+            title: lang === 'en' ? 'This account no longer exists' : 'Этот аккаунт больше не существует',
+            description: lang === 'en' ? 'Please register again to book.' : 'Зарегистрируйтесь заново, чтобы записаться.',
+            variant: 'destructive',
+          });
+          handleModalClose();
+        } else if (msg.includes('Unauthorized') || msg.includes('401')) {
           toast({
             title: lang === 'en' ? 'Session expired' : 'Сессия истекла',
             description: lang === 'en' ? 'Please log in again to book' : 'Войдите заново для записи',
