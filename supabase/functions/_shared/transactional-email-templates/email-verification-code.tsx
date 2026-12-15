@@ -1,5 +1,5 @@
 import * as React from 'npm:react@18.3.1'
-import { Body, Container, Head, Heading, Html, Preview, Text } from 'npm:@react-email/components@0.0.22'
+import { Body, Container, Head, Heading, Html, Img, Preview, Text } from 'npm:@react-email/components@0.0.22'
 import type { TemplateEntry } from './registry.ts'
 
 interface Props { code?: string }
@@ -10,6 +10,13 @@ const EmailVerificationCode = ({ code = '' }: Props) => (
     <Preview>Код подтверждения: {code}</Preview>
     <Body style={main}>
       <Container style={container}>
+        <Img
+          src="https://limassol-fitness.com/logo-512.png"
+          width="56"
+          height="56"
+          alt="Limassol Fitness"
+          style={logo}
+        />
         <Text style={brand}>LIMASSOL FITNESS</Text>
         <Heading style={h1}>Подтвердите почту</Heading>
         <Text style={text}>Введите этот код в личном кабинете. Он действует 15 минут.<br />Enter this code in your account. It is valid for 15 minutes.</Text>
@@ -28,6 +35,7 @@ export const template = {
 } satisfies TemplateEntry
 
 const main = { backgroundColor: '#ffffff', fontFamily: 'Inter, Arial, sans-serif' }
+const logo = { borderRadius: '12px', display: 'block' as const, margin: '0 0 14px' }
 const container = { padding: '24px 28px', maxWidth: '520px' }
 const brand = { fontSize: '13px', letterSpacing: '3px', fontWeight: 'bold' as const, color: '#e8453c', margin: '0 0 16px' }
 const h1 = { fontSize: '22px', fontWeight: 'bold' as const, color: '#111111', margin: '0 0 18px' }

@@ -1,5 +1,5 @@
 import * as React from 'npm:react@18.3.1'
-import { Body, Container, Head, Heading, Html, Link, Preview, Text } from 'npm:@react-email/components@0.0.22'
+import { Body, Container, Head, Heading, Html, Img, Link, Preview, Text } from 'npm:@react-email/components@0.0.22'
 import type { TemplateEntry } from './registry.ts'
 
 interface Props {
@@ -14,6 +14,13 @@ const ClientNotification = ({ heading, lines = [], lang = 'ru' }: Props) => (
     <Preview>{heading || 'Limassol Fitness'}</Preview>
     <Body style={main}>
       <Container style={container}>
+        <Img
+          src="https://limassol-fitness.com/logo-512.png"
+          width="56"
+          height="56"
+          alt="Limassol Fitness"
+          style={logo}
+        />
         <Text style={brand}>LIMASSOL FITNESS</Text>
         <Heading style={h1}>{heading || 'Limassol Fitness'}</Heading>
         {lines.filter((l) => l.trim()).map((line, i) => (
@@ -35,6 +42,7 @@ export const template = {
 } satisfies TemplateEntry
 
 const main = { backgroundColor: '#ffffff', fontFamily: 'Inter, Arial, sans-serif' }
+const logo = { borderRadius: '12px', display: 'block' as const, margin: '0 0 14px' }
 const container = { padding: '24px 28px', maxWidth: '520px' }
 const brand = { fontSize: '13px', letterSpacing: '3px', fontWeight: 'bold' as const, color: '#e8453c', margin: '0 0 16px' }
 const h1 = { fontSize: '22px', fontWeight: 'bold' as const, color: '#111111', margin: '0 0 18px' }
