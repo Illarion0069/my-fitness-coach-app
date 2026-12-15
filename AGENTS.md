@@ -19,3 +19,4 @@
 - Send client notifications through _shared/clientNotify.ts using confirmed email only; never fall back to a client's Telegram. Keep schedule notices pending without an email, and keep trainer technical alerts in Telegram so channel rules live in one place.
 
 - Keep Whoop integration code and credentials absent; retain historical tables until separately approved for deletion to avoid destroying client records.
+- Ask the trainer about emailing every schedule change through the shared ScheduleNotifyPrompt (calendar and client-card schedule); it alone queues pending_notifications and queues nothing without a deliverable email, so no path notifies silently or implies Telegram.

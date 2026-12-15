@@ -4,6 +4,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { sessionAdded, sessionCancelled, type BiText } from '@/lib/scheduleNotifications';
 import LocalTimeLine from './LocalTimeLine';
+import ScheduleNotifyPrompt, { type ScheduleNotice } from './ScheduleNotifyPrompt';
 
 interface ScheduledSession {
   id: string;
@@ -22,11 +23,13 @@ const DAY_NAMES_EN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 interface Props {
   userId: string;
+  clientName: string;
+  clientEmail?: string | null;
   lang: string;
   onSessionChange?: () => void;
 }
 
-const ClientSchedule = ({ userId, lang, onSessionChange }: Props) => {
+const ClientSchedule = ({ userId, clientName, clientEmail, lang, onSessionChange }: Props) => {
   const { toast } = useToast();
   const [sessions, setSessions] = useState<ScheduledSession[]>([]);
   const [showAdd, setShowAdd] = useState(false);
@@ -49,22 +52,10 @@ const ClientSchedule = ({ userId, lang, onSessionChange }: Props) => {
 
   useEffect(() => { fetchSessions(); }, [userId]);
 
-  const queueNotification = async (clientUserId: string, actionType: string, details: BiText) => {
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-      await supabase.from('pending_notifications').insert({
-        client_user_id: clientUserId,
-        trainer_user_id: user.id,
-        action_type: actionType,
-        details: details.ru, // legacy fallback
-        details_en: details.en,
-        details_ru: details.ru,
-      });
-    } catch (e) {
-      console.error('Queue notification failed', e);
-    }
-  };
+  // The trainer decides whether each change is emailed to the client.
+  const [notifyPrompt, setNotifyPrompt] = useState<ScheduleNotice | null>(null);
+  const askToNotify = (actionType: string, details: BiText) =>
+    setNotifyPrompt({ clientUserId: userId, clientName, clientEmail, actionType, details });
 
   const addSession = async () => {
     const { data: { user } } = await supabase.auth.getUser();
@@ -104,7 +95,7 @@ const ClientSchedule = ({ userId, lang, onSessionChange }: Props) => {
         ? { mode: 'once', date, time }
         : { mode: 'recurring', time: recurTime, recurDayEn: DAY_NAMES_EN[recurDay], recurDayRu: DAY_NAMES_RU[recurDay] }
     );
-    queueNotification(userId, 'session_added', details);
+    askToNotify('session_added', details);
 
     setDate('');
     setTime('');
@@ -160,7 +151,7 @@ const ClientSchedule = ({ userId, lang, onSessionChange }: Props) => {
             recurDayRu: DAY_NAMES_RU[session.recurrence_day || 0],
           })
         : sessionCancelled({ date: session.session_date, time: session.session_time });
-      queueNotification(userId, 'session_deleted', details);
+      askToNotify('session_deleted', details);
     }
 
     fetchSessions();
@@ -290,6 +281,7 @@ const ClientSchedule = ({ userId, lang, onSessionChange }: Props) => {
           {lang === 'en' ? 'No scheduled sessions' : 'Нет запланированных тренировок'}
         </p>
       )}
+      <ScheduleNotifyPrompt lang={lang} notice={notifyPrompt} onClose={() => setNotifyPrompt(null)} />
     </div>
   );
 };

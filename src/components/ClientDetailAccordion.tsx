@@ -657,7 +657,7 @@ const ClientDetailAccordion = ({
       }
 
       case 'schedule':
-        return <ClientSchedule userId={client.user_id} lang={lang} onSessionChange={onSessionChange} />;
+        return <ClientSchedule userId={client.user_id} clientName={client.full_name} clientEmail={client.email} lang={lang} onSessionChange={onSessionChange} />;
 
       case 'body':
         return (

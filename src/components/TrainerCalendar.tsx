@@ -10,11 +10,13 @@ import { trainerDaySlots } from './trainer-calendar/daySlots';
 import WeekCalendar from './trainer-calendar/WeekCalendar';
 import { Button } from '@/components/ui/button';
 import { sessionAdded, sessionCancelled, sessionMoved, type BiText } from '@/lib/scheduleNotifications';
+import ScheduleNotifyPrompt, { type ScheduleNotice } from './ScheduleNotifyPrompt';
 
 interface Profile {
   id: string;
   user_id: string;
   full_name: string;
+  email?: string | null;
 }
 
 interface ScheduledSession {
@@ -70,13 +72,6 @@ const WEEKEND_DAYS = [0, 6]; // Sun, Sat — always off
 const dayNamesRu = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
 const dayNamesEn = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
-interface NotifyPrompt {
-  clientUserId: string;
-  clientName: string;
-  actionType: string;
-  details: BiText;
-}
-
 const TrainerCalendar = ({ lang, clients, onSessionChange }: Props) => {
   const { toast } = useToast();
   const locale = lang === 'en' ? enUS : ru;
@@ -90,7 +85,7 @@ const TrainerCalendar = ({ lang, clients, onSessionChange }: Props) => {
   const [clientRemaining, setClientRemaining] = useState<Record<string, { remaining: number; total: number }>>({});
   const [showBlockModal, setShowBlockModal] = useState<string | null>(null);
   const [blockedDates, setBlockedDates] = useState<string[]>([]);
-  const [notifyPrompt, setNotifyPrompt] = useState<NotifyPrompt | null>(null);
+  const [notifyPrompt, setNotifyPrompt] = useState<ScheduleNotice | null>(null);
   const [clientSearch, setClientSearch] = useState('');
 
   const showNotifyPrompt = (session: ScheduledSession, actionType: string, details: BiText) => {
@@ -98,27 +93,7 @@ const TrainerCalendar = ({ lang, clients, onSessionChange }: Props) => {
     if (manualMatch) return; // manual entries have no real client
     const client = clients.find(c => c.user_id === session.user_id);
     if (!client) return;
-    setNotifyPrompt({ clientUserId: session.user_id, clientName: client.full_name, actionType, details });
-  };
-
-  const confirmNotify = async () => {
-    if (!notifyPrompt) return;
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (user) {
-        await supabase.from('pending_notifications').insert({
-          client_user_id: notifyPrompt.clientUserId,
-          trainer_user_id: user.id,
-          action_type: notifyPrompt.actionType,
-          details: notifyPrompt.details.ru, // legacy fallback (trainer UI)
-          details_en: notifyPrompt.details.en,
-          details_ru: notifyPrompt.details.ru,
-        });
-      }
-    } catch (e) {
-      console.error('Queue notification failed', e);
-    }
-    setNotifyPrompt(null);
+    setNotifyPrompt({ clientUserId: session.user_id, clientName: client.full_name, clientEmail: client.email, actionType, details });
   };
 
   const selectedDateStr = format(selectedDate, 'yyyy-MM-dd');
@@ -485,6 +460,7 @@ const TrainerCalendar = ({ lang, clients, onSessionChange }: Props) => {
         setNotifyPrompt({
           clientUserId: clientId,
           clientName: client.full_name,
+          clientEmail: client.email,
           actionType: 'session_added',
           details,
         });
@@ -895,37 +871,7 @@ const TrainerCalendar = ({ lang, clients, onSessionChange }: Props) => {
         />
       )}
 
-      {notifyPrompt && (
-        <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/60 backdrop-blur-sm" onClick={() => setNotifyPrompt(null)}>
-          <div
-            className="bg-card border border-border/50 rounded-2xl w-full max-w-sm mx-4 shadow-xl animate-in zoom-in-95 duration-200"
-            onClick={e => e.stopPropagation()}
-          >
-            <div className="px-5 pt-5 space-y-3 pb-5">
-              <p className="text-sm font-bold text-center">
-                {lang === 'en' ? 'Send notification?' : 'Отправить уведомление?'}
-              </p>
-              <p className="text-xs text-muted-foreground text-center">
-                {lang === 'en'
-                  ? `Notify ${notifyPrompt.clientName} about this change?`
-                  : `Уведомить ${notifyPrompt.clientName} об этом изменении?`}
-              </p>
-              <button
-                onClick={confirmNotify}
-                className="w-full gradient-primary text-primary-foreground text-sm font-bold py-3 rounded-xl active:scale-[0.98] transition-transform"
-              >
-                {lang === 'en' ? 'Send' : 'Отправить'}
-              </button>
-              <button
-                onClick={() => setNotifyPrompt(null)}
-                className="w-full bg-secondary/50 text-muted-foreground text-sm font-medium py-3 rounded-xl active:scale-[0.98] transition-transform"
-              >
-                {lang === 'en' ? 'Don\'t send' : 'Не отправлять'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ScheduleNotifyPrompt lang={lang} notice={notifyPrompt} onClose={() => setNotifyPrompt(null)} />
     </div>
   );
 };
