@@ -31,8 +31,6 @@ project_id = "yzzgkjwyhnvlyqldvzxf"
     verify_jwt = false
   [functions.telegram-webhook]
     verify_jwt = false
-  [functions.usage-digest]
-    verify_jwt = false
   [functions.validate-food-photo]
     verify_jwt = false
   [functions.client-email]
