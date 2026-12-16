@@ -176,3 +176,18 @@
 @media (prefers-reduced-motion: reduce) {
   .anatomy-pin, .anatomy-selection { transition: none; }
 }
+
+/* Only the trainer's calendar expands on a rotated phone; other workspaces stay unchanged. */
+@media (min-width: 640px) and (max-width: 1023px) and (orientation: landscape) {
+  .trainer-workspace[data-trainer-view="calendar"] {
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  .trainer-workspace[data-trainer-view="calendar"] .trainer-workspace-content {
+    max-width: none;
+    min-width: 0;
+  }
+  .trainer-workspace[data-trainer-view="calendar"] .trainer-calendar-landscape-hint {
+    display: block;
+  }
+}

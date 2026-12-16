@@ -21,3 +21,5 @@
 - Keep Whoop integration code and credentials absent; retain historical tables until separately approved for deletion to avoid destroying client records.
 - Ask the trainer about emailing every schedule change through the shared ScheduleNotifyPrompt (calendar and client-card schedule); it alone queues pending_notifications and queues nothing without a deliverable email, so no path notifies silently or implies Telegram.
 - Confirm the stored session with the auth server in AuthContext.checkAccount (on load, on returning to the tab, and after a failed booking) and sign out locally only on account-gone answers from src/lib/accountGone.ts; a deleted account must not keep an open page, and network errors must never sign anyone out.
+
+- Use useWideTrainerCalendar for both calendar view selection and day slot density: desktop or landscape screens at least 640px wide share the week/day presentation; scope landscape workspace widening to the trainer calendar so clients and finance remain unchanged.

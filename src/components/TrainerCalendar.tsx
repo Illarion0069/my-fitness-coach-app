@@ -11,6 +11,7 @@ import WeekCalendar from './trainer-calendar/WeekCalendar';
 import { Button } from '@/components/ui/button';
 import { sessionAdded, sessionCancelled, sessionMoved, type BiText } from '@/lib/scheduleNotifications';
 import ScheduleNotifyPrompt, { type ScheduleNotice } from './ScheduleNotifyPrompt';
+import { useWideTrainerCalendar } from '@/hooks/useWideTrainerCalendar';
 
 interface Profile {
   id: string;
@@ -75,6 +76,7 @@ const dayNamesEn = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const TrainerCalendar = ({ lang, clients, onSessionChange }: Props) => {
   const { toast } = useToast();
   const locale = lang === 'en' ? enUS : ru;
+  const wideCalendar = useWideTrainerCalendar();
 
   const [selectedDate, setSelectedDate] = useState(new Date());
   const [calendarView, setCalendarView] = useState<'week' | 'day'>('week');
@@ -590,20 +592,20 @@ const TrainerCalendar = ({ lang, clients, onSessionChange }: Props) => {
 
 
   return (
-    <div className="space-y-4 lg:space-y-3">
+    <div className={wideCalendar ? "space-y-3" : "space-y-4"}>
       <div className="space-y-3">
-      <div className="space-y-4 lg:space-y-2">
+      <div className={wideCalendar ? "space-y-2" : "space-y-4"}>
         <div className="flex items-center justify-between gap-3">
           <Button variant="outline" size="icon" aria-label={lang === 'en' ? 'Previous period' : 'Предыдущий период'}
-            onClick={() => setSelectedDate(addDays(selectedDate, window.matchMedia('(min-width: 1024px)').matches && calendarView === 'week' ? -7 : -1))}
+            onClick={() => setSelectedDate(addDays(selectedDate, wideCalendar && calendarView === 'week' ? -7 : -1))}
           >
             <ChevronLeft className="h-4 w-4" />
           </Button>
 
           <div className="min-w-0 flex-1 text-center">
-            <p className="text-xs text-muted-foreground lg:hidden">{lang === 'en' ? 'Selected day' : 'Выбранный день'}</p>
-            <p className="truncate font-semibold lg:hidden">{format(selectedDate, 'EEEE, d MMMM', { locale })}</p>
-            <p className="hidden lg:block font-semibold capitalize text-lg">{calendarView === 'week' ? `${format(weekDays[0], 'd MMM', { locale })} — ${format(weekDays[6], 'd MMM yyyy', { locale })}` : format(selectedDate, 'EEEE, d MMMM', { locale })}</p>
+            <p className={`text-xs text-muted-foreground ${wideCalendar ? "hidden" : ""}`}>{lang === 'en' ? 'Selected day' : 'Выбранный день'}</p>
+            <p className={`truncate font-semibold ${wideCalendar ? "hidden" : ""}`}>{format(selectedDate, 'EEEE, d MMMM', { locale })}</p>
+            <p className={`font-semibold capitalize text-lg ${wideCalendar ? "" : "hidden"}`}>{calendarView === 'week' ? `${format(weekDays[0], 'd MMM', { locale })} — ${format(weekDays[6], 'd MMM yyyy', { locale })}` : format(selectedDate, 'EEEE, d MMMM', { locale })}</p>
             {!isSameDay(selectedDate, new Date()) && (
               <button
                 type="button"
@@ -616,13 +618,13 @@ const TrainerCalendar = ({ lang, clients, onSessionChange }: Props) => {
           </div>
 
           <Button variant="outline" size="icon" aria-label={lang === 'en' ? 'Next period' : 'Следующий период'}
-            onClick={() => setSelectedDate(addDays(selectedDate, window.matchMedia('(min-width: 1024px)').matches && calendarView === 'week' ? 7 : 1))}
+            onClick={() => setSelectedDate(addDays(selectedDate, wideCalendar && calendarView === 'week' ? 7 : 1))}
           >
             <ChevronRight className="h-4 w-4" />
           </Button>
         </div>
 
-        <div className={`grid grid-cols-7 gap-2 ${calendarView === 'week' ? 'lg:hidden' : ''}`}>
+        <div className={`grid grid-cols-7 gap-2 ${wideCalendar && calendarView === 'week' ? 'hidden' : ''}`}>
           {weekDays.map((date) => {
             const active = isSameDay(date, selectedDate);
             const isCurrentDay = isSameDay(date, new Date());
@@ -677,12 +679,12 @@ const TrainerCalendar = ({ lang, clients, onSessionChange }: Props) => {
       )}
       </div>
 
-      <section className="mt-4 space-y-3 lg:mt-0">
+      <section className={`space-y-3 ${wideCalendar ? "mt-0" : "mt-4"}`}>
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 shrink-0">
             <CalendarDays className="h-4 w-4 text-muted-foreground" />
-            <h3 className="font-semibold text-sm lg:hidden">{lang === 'en' ? 'Day calendar' : 'Календарь дня'}</h3>
-            <div role="group" aria-label={lang === 'en' ? 'Calendar view' : 'Вид календаря'} className="hidden lg:flex bg-secondary/50 rounded-lg p-1 gap-1">
+            <h3 className={`font-semibold text-sm ${wideCalendar ? "hidden" : ""}`}>{lang === 'en' ? 'Day calendar' : 'Календарь дня'}</h3>
+            <div role="group" aria-label={lang === 'en' ? 'Calendar view' : 'Вид календаря'} className={`${wideCalendar ? "flex" : "hidden"} bg-secondary/50 rounded-lg p-1 gap-1`}>
               <Button size="sm" variant={calendarView === 'week' ? 'default' : 'ghost'} aria-pressed={calendarView === 'week'} onClick={() => { setCalendarView('week'); setOpenEntryId(null); }}>{lang === 'en' ? 'Week' : 'Неделя'}</Button>
               <Button size="sm" variant={calendarView === 'day' ? 'default' : 'ghost'} aria-pressed={calendarView === 'day'} onClick={() => { setCalendarView('day'); setOpenEntryId(null); }}>{lang === 'en' ? 'Day' : 'День'}</Button>
             </div>
@@ -698,12 +700,13 @@ const TrainerCalendar = ({ lang, clients, onSessionChange }: Props) => {
           )}
         </div>
 
-        {calendarView === 'week' && <div className="hidden lg:block">
+        <p className="trainer-calendar-landscape-hint hidden text-xs text-muted-foreground">{lang === 'en' ? 'Tap a day or event to open the detailed day view.' : 'Нажмите на день или запись, чтобы открыть подробное расписание дня.'}</p>
+        {calendarView === 'week' && <div className={wideCalendar ? '' : 'hidden'}>
           <WeekCalendar lang={lang} days={weekCalendarDays} slots={slots} selectedDate={selectedDate}
             onOpenDay={(date, entryId) => { setSelectedDate(date); setOpenEntryId(entryId || null); setCalendarView('day'); }}
             onSelectTime={(date, time) => { setSelectedDate(date); setShowBlockModal(time); }} />
         </div>}
-        <div className={calendarView === 'week' ? 'lg:hidden' : ''}>
+        <div className={wideCalendar && calendarView === 'week' ? 'hidden' : ''}>
         <DayTimeline
           initialExpandedId={openEntryId}
           lang={lang}

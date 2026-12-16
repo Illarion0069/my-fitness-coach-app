@@ -382,8 +382,8 @@ const AdminSection = () => {
   };
 
   return (
-    <section className="min-h-screen bg-background px-5 pb-[calc(6rem+env(safe-area-inset-bottom,0px))] md:px-8 md:pb-24 xl:px-10" style={{ paddingTop: 'max(env(safe-area-inset-top, 20px), 20px)' }}>
-      <div className="max-w-lg mx-auto lg:max-w-none">
+    <section data-trainer-view={viewMode} className="trainer-workspace min-h-screen bg-background px-5 pb-[calc(6rem+env(safe-area-inset-bottom,0px))] md:px-8 md:pb-24 xl:px-10" style={{ paddingTop: 'max(env(safe-area-inset-top, 20px), 20px)' }}>
+      <div className="trainer-workspace-content max-w-lg mx-auto lg:max-w-none">
         {/* Frozen: chat feature disabled for now */}
         {/* <GuestChatRequests /> */}
         <div className="flex items-center gap-3 mb-6">

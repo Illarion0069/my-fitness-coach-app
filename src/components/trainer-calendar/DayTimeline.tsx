@@ -2,6 +2,7 @@ import { useState, useRef, useCallback, useEffect } from 'react';
 import { Clock3, RotateCw, Trash2, X, GripVertical, Check, ChevronUp, ChevronDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
+import { useWideTrainerCalendar } from '@/hooks/useWideTrainerCalendar';
 
 export interface TimelineEntry {
   id: string;
@@ -117,13 +118,7 @@ const DayTimeline = ({
   const dragStartTop = useRef(0);
   const dragEntryRef = useRef<TimelineEntry | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
-  const [desktop, setDesktop] = useState(() => window.matchMedia('(min-width: 1024px)').matches);
-  useEffect(() => {
-    const media = window.matchMedia('(min-width: 1024px)');
-    const update = () => setDesktop(media.matches);
-    media.addEventListener('change', update);
-    return () => media.removeEventListener('change', update);
-  }, []);
+  const desktop = useWideTrainerCalendar();
   const SLOT_HEIGHT = desktop ? 32 : 44;
 
   const positionedEntries = positionEntries(entries);
