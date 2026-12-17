@@ -128,8 +128,9 @@
       }
       html.dark #splash { background: #131211; color: #ebe6da; }
       #splash.show { opacity: 1; pointer-events: auto; }
-      .splash-inner { display: flex; flex-direction: column; align-items: center; gap: 1rem; }
-      .splash-logo { display: block; width: 64px; height: 64px; }
+      .splash-inner { display: flex; flex-direction: column; align-items: center; gap: clamp(1rem, 2.4vmin, 1.5rem); }
+      /* Sized to the screen: 64px on phones, growing with the shorter side up to 128px on large monitors. */
+      .splash-logo { display: block; width: clamp(64px, 12vmin, 128px); height: clamp(64px, 12vmin, 128px); }
       /* Letters assemble piece by piece: L stem, L foot, F stem, F top arm, F middle arm; 2.4s loop. */
       .splash-logo rect.p { transform-box: fill-box; }
       .splash-l1 { transform-origin: 50% 0; }
@@ -141,7 +142,7 @@
       #splash.show .splash-f1 { animation: splash-f1 2.4s linear infinite; }
       #splash.show .splash-f2 { animation: splash-f2 2.4s linear infinite; }
       #splash.show .splash-f3 { animation: splash-f3 2.4s linear infinite; }
-      .splash-text { font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 14px; color: inherit; opacity: 0.7; margin: 0; text-align: center; max-width: 260px; line-height: 1.4; }
+      .splash-text { font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: clamp(14px, 2vmin, 18px); color: inherit; opacity: 0.7; margin: 0; text-align: center; max-width: 260px; line-height: 1.4; }
       @keyframes splash-fade { 0%, 89% { opacity: 1; animation-timing-function: ease-in; } 98%, 100% { opacity: 0; } }
       @keyframes splash-l1 { 0%, 6.25% { transform: scaleY(0); animation-timing-function: cubic-bezier(.34,1.4,.64,1); } 21.7%, 98.4% { transform: scaleY(1); } 98.5%, 100% { transform: scaleY(0); } }
       @keyframes splash-l2 { 0%, 19.2% { transform: scaleX(0); animation-timing-function: cubic-bezier(.34,1.4,.64,1); } 34.2%, 98.4% { transform: scaleX(1); } 98.5%, 100% { transform: scaleX(0); } }
