@@ -11,10 +11,12 @@ interface ThemeContextValue {
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 const STORAGE_KEY = 'theme';
 
+// Everyone starts in the light theme; dark applies only after the person chose it themselves.
+export const resolveInitialTheme = (stored: string | null): Theme => (stored === 'dark' ? 'dark' : 'light');
+
 const getInitial = (): Theme => {
-  if (typeof window === 'undefined') return 'dark';
-  const stored = localStorage.getItem(STORAGE_KEY);
-  return stored === 'light' ? 'light' : 'dark';
+  if (typeof window === 'undefined') return 'light';
+  return resolveInitialTheme(localStorage.getItem(STORAGE_KEY));
 };
 
 export const ThemeProvider = ({ children }: { children: ReactNode }) => {
@@ -54,8 +56,8 @@ export const useTheme = (): ThemeContextValue => {
   if (ctx) return ctx;
   // Safe fallback for consumers rendered outside the provider (e.g. global Toaster)
   const theme: Theme =
-    typeof document !== 'undefined' && document.documentElement.classList.contains('light')
-      ? 'light'
-      : 'dark';
+    typeof document !== 'undefined' && document.documentElement.classList.contains('dark')
+      ? 'dark'
+      : 'light';
   return { theme, setTheme: () => {}, toggle: () => {} };
 };

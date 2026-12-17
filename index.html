@@ -7,7 +7,7 @@
     <meta name="description" content="Personal fitness training in Limassol, Cyprus. HIIT, TRX, Strength, Stretching & more. Book your session with certified trainer Illarion Ientin (EQF 3 & 4)." />
     <meta name="author" content="Illarion Ientin" />
     <meta name="google-site-verification" content="mWO1UJUJN3w6RsQKE9gt6KkgFx3XRrPEZgcI_Ca9XWM" />
-    <meta name="theme-color" content="#131211" />
+    <meta name="theme-color" content="#f6f2ea" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="Limassol Fitness" />
@@ -101,13 +101,13 @@
     <script>
       (function () {
         try {
-          var t = localStorage.getItem('theme') === 'light' ? 'light' : 'dark';
+          var t = localStorage.getItem('theme') === 'dark' ? 'dark' : 'light';
           document.documentElement.classList.add(t);
           document.documentElement.style.colorScheme = t;
           var meta = document.querySelector('meta[name="theme-color"]');
           if (meta) meta.setAttribute('content', t === 'dark' ? '#131211' : '#f6f2ea');
         } catch (e) {
-          document.documentElement.classList.add('dark');
+          document.documentElement.classList.add('light');
         }
       })();
     </script>
@@ -120,13 +120,13 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        background: #131211;
-        color: #ebe6da;
+        background: #f6f2ea;
+        color: #131211;
         opacity: 0;
         pointer-events: none;
         transition: opacity 0.35s ease;
       }
-      html.light #splash { background: #f6f2ea; color: #131211; }
+      html.dark #splash { background: #131211; color: #ebe6da; }
       #splash.show { opacity: 1; pointer-events: auto; }
       .splash-inner { display: flex; flex-direction: column; align-items: center; gap: 1rem; }
       .splash-logo { display: block; width: 64px; height: 64px; animation: splash-pulse 1.6s ease-in-out infinite; }
