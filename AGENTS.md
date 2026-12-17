@@ -23,3 +23,6 @@
 - Confirm the stored session with the auth server in AuthContext.checkAccount (on load, on returning to the tab, and after a failed booking) and sign out locally only on account-gone answers from src/lib/accountGone.ts; a deleted account must not keep an open page, and network errors must never sign anyone out.
 
 - Use useWideTrainerCalendar for both calendar view selection and day slot density: desktop or landscape screens at least 640px wide share the week/day presentation; scope landscape workspace widening to the trainer calendar so clients and finance remain unchanged.
+
+- Style the public marketing surface (guest home, pricing, compact About, desktop header, guest bottom nav) through the `.mkt` class in src/index.css, which re-scopes the semantic tokens and heading face; keep BookingModal and dashboards outside `.mkt` so app screens never inherit the marketing palette.
+- Compute per-session prices and offer grouping in src/lib/pricingOffers.ts from translations.pricing; PricingSection opens booking only through the Index-level BookingModal callback, so selecting an offer never attaches a package.

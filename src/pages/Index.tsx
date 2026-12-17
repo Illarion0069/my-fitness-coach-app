@@ -71,6 +71,8 @@ const AppContent = () => {
   const websiteNavigation = true; // single page for guests, clients and trainer
   const publicDesktop = isDesktop && websiteNavigation;
   const singlePagePublic = websiteNavigation && ['home', 'pricing', 'about'].includes(activeSection);
+  // The marketing look applies while the home section shows the public site, not a client's dashboard.
+  const marketingSurface = singlePagePublic && !(user && (!optimisticIsTrainer || clientPreview));
 
   useEffect(() => {
     const query = window.matchMedia('(min-width: 768px)');
@@ -256,7 +258,7 @@ const AppContent = () => {
             else setShowWelcome(true);
           }} clientPreview={clientPreview} />
         );
-      case 'pricing': return <PricingSection />;
+      case 'pricing': return <PricingSection onBookClick={() => setShowBooking(true)} />;
       case 'about': return <AboutSection onNavigate={handleNavigate} onBookClick={() => setShowBooking(true)} />;
       case 'admin': return effectiveIsTrainer ? <AdminSection /> : null;
       case 'test': return <TestSection onLoginClick={() => setShowWelcome(true)} />;
@@ -298,9 +300,9 @@ const AppContent = () => {
               </div>
             }>
               {singlePagePublic ? (
-                <main className="pb-[calc(5rem+env(safe-area-inset-bottom,0px))] md:pb-0">
+                <main>
                   <div id="public-home"><HeroSection integrated onNavigate={handleNavigate} onProfileClick={() => effectiveIsTrainer ? handleNavigate('admin') : setShowWelcome(true)} clientPreview={clientPreview} /></div>
-                  <div id="public-pricing"><PricingSection integrated /></div>
+                  <div id="public-pricing"><PricingSection integrated onBookClick={() => setShowBooking(true)} /></div>
                   <div id="public-about"><AboutSection compact onNavigate={handleNavigate} onBookClick={() => setShowBooking(true)} /></div>
                 </main>
               ) : renderSection()}
@@ -317,7 +319,7 @@ const AppContent = () => {
           <LanguageSwitch />
         </div>
       )}
-      {!publicDesktop && <BottomNav active={singlePagePublic ? publicAnchor : activeSection} onNavigate={handleNavigate} showAdmin={effectiveIsTrainer} showShop={false} />}
+      {!publicDesktop && <BottomNav marketing={marketingSurface} active={singlePagePublic ? publicAnchor : activeSection} onNavigate={handleNavigate} showAdmin={effectiveIsTrainer} showShop={false} />}
       {!effectiveIsTrainer && <FloatingContactButton />}
       <ConsentBanner />
       {/* swipe hint removed: single-page for everyone */}

@@ -185,24 +185,24 @@ const AboutSection = ({ onNavigate, onBookClick, compact = false }: AboutSection
 
   if (compact) {
     return (
-      <section className="border-t border-border px-5 py-8 md:px-8 md:py-12 xl:px-14">
-        <div className="flex flex-col items-center text-center max-w-3xl mx-auto">
-          <div className="min-w-0 flex flex-col items-center">
-            <p className="text-sm text-primary font-bold mb-2">{t(about.title)}</p>
-            <h2 className="font-heading text-4xl md:text-5xl mb-4">{lang === 'en' ? 'Illarion Ientin' : 'Илларион Ентин'}</h2>
-            <p className="text-base text-muted-foreground leading-relaxed">{t(about.bio)}</p>
-            <div className="flex flex-wrap justify-center items-center gap-x-3.5 gap-y-2 border-y border-border py-4 my-5 w-full">
+      <section className="mkt bg-background text-foreground px-5 pt-6 pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] md:px-8 md:pt-8 md:pb-16 xl:px-14">
+        <div className="grid gap-x-12 gap-y-5 border-t border-foreground pt-3 lg:grid-cols-12">
+          <div className="lg:col-span-5">
+            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground mb-3">{t(about.title)}</p>
+            <h2 className="font-heading text-4xl leading-none md:text-6xl">{lang === 'en' ? 'Illarion Ientin' : 'Илларион Ентин'}</h2>
+          </div>
+          <div className="min-w-0 lg:col-span-7">
+            <p className="text-base md:text-lg leading-relaxed">{t(about.bio)}</p>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-y border-border py-4 my-5 w-full">
               {about.certs.map(cert => <span key={cert} className="flex items-center gap-1.5 whitespace-nowrap text-[12px] font-bold"><Award className="w-3.5 h-3.5 text-primary shrink-0" />{cert}</span>)}
             </div>
-            <div className="flex justify-center">
-              <Button onClick={handleBook}><Calendar />{lang === 'en' ? 'Book a session' : 'Записаться'}</Button>
-            </div>
+            <Button onClick={handleBook}><Calendar />{lang === 'en' ? 'Book a session' : 'Записаться'}</Button>
           </div>
         </div>
 
         <div className="mt-12">
-          <div className="text-center mb-6">
-            <h2 className="font-heading text-3xl">{t(transformations.title)}</h2>
+          <div className="border-t border-foreground pt-3 mb-6">
+            <h2 className="font-heading text-3xl md:text-4xl">{t(transformations.title)}</h2>
             <p className="text-sm text-muted-foreground mt-1">{t(transformations.subtitle)}</p>
           </div>
           <div className="flex gap-4 overflow-x-auto snap-x snap-mandatory scrollbar-hide -mx-5 px-5 md:-mx-8 md:px-8 xl:-mx-14 xl:px-14 pb-2">
@@ -243,9 +243,9 @@ const AboutSection = ({ onNavigate, onBookClick, compact = false }: AboutSection
           </p>
         </div>
 
-        <div className="mt-12 border-t border-border pt-8">
+        <div className="mt-12 border-t border-foreground pt-3">
           <div className="flex flex-wrap items-center justify-between gap-4 mb-5">
-            <h2 className="font-heading text-3xl">{t(reviews.title)}</h2>
+            <h2 className="font-heading text-3xl md:text-4xl">{t(reviews.title)}</h2>
             <Button variant="link" asChild><a href="https://maps.app.goo.gl/WYfEfPT6yYauYg3j7" target="_blank" rel="noopener noreferrer"><Star className="fill-primary" />5.0 · Google<ArrowUpRight /></a></Button>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">

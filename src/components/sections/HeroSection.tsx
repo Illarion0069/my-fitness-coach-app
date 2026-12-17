@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { ChevronDown, UserRound, MessageCircle, Flame, Dumbbell, StretchHorizontal, Zap, HeartPulse } from 'lucide-react';
-import trainerPhoto from '@/assets/trainer-avatar.jpg';
+import { ArrowRight, ArrowUpRight, Minus, Plus, UserRound } from 'lucide-react';
+import trainerPhoto from '@/assets/trainer-photo.jpg';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { translations } from '@/i18n/translations';
 import { useAuth } from '@/contexts/AuthContext';
@@ -33,7 +32,6 @@ const HeroSection = ({ onNavigate, onProfileClick, clientPreview, integrated = f
     return name.slice(0, 2).toUpperCase() || '?';
   };
   const workouts = translations.workouts;
-  const workoutIcons = [Flame, Dumbbell, StretchHorizontal, Zap];
   const [expandedCard, setExpandedCard] = useState<number | null>(null);
   const [showContactOptions, setShowContactOptions] = useState(false);
 
@@ -86,16 +84,23 @@ const HeroSection = ({ onNavigate, onProfileClick, clientPreview, integrated = f
     );
   }
 
+  const en = lang === 'en';
+  const openBooking = () => { setBookingInitialStep('date'); setBookingOpen(true); };
+  const contactLabel = en ? 'Message the trainer' : 'Написать тренеру';
+  const visibleWorkouts = integrated ? workouts.items.slice(0, 4) : workouts.items;
+  const focusRing = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
+
   return (
-    <section className={`desktop-home relative ${integrated ? 'min-h-0' : 'min-h-screen'} md:min-h-0 flex flex-col bg-background`}>
+    <>
+    <section className={`mkt relative ${integrated ? 'min-h-0' : 'min-h-screen'} md:min-h-0 flex flex-col bg-background text-foreground`}>
       {/* Top bar */}
-      <div className={`flex ${integrated ? 'md:hidden' : ''} items-center justify-between px-5 pt-safe pb-2`} style={{ paddingTop: 'max(env(safe-area-inset-top, 16px), 16px)' }}>
-        <span className="font-heading uppercase text-base tracking-[0.18em] text-foreground">Limassol Fitness</span>
-        <div className="flex items-center gap-2">
+      <div className={`flex ${integrated ? 'md:hidden' : ''} items-center justify-between gap-3 border-b border-foreground px-5 pb-3`} style={{ paddingTop: 'max(env(safe-area-inset-top, 14px), 14px)' }}>
+        <span className="font-heading uppercase text-[15px] leading-none">Limassol Fitness</span>
+        <div className="flex items-center gap-1.5">
           <ThemeToggle />
           <button
             onClick={() => setLang(lang === 'en' ? 'ru' : 'en')}
-            className="text-[11px] font-bold text-muted-foreground hover:text-foreground border border-border/50 bg-secondary/50 rounded-lg px-2.5 py-1.5 transition-colors"
+            className="h-8 border border-border px-2.5 text-[11px] font-bold text-muted-foreground transition-colors hover:text-foreground"
           >
             {lang === 'en' ? 'RU' : 'EN'}
           </button>
@@ -103,7 +108,7 @@ const HeroSection = ({ onNavigate, onProfileClick, clientPreview, integrated = f
             /* Logged-in: show initials avatar */
             <button
               onClick={onProfileClick}
-              className="w-9 h-9 rounded-xl gradient-primary flex items-center justify-center text-primary-foreground font-extrabold text-sm shadow-[0_2px_12px_hsl(var(--primary)/0.4)] hover:opacity-90 transition-opacity active:scale-95"
+              className="flex h-8 w-8 items-center justify-center bg-primary text-xs font-extrabold text-primary-foreground transition-opacity hover:opacity-85"
             >
               {getInitials()}
             </button>
@@ -111,7 +116,7 @@ const HeroSection = ({ onNavigate, onProfileClick, clientPreview, integrated = f
             /* Guest: show Sign In button */
             <button
               onClick={onProfileClick}
-              className="flex items-center gap-1.5 gradient-primary text-primary-foreground text-xs font-bold py-2 px-3.5 rounded-xl hover:opacity-90 transition-opacity active:scale-95 shadow-[0_2px_12px_hsl(var(--primary)/0.4)]"
+              className="flex h-8 items-center gap-1.5 bg-primary px-3 text-xs font-bold text-primary-foreground transition-opacity hover:opacity-85"
             >
               <UserRound className="w-3.5 h-3.5" />
               {lang === 'en' ? 'Sign In' : 'Войти'}
@@ -120,284 +125,157 @@ const HeroSection = ({ onNavigate, onProfileClick, clientPreview, integrated = f
         </div>
       </div>
 
-      <div className="flex-1 flex flex-col items-center px-5 md:px-8 xl:px-14 md:pt-8">
-        {/* Circular trainer photo with glow — clickable to contact */}
-        <motion.div
-          initial={{ opacity: 0, scale: 0.8 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.6 }}
-          className="mt-6 mb-2 md:mt-2 md:mb-5 flex flex-col items-center"
-        >
-          <div className="relative">
-          {/* Messenger bubbles + chat badge: swap with mode="wait" */}
-          <AnimatePresence>
-            {showContactOptions ? (
-              <motion.div
-                key="messengers"
-                className="contents"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.15 }}
-              >
-                {/* WhatsApp — inflates out from behind photo to the left */}
-                <motion.a
-                  href="https://wa.me/35795144819"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  initial={{ opacity: 0, scale: 0 }}
-                  animate={{ opacity: 1, scale: [0, 1.18, 0.96, 1] }}
-                  exit={{ opacity: 0, scale: 0 }}
-                  transition={{ duration: 0.16, ease: 'easeOut' }}
-                  className="absolute top-1/2 -translate-y-1/2 -left-16 z-10 w-12 h-12 rounded-full bg-[#25D366] flex items-center justify-center shadow-[0_4px_20px_rgba(37,211,102,0.4)] hover:scale-110 active:scale-95 transition-transform"
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  <svg viewBox="0 0 24 24" className="w-5 h-5 text-white fill-current"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/><path d="M12 0C5.373 0 0 5.373 0 12c0 2.625.846 5.059 2.284 7.034L.789 23.492a.5.5 0 00.612.638l4.685-1.228A11.953 11.953 0 0012 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 22c-2.153 0-4.16-.655-5.828-1.78l-.348-.222-2.847.747.762-2.782-.243-.364A9.935 9.935 0 012 12C2 6.486 6.486 2 12 2s10 4.486 10 10-4.486 10-10 10z"/></svg>
-                </motion.a>
-                {/* Telegram — inflates out from behind photo to the right */}
-                <motion.a
-                  href="https://t.me/fitnesslimassol"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  initial={{ opacity: 0, scale: 0 }}
-                  animate={{ opacity: 1, scale: [0, 1.18, 0.96, 1] }}
-                  exit={{ opacity: 0, scale: 0 }}
-                  transition={{ duration: 0.16, ease: 'easeOut', delay: 0.015 }}
-                  className="absolute top-1/2 -translate-y-1/2 -right-16 z-10 w-12 h-12 rounded-full bg-[#229ED9] flex items-center justify-center shadow-[0_4px_20px_rgba(34,158,217,0.4)] hover:scale-110 active:scale-95 transition-transform"
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  <svg viewBox="0 0 24 24" className="w-5 h-5 text-white fill-current"><path d="M11.944 0A12 12 0 000 12a12 12 0 0012 12 12 12 0 0012-12A12 12 0 0012 0h-.056zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 01.171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.479.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg>
-                </motion.a>
-              </motion.div>
-            ) : (
-              <motion.div
-                key="chat-hint"
-                className="absolute inset-0 pointer-events-none"
-                initial={{ opacity: 0, scale: 0.3 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.92 }}
-                transition={{ duration: 0.08, ease: 'easeOut' }}
-              >
-                {/* Chat badge removed — keep only floating messenger icons hint */}
-                {/* Subtle hint — small messenger icons floating */}
-                <div className="absolute top-1/2 -translate-y-1/2 -right-16 md:-right-[5.5rem] z-10 flex items-center gap-1 pointer-events-none">
-                  <motion.span
-                    animate={{ x: [0, -3, 0] }}
-                    transition={{ repeat: Infinity, duration: 1.2, ease: 'easeInOut' }}
-                    className="text-primary/50 text-sm"
-                  >
-                    ←
-                  </motion.span>
-                  <div className="flex items-center gap-1">
-                    <span className="w-4 h-4 rounded-full bg-[#25D366]/80 flex items-center justify-center">
-                      <svg viewBox="0 0 24 24" className="w-2.5 h-2.5 text-white fill-current"><path d="M12 0C5.373 0 0 5.373 0 12c0 2.625.846 5.059 2.284 7.034L.789 23.492a.5.5 0 00.612.638l4.685-1.228A11.953 11.953 0 0012 24c6.627 0 12-5.373 12-12S18.627 0 12 0z"/></svg>
-                    </span>
-                    <span className="w-4 h-4 rounded-full bg-[#229ED9]/80 flex items-center justify-center">
-                      <svg viewBox="0 0 24 24" className="w-2.5 h-2.5 text-white fill-current"><path d="M11.944 0A12 12 0 000 12a12 12 0 0012 12 12 12 0 0012-12A12 12 0 0012 0h-.056z"/></svg>
-                    </span>
-                  </div>
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
+      <div className="mkt-hero px-5 pb-8 pt-5 md:px-8 md:pb-14 md:pt-10 lg:pt-14 xl:px-14">
+        <h1 className="mkt-hero-title font-heading text-[clamp(2.3rem,11.4vw,3.2rem)] leading-[0.92] md:text-[clamp(3.1rem,6.1vw,6rem)]">
+          {hero.headline[lang].map(line => <span key={line} className="block">{line}</span>)}
+        </h1>
 
-          {/* Pulsing ring */}
-          <div className="absolute inset-0 rounded-full animate-ping bg-primary/10" style={{ animationDuration: '3s' }} />
-          <div className="absolute -inset-1 rounded-full animate-pulse bg-primary/5" style={{ animationDuration: '2s' }} />
-
+        {/* Portrait — tapping it offers the trainer's messengers, as before */}
+        <figure className="mkt-hero-photo">
           <button
+            type="button"
             onClick={() => setShowContactOptions(!showContactOptions)}
-            className="relative block"
+            aria-expanded={showContactOptions}
+            aria-controls="hero-contact-links"
+            aria-label={contactLabel}
+            className={`block w-full overflow-hidden bg-muted ${focusRing}`}
           >
-            <div className="w-40 h-40 rounded-full p-1 bg-gradient-to-b from-primary/60 via-primary/20 to-transparent shadow-[0_8px_40px_-8px_hsl(var(--primary)/0.4)] transition-transform hover:scale-105 active:scale-95">
-              <img
-                src={trainerPhoto}
-                alt={t(hero.trainer)}
-                className="w-full h-full rounded-full object-cover object-center bg-card border-4 border-card"
-                style={{ objectPosition: '60% center' }}
-              />
-            </div>
+            <img
+              src={trainerPhoto}
+              alt={t(hero.trainer)}
+              width={896}
+              height={1200}
+              fetchPriority="high"
+              className="block aspect-[3/4] w-full object-cover object-top"
+            />
           </button>
-          </div>
-        </motion.div>
+          <figcaption className="mt-2 hidden items-baseline justify-between gap-4 text-[11px] uppercase tracking-[0.12em] text-muted-foreground md:flex">
+            <span>{t(hero.trainer)}</span>
+            <span>Reload Fitness · Limassol</span>
+          </figcaption>
+        </figure>
 
-        {/* Title */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.2, duration: 0.5 }}
-          className="text-center mb-4"
-        >
-          <h1 className={`uppercase tracking-normal font-heading leading-[1] ${lang === 'ru' ? 'text-[1.6rem] md:text-5xl' : 'text-4xl md:text-6xl'}`}>
-            <span className="block text-primary font-extrabold">{t(hero.title.line1)}</span>
-            <span className="block text-muted-foreground/80 font-light italic normal-case tracking-normal text-[0.55em] mt-1 mb-1">{t(hero.title.line2)}</span>
-            <span className="block text-foreground font-extrabold">{t(hero.title.line3)}</span>
-          </h1>
-        </motion.div>
-
-        {/* Subtitle */}
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.35, duration: 0.5 }}
-          className="text-center mb-6"
-        >
-          <p className={`text-muted-foreground md:text-base ${lang === 'ru' ? 'text-[11px]' : 'text-sm'}`}>{t(hero.subtitle)}</p>
-          <p className="text-xs text-muted-foreground/70 mt-1">— {t(hero.trainer)}</p>
-        </motion.div>
-
-        {/* CTA Button — single, clean */}
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.5, duration: 0.5 }}
-          className="mb-4 w-full max-w-xs"
-        >
-          <motion.button
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.2 }}
-            onClick={() => { setBookingInitialStep('date'); setBookingOpen(true); }}
-            className="w-full bg-primary text-primary-foreground font-bold rounded-2xl border border-primary/40 shadow-[0_4px_24px_-8px_hsl(var(--primary)/0.5)] hover:shadow-[0_6px_28px_-6px_hsl(var(--primary)/0.6)] hover:-translate-y-0.5 transition-all active:scale-[0.98] py-4 text-[15px] tracking-wide"
-          >
-            {lang === 'en' ? 'Book Your Session' : 'Записаться на тренировку'}
-          </motion.button>
-        </motion.div>
-
-        {/* Workouts section */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.65, duration: 0.5 }}
-          className={`w-full ${integrated ? 'pb-8' : 'pb-28'} md:pb-12 mt-12 md:mt-8`}
-        >
-          <div className="flex items-baseline justify-between mb-4">
-            <h2 className="text-xs md:text-xl font-extrabold text-muted-foreground uppercase tracking-normal">
-              {t(workouts.title)}
-            </h2>
-            <span className="h-px flex-1 ml-3 bg-border/40" />
-          </div>
-          <div className="desktop-workouts grid grid-cols-2 md:grid-cols-4 auto-rows-[minmax(0,1fr)] gap-3 md:gap-4">
-            {workouts.items.slice(0, 4).map((item, i) => (
-              <motion.div
-                key={i}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.7 + i * 0.05 }}
-                onClick={() => setExpandedCard(expandedCard === i ? null : i)}
-                whileHover={{ y: -3 }}
-                className={`workout-card-expanded bg-card rounded-3xl md:rounded-lg p-4 md:p-5 border border-border/50 hover:border-primary/40 hover:shadow-[0_10px_30px_-12px_hsl(var(--primary)/0.35)] transition-all cursor-pointer select-none ${i === 0 || i === 3 ? 'col-span-2 md:col-span-1 bg-gradient-to-br from-card to-primary/5' : ''}`}
-              >
-                <div className={`mb-2 ${i === 0 ? 'text-3xl' : 'text-2xl'}`}><span className="md:hidden">{item.icon}</span><span className="hidden md:block text-primary">{(() => { const Icon = workoutIcons[i]; return Icon ? <Icon className="w-7 h-7 mb-4" /> : null; })()}</span></div>
-                <h3 className={`font-bold text-foreground mb-1 md:text-xl ${i === 0 ? 'text-base' : 'text-[13px]'}`}>{t(item.name)}</h3>
-                <AnimatePresence mode="wait">
-                  {expandedCard === i ? (
-                    <motion.div
-                      key="expanded"
-                      initial={{ height: 0, opacity: 0 }}
-                      animate={{ height: 'auto', opacity: 1 }}
-                      exit={{ height: 0, opacity: 0 }}
-                      transition={{ duration: 0.2 }}
-                      className="overflow-hidden"
-                    >
-                      <p className="text-[11px] text-muted-foreground leading-relaxed">{t(item.desc)}</p>
-                      <div className="flex gap-2 mt-3">
-                        <button
-                          onClick={(e) => { e.stopPropagation(); setBookingOpen(true); }}
-                          className="gradient-primary text-primary-foreground font-bold py-1.5 px-4 rounded-xl text-[10px] glow-primary hover:scale-[1.02] transition-transform active:scale-[0.98]"
-                        >
-                          {lang === 'en' ? 'Book' : 'Записаться'}
-                        </button>
-                        <button
-                          onClick={(e) => { e.stopPropagation(); onNavigate('pricing'); }}
-                          className="bg-secondary text-secondary-foreground font-bold py-1.5 px-4 rounded-xl text-[10px] hover:bg-secondary/80 transition-colors active:scale-[0.98]"
-                        >
-                          {lang === 'en' ? 'Pricing' : 'Цены'}
-                        </button>
-                      </div>
-                    </motion.div>
-                  ) : (
-                    <motion.p
-                      key="collapsed"
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      className="text-[11px] md:text-sm text-muted-foreground leading-relaxed line-clamp-2"
-                    >
-                      {t(item.desc)}
-                    </motion.p>
-                  )}
-                </AnimatePresence>
-              </motion.div>
-            ))}
-          </div>
-          {/* 5th workout card full-width — hidden on the integrated desktop single-page (desktop only keeps 4 in a row) */}
-          {!integrated && workouts.items[4] && (
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.9 }}
-              onClick={() => setExpandedCard(expandedCard === 4 ? null : 4)}
-              className="workout-card-expanded bg-card rounded-3xl md:rounded-lg p-4 md:p-5 border border-border/50 hover:border-primary/30 transition-all cursor-pointer select-none mt-3"
+        <div className="mkt-hero-intro flex flex-col border-t border-foreground pt-3 md:max-w-md">
+          <p className="font-heading text-xl leading-tight md:text-2xl">{t(hero.trainer)}</p>
+          <p className="mt-2 text-[13px] leading-snug text-muted-foreground md:text-base">{t(hero.place)}</p>
+          <div className="mt-auto pt-3 md:mt-4 md:pt-0">
+            <button
+              type="button"
+              onClick={() => setShowContactOptions(!showContactOptions)}
+              aria-expanded={showContactOptions}
+              aria-controls="hero-contact-links"
+              className={`inline-flex items-center gap-1.5 text-xs font-bold underline decoration-1 underline-offset-4 ${focusRing}`}
             >
-              <div className="flex items-center gap-3">
-                <span className="text-2xl md:hidden">{workouts.items[4].icon}</span><HeartPulse className="hidden md:block w-7 h-7 text-primary shrink-0" />
-                <div className="flex-1 min-w-0">
-                  <h3 className="text-[13px] md:text-xl font-bold text-foreground">{t(workouts.items[4].name)}</h3>
-                  <AnimatePresence mode="wait">
-                    {expandedCard === 4 ? (
-                      <motion.div
-                        key="exp"
-                        initial={{ height: 0, opacity: 0 }}
-                        animate={{ height: 'auto', opacity: 1 }}
-                        exit={{ height: 0, opacity: 0 }}
-                        className="overflow-hidden"
-                      >
-                        <p className="text-[11px] text-muted-foreground leading-relaxed mt-1">{t(workouts.items[4].desc)}</p>
-                        <div className="flex gap-2 mt-3">
-                          <button
-                            onClick={(e) => { e.stopPropagation(); setBookingOpen(true); }}
-                            className="gradient-primary text-primary-foreground font-bold py-1.5 px-4 rounded-xl text-[10px] glow-primary hover:scale-[1.02] transition-transform active:scale-[0.98]"
-                          >
-                            {lang === 'en' ? 'Book' : 'Записаться'}
-                          </button>
-                          <button
-                            onClick={(e) => { e.stopPropagation(); onNavigate('pricing'); }}
-                            className="bg-secondary text-secondary-foreground font-bold py-1.5 px-4 rounded-xl text-[10px] hover:bg-secondary/80 transition-colors active:scale-[0.98]"
-                          >
-                            {lang === 'en' ? 'Pricing' : 'Цены'}
-                          </button>
-                        </div>
-                      </motion.div>
-                    ) : (
-                      <motion.p key="col" className="text-[11px] md:text-sm text-muted-foreground line-clamp-1 mt-0.5">
-                        {t(workouts.items[4].desc)}
-                      </motion.p>
-                    )}
-                  </AnimatePresence>
-                </div>
-              </div>
-            </motion.div>
-          )}
-
-          {/* Scroll hint */}
-          <div className="flex md:hidden justify-center mt-4">
-            <ChevronDown className="w-5 h-5 text-muted-foreground/30 animate-bounce" />
+              {contactLabel}
+              {showContactOptions ? <Minus className="h-3 w-3" /> : <Plus className="h-3 w-3" />}
+            </button>
+            <div id="hero-contact-links" className={`mt-2 flex-wrap gap-x-4 gap-y-1 text-xs font-bold ${showContactOptions ? 'flex' : 'hidden'}`}>
+              <a href="https://wa.me/35795144819" target="_blank" rel="noopener noreferrer" className={`inline-flex items-center gap-1 underline decoration-1 underline-offset-4 ${focusRing}`}>
+                WhatsApp <ArrowUpRight className="h-3 w-3" />
+              </a>
+              <a href="https://t.me/fitnesslimassol" target="_blank" rel="noopener noreferrer" className={`inline-flex items-center gap-1 underline decoration-1 underline-offset-4 ${focusRing}`}>
+                Telegram <ArrowUpRight className="h-3 w-3" />
+              </a>
+            </div>
           </div>
-        </motion.div>
+        </div>
+
+        <div className="mkt-hero-cta flex flex-col gap-2 sm:flex-row md:max-w-xl">
+          <button
+            type="button"
+            onClick={openBooking}
+            data-testid="hero-view-times"
+            className={`inline-flex min-h-[3rem] flex-1 items-center justify-between gap-4 bg-primary px-5 text-[15px] font-bold text-primary-foreground transition-opacity hover:opacity-85 md:min-h-[3.5rem] md:px-6 ${focusRing}`}
+          >
+            {t(hero.ctaTimes)}
+            <ArrowRight className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigate('pricing')}
+            data-testid="hero-compare-prices"
+            className={`inline-flex min-h-[3rem] flex-1 items-center justify-between gap-4 border border-foreground px-5 text-[15px] font-bold transition-colors hover:bg-foreground hover:text-background md:min-h-[3.5rem] md:px-6 ${focusRing}`}
+          >
+            {t(hero.ctaPrices)}
+            <ArrowRight className="h-4 w-4" />
+          </button>
+        </div>
+
+        <dl className="mkt-hero-facts grid grid-cols-3 gap-x-4 border-t border-border pt-3 text-[11px] leading-snug text-muted-foreground md:max-w-xl md:text-xs">
+          <div>
+            <dt className="font-heading text-lg leading-none text-foreground md:text-2xl">8+</dt>
+            <dd className="mt-1">{en ? 'years of coaching' : 'лет практики'}</dd>
+          </div>
+          <div>
+            <dt className="font-heading text-lg leading-none text-foreground md:text-2xl">EQF 3 · 4</dt>
+            <dd className="mt-1">{en ? 'European accreditation' : 'европейская аккредитация'}</dd>
+          </div>
+          <div>
+            <dt className="font-heading text-lg leading-none text-foreground md:text-2xl">Reload</dt>
+            <dd className="mt-1">{t(translations.contact.address)}</dd>
+          </div>
+        </dl>
       </div>
 
-      {/* Booking Modal */}
-      <BookingModal
-        open={bookingOpen}
-        onClose={() => {
-          setBookingOpen(false);
-          setBookingInitialStep('date');
-        }}
-        onLoginRequest={onProfileClick}
-        initialStep={bookingInitialStep}
-        restorePendingPayment
-      />
+      {/* Workouts */}
+      <div className={`w-full px-5 md:px-8 xl:px-14 ${integrated ? 'pb-10' : 'pb-28'} md:pb-16`}>
+        <div className="flex items-baseline justify-between gap-4 border-t border-foreground pt-3">
+          <h2 className="font-heading text-2xl uppercase leading-none md:text-4xl">{t(workouts.title)}</h2>
+          <span className="text-[11px] tabular-nums tracking-[0.12em] text-muted-foreground">01—{String(visibleWorkouts.length).padStart(2, '0')}</span>
+        </div>
+        <div className="mt-4 grid md:mt-8 md:grid-cols-4 md:gap-x-8 md:gap-y-8">
+          {visibleWorkouts.map((item, i) => {
+            const expanded = expandedCard === i;
+            return (
+              <div key={i} className="workout-card-expanded border-t border-border py-4 md:pt-3">
+                <button
+                  type="button"
+                  onClick={() => setExpandedCard(expanded ? null : i)}
+                  aria-expanded={expanded}
+                  className={`flex w-full items-baseline gap-3 text-left ${focusRing}`}
+                >
+                  <span className="w-6 shrink-0 text-[11px] tabular-nums text-muted-foreground">{String(i + 1).padStart(2, '0')}</span>
+                  <h3 className="min-w-0 flex-1 font-heading text-xl leading-tight md:text-2xl">{t(item.name)}</h3>
+                  {expanded ? <Minus className="h-4 w-4 shrink-0 self-center" /> : <Plus className="h-4 w-4 shrink-0 self-center" />}
+                </button>
+                <p className={`mt-2 pl-9 text-[13px] leading-relaxed text-muted-foreground md:pl-0 md:text-sm ${expanded ? '' : 'line-clamp-2'}`}>{t(item.desc)}</p>
+                {expanded && (
+                  <div className="mt-3 flex gap-2 pl-9 md:pl-0">
+                    <button
+                      type="button"
+                      onClick={() => setBookingOpen(true)}
+                      className={`h-9 bg-primary px-4 text-xs font-bold text-primary-foreground transition-opacity hover:opacity-85 ${focusRing}`}
+                    >
+                      {lang === 'en' ? 'Book' : 'Записаться'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onNavigate('pricing')}
+                      className={`h-9 border border-foreground px-4 text-xs font-bold transition-colors hover:bg-foreground hover:text-background ${focusRing}`}
+                    >
+                      {lang === 'en' ? 'Pricing' : 'Цены'}
+                    </button>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </div>
     </section>
+
+    {/* Booking Modal — kept outside the marketing surface so it keeps the app's own look */}
+    <BookingModal
+      open={bookingOpen}
+      onClose={() => {
+        setBookingOpen(false);
+        setBookingInitialStep('date');
+      }}
+      onLoginRequest={onProfileClick}
+      initialStep={bookingInitialStep}
+      restorePendingPayment
+    />
+    </>
   );
 };
 

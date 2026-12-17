@@ -20,6 +20,16 @@ export const translations = {
       ru: 'Персональные тренировки, которые подстраиваются под вашу жизнь, а не наоборот',
     },
     cta: { en: 'Book your session', ru: 'Забронировать тренировку' },
+    headline: {
+      en: ['Personal', 'training', 'in Limassol'],
+      ru: ['Персональные', 'тренировки', 'в Лимассоле'],
+    },
+    place: {
+      en: 'In the gym at Reload Fitness or at your home.',
+      ru: 'В зале Reload Fitness или у вас дома.',
+    },
+    ctaTimes: { en: 'View available times', ru: 'Свободное время' },
+    ctaPrices: { en: 'Compare prices', ru: 'Сравнить цены' },
     trainer: { en: 'Illarion Ientin', ru: 'Илларион Ентин' },
     tagline: {
       en: 'Your Elite Personal Trainer in Limassol',

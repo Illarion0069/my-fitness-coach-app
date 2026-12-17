@@ -26,11 +26,11 @@ const DesktopHeader = ({ active, onNavigate, onBook, onSignIn, showShop, showAdm
     ...(showAdmin ? [{ id: 'admin', label: lang === 'en' ? 'Admin' : 'Кабинет' }] : []),
   ];
   return (
-    <header className="sticky top-0 z-50 hidden shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border bg-background/95 px-6 py-3 backdrop-blur-xl md:flex lg:flex-nowrap lg:px-8 lg:py-4 xl:px-14">
-      <Button variant="ghost" onClick={() => onNavigate('home')} className="shrink-0 px-0 font-heading text-2xl hover:bg-transparent hover:text-primary">Limassol Fitness</Button>
+    <header className="mkt sticky top-0 z-50 hidden shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-foreground bg-background/95 text-foreground px-6 py-3 backdrop-blur-xl md:flex lg:flex-nowrap lg:px-8 lg:py-4 xl:px-14">
+      <Button variant="ghost" onClick={() => onNavigate('home')} className="shrink-0 px-0 font-heading text-lg uppercase hover:bg-transparent hover:opacity-70">Limassol Fitness</Button>
       <nav aria-label={lang === 'en' ? 'Main navigation' : 'Основное меню'} className="order-3 flex w-full justify-center items-center gap-1 lg:order-none lg:w-auto">
         {links.map(link => (
-          <Button key={link.id} variant="ghost" aria-current={active === link.id ? 'location' : undefined} onClick={() => onNavigate(link.id)} className={active === link.id ? 'text-primary' : 'text-muted-foreground'}>{link.label}</Button>
+          <Button key={link.id} variant="ghost" aria-current={active === link.id ? 'location' : undefined} onClick={() => onNavigate(link.id)} className={active === link.id ? 'text-foreground underline decoration-2 underline-offset-8' : 'text-muted-foreground'}>{link.label}</Button>
         ))}
         <Button variant="ghost" onClick={() => setContactsOpen(true)} className="text-muted-foreground">{lang === 'en' ? 'Contacts' : 'Контакты'}</Button>
       </nav>
