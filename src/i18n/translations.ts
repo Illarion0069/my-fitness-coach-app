@@ -161,7 +161,7 @@ export const translations = {
       {
         id: 'pack20',
         sessions: 20,
-        period: { en: '2 months', ru: '2 месяца' },
+        period: { en: '3 months from activation', ru: '3 месяца с активации' },
         price: 1599,
         popular: false,
         features: {

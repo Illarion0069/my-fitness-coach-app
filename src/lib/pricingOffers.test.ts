@@ -18,6 +18,14 @@ describe('pricing offers', () => {
     expect(formatEuro(100, 'en')).toBe('100 €');
   });
 
+  it('states the 20-session validity as 3 months from activation, matching the legal text', () => {
+    expect(byId('pack20').period).toEqual({ en: '3 months from activation', ru: '3 месяца с активации' });
+  });
+
+  it('keeps the 50 € offer labelled as a consultation', () => {
+    expect(byId('consultation')).toMatchObject({ price: 50, label: { en: 'Consultation (1h)', ru: 'Консультация (1 час)' } });
+  });
+
   it('separates one-visit trial offers from regular packages', () => {
     expect(translations.pricing.packages.map(p => offerKind(p.sessions))).toEqual(['trial', 'trial', 'regular', 'regular', 'regular']);
   });

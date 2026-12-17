@@ -59,7 +59,7 @@ const PricingSection = ({ integrated = false, onBookClick }: PricingSectionProps
           aria-labelledby="pricing-title"
           className="lg:col-span-7"
         >
-          <div aria-hidden="true" className="hidden grid-cols-[1.25rem_minmax(0,1fr)_6.5rem_8.5rem_5.5rem] gap-x-4 px-3 pb-2 text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground md:grid">
+          <div aria-hidden="true" className="hidden grid-cols-[1.25rem_minmax(0,1fr)_8rem_7.5rem_5.5rem] gap-x-4 px-3 pb-2 text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground md:grid">
             <span />
             <span>{en ? 'Offer' : 'Тариф'}</span>
             <span>{en ? 'Valid for' : 'Срок'}</span>
@@ -77,7 +77,7 @@ const PricingSection = ({ integrated = false, onBookClick }: PricingSectionProps
                   key={offer.id}
                   value={offer.id}
                   data-testid={`offer-${offer.id}`}
-                  className="group grid w-full grid-cols-[1.25rem_minmax(0,1fr)_auto] items-center gap-x-4 border-t border-border px-3 py-4 text-left transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background data-[state=checked]:bg-foreground data-[state=checked]:text-background md:grid-cols-[1.25rem_minmax(0,1fr)_6.5rem_8.5rem_5.5rem]"
+                  className="group grid w-full grid-cols-[1.25rem_minmax(0,1fr)_auto] items-center gap-x-4 border-t border-border px-3 py-4 text-left transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background data-[state=checked]:bg-foreground data-[state=checked]:text-background md:grid-cols-[1.25rem_minmax(0,1fr)_8rem_7.5rem_5.5rem]"
                 >
                   <span aria-hidden="true" className="flex h-4 w-4 items-center justify-center border border-current">
                     <span className="hidden h-2 w-2 bg-current group-data-[state=checked]:block" />
