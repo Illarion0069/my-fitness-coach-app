@@ -20,4 +20,4 @@ Run:
     python3 screenshot-harness/compose.py en                    # designed App Store layouts
 
 Output (1290×2796, 6.7" iPhone): clean screens in `out/<lang>/clean/`, designed images in `out/<lang>/final/`.
-Edit `fixtures.ts` to change the demo data.
+Edit `fixtures.ts` to change the demo data. Add `&state=empty|recurring|exhausted|expired|inactive|today` to the address to check the dashboard in its other states.

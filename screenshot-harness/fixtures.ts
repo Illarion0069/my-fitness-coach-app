@@ -83,3 +83,35 @@ export const achievementsResponse = {
   quality_streak: { weeks_in_current_cycle: 2, cycles_completed: 1 },
   uncelebrated: [], free_session_granted: false,
 };
+
+// Optional invented scenarios for checking the dashboard's other states: ?state=empty|recurring|exhausted|expired|inactive|today
+const state = new URLSearchParams(location.search).get('state');
+const weeklyRow = (id: string, daysAhead: number, time: string, over: Record<string, unknown> = {}) => ({
+  ...tables.scheduled_sessions[0], id, is_recurring: true, session_date: cyprusDate(-28), session_time: null,
+  recurrence_day: new Date(`${cyprusDate(daysAhead)}T12:00:00`).getDay(), recurrence_time: time, ...over,
+});
+if (state === 'empty') {
+  for (const t of ['client_packages', 'scheduled_sessions', 'session_ledger', 'body_measurements', 'nutrition_logs', 'test_results', 'client_achievements']) tables[t] = [];
+} else if (state === 'recurring') {
+  // Weekly booking whose nearest date is skipped, plus one ended series that must not appear.
+  tables.scheduled_sessions = [
+    weeklyRow('w1', 2, '18:00', { recurring_exceptions: [cyprusDate(2)] }),
+    weeklyRow('w2', 4, '08:30'),
+    weeklyRow('w3', 1, '07:00', { recurrence_end_date: cyprusDate(-1) }),
+    { ...tables.scheduled_sessions[0], id: 's-late', session_date: cyprusDate(12), session_time: '19:00' },
+  ];
+} else if (state === 'exhausted') {
+  Object.assign(tables.client_packages[0], { used_sessions: 12, is_active: false });
+  tables.scheduled_sessions = [];
+} else if (state === 'expired') {
+  Object.assign(tables.client_packages[0], { expires_at: iso(-3) });
+} else if (state === 'inactive') {
+  Object.assign(tables.client_packages[0], { is_active: false, expires_at: iso(40) });
+} else if (state === 'today') {
+  // Today's booking already counted this morning, starting within 24 hours.
+  tables.scheduled_sessions = [
+    { ...tables.scheduled_sessions[0], id: 's-today', session_date: today, session_time: '23:30', is_deducted: true },
+    ...tables.scheduled_sessions,
+  ];
+  Object.assign(tables.client_packages[0], { expires_at: iso(21) });
+}

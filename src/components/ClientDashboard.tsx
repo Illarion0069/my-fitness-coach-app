@@ -1,10 +1,10 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  CalendarDays, Activity, LogOut, ClipboardCheck, Camera,
+  CalendarDays, LogOut, ClipboardCheck, Camera,
   History, ChevronRight, ChevronDown, RotateCw, XCircle, Loader2,
-  Upload, User, TrendingUp, TrendingDown, Minus, Dumbbell, Phone,
-  ShoppingCart, Trophy, Settings, Plus, Calculator,
+  TrendingUp, TrendingDown, Minus, Dumbbell,
+  ShoppingCart, Trophy, Settings, Plus, Calculator, AlertTriangle, Info, Check, X,
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import StoredAvatarImg from '@/components/StoredAvatarImg';
@@ -12,6 +12,7 @@ import { computeNutritionTotals, FIBER_GOAL_G } from '@/lib/nutritionTotals';
 import { localizeName } from '@/lib/nameTransliterate';
 import LocalTimeLine from './LocalTimeLine';
 import { hoursUntilCyprus } from '@/lib/cyprusTime';
+import { buildAgenda, cyprusNow, daysBetween, packageStatus, packageDaysLeft, pluralRu } from '@/lib/clientAgenda';
 
 import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
@@ -27,8 +28,7 @@ import { isIosSafariBrowser } from '@/lib/iosInstall';
 import LanguageSwitch from './LanguageSwitch';
 import { UtensilsCrossed, ArrowRight } from 'lucide-react';
 import AchievementsWidget from './AchievementsWidget';
-import { Collapsible, CollapsibleTrigger, CollapsibleContent } from '@/components/ui/collapsible';
-import AvatarTierBadge, { highestTierFromKeys, tierRingClass, type Tier } from './AvatarTierBadge';
+import AvatarTierBadge, { highestTierFromKeys, type Tier } from './AvatarTierBadge';
 import SessionLedgerHistory from './SessionLedgerHistory';
 import HintDot, { markHintSeen } from './HintDot';
 import ClientSettings from './ClientSettings';
@@ -147,6 +147,10 @@ interface ScheduledSession {
   recurrence_day: number | null;
   recurrence_time: string | null;
   is_deducted: boolean;
+  recurrence_end_date?: string | null;
+  recurring_exceptions?: string[] | null;
+  duration_minutes?: number | null;
+  created_at?: string | null;
 }
 
 interface ClientPackage {
@@ -160,43 +164,6 @@ interface ClientPackage {
 
 const DAY_NAMES_RU = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
 const DAY_NAMES_EN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-
-/* ──────────────────────── Module Card ──────────────────────── */
-interface ModuleCardProps {
-  icon: React.ReactNode;
-  title: string;
-  subtitle?: string;
-  preview?: React.ReactNode;
-  onClick: () => void;
-  accentColor?: string;
-  badge?: string | number;
-  hint?: { id: string; en: string; ru: string };
-}
-
-const ModuleCard = ({ icon, title, subtitle, preview, onClick, accentColor, badge, hint }: ModuleCardProps) => (
-  <motion.button
-    onClick={() => { if (hint) markHintSeen(hint.id); onClick(); }}
-    whileTap={{ scale: 0.97 }}
-    className="relative w-full bg-card border border-border/40 rounded-3xl p-4 text-left hover:border-primary/30 transition-all group"
-  >
-    {hint && <HintDot id={hint.id} en={hint.en} ru={hint.ru} className="top-2 right-2" side="left" />}
-    <div className="flex items-start justify-between mb-2">
-      <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${accentColor || 'bg-primary/15'}`}>
-        {icon}
-      </div>
-      {badge != null && (
-        <span className="text-[10px] bg-primary/15 text-primary px-2 py-0.5 rounded-sm font-bold">{badge}</span>
-      )}
-    </div>
-    <h3 className="text-[13px] font-bold text-foreground leading-tight">{title}</h3>
-    {subtitle && <p className="text-[11px] text-muted-foreground mt-0.5">{subtitle}</p>}
-    {preview && <div className="mt-2">{preview}</div>}
-    <div className="flex items-center gap-1 mt-2 text-[10px] text-primary/70 font-semibold group-hover:text-primary transition-colors">
-      <ChevronRight className="w-3 h-3" />
-    </div>
-  </motion.button>
-);
-
 
 /* ──────────────────────── Fullscreen Module ──────────────────────── */
 interface FullscreenModuleProps {
@@ -219,7 +186,7 @@ const FullscreenModule = ({ open, onClose, title, icon, children }: FullscreenMo
       >
         <div className="sticky top-0 z-10 bg-background border-b border-border/30">
           <div className="flex items-center gap-3 px-5 py-4" style={{ paddingTop: 'max(env(safe-area-inset-top, 16px), 16px)' }}>
-            <button onClick={onClose} className="text-muted-foreground hover:text-foreground transition-colors">
+            <button type="button" onClick={onClose} aria-label="Back" className="-ml-3 -my-2 w-11 h-11 flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
               <ChevronRight className="w-5 h-5 rotate-180" />
             </button>
             {icon}
@@ -261,6 +228,10 @@ const ClientDashboard = ({ forceClientView = false, onNavigate }: ClientDashboar
     try { return !localStorage.getItem('tier_badge_seen'); } catch { return true; }
   });
   const [pkg, setPkg] = useState<ClientPackage | null>(null);
+  const [pkgLoaded, setPkgLoaded] = useState(false);
+  const [sessionsLoaded, setSessionsLoaded] = useState(false);
+  const [measurementsLoaded, setMeasurementsLoaded] = useState(false);
+  const [nutritionLoaded, setNutritionLoaded] = useState(false);
   const [sessions, setSessions] = useState<ScheduledSession[]>([]);
   const [pastSessions, setPastSessions] = useState<ScheduledSession[]>([]);
   const [cancellingId, setCancellingId] = useState<string | null>(null);
@@ -316,20 +287,24 @@ const ClientDashboard = ({ forceClientView = false, onNavigate }: ClientDashboar
       const { data: active } = await supabase
         .from('client_packages').select('*').eq('user_id', user.id).eq('is_active', true)
         .order('created_at', { ascending: false }).limit(1).maybeSingle();
-      if (active) { setPkg(active); return; }
+      if (active) { setPkg(active); setPkgLoaded(true); return; }
       const { data: latest } = await supabase
         .from('client_packages').select('*').eq('user_id', user.id)
         .order('created_at', { ascending: false }).limit(1).maybeSingle();
       setPkg(latest);
+      setPkgLoaded(true);
     };
 
     const fetchSessions = async () => {
-      const today = new Date().toISOString().split('T')[0];
+      // Limassol calendar day. Today's one-off booking is counted in the morning of
+      // its own day, so counted rows are read too and buildAgenda keeps only today's.
+      const today = cyprusNow().date;
       const { data } = await supabase
         .from('scheduled_sessions').select('*').eq('user_id', user.id)
         .or(`is_recurring.eq.true,session_date.gte.${today}`)
-        .eq('is_deducted', false).order('session_date', { ascending: true });
+        .order('session_date', { ascending: true });
       setSessions((data as ScheduledSession[]) || []);
+      setSessionsLoaded(true);
     };
 
     const fetchPast = async () => {
@@ -363,6 +338,7 @@ const ClientDashboard = ({ forceClientView = false, onNavigate }: ClientDashboar
         .from('body_measurements').select('*').eq('user_id', user.id)
         .order('measured_at', { ascending: false }).limit(50);
       setMeasurements(data || []);
+      setMeasurementsLoaded(true);
     };
 
     const fetchTests = async () => {
@@ -425,6 +401,7 @@ const ClientDashboard = ({ forceClientView = false, onNavigate }: ClientDashboar
       setTodayMacros({ protein: Math.round(totals.protein), carbs: Math.round(totals.carbs), fat: Math.round(totals.fat), fiber: Math.round(totals.fiber) });
       const sc = (data as any)?.trainer_override_score ?? (data as any)?.ai_score ?? null;
       setTodayScore(sc == null ? null : Number(sc));
+      setNutritionLoaded(true);
     })();
     return () => { cancelled = true; };
   }, [user, nutritionRefresh, nutritionOpen]);
@@ -468,6 +445,7 @@ const ClientDashboard = ({ forceClientView = false, onNavigate }: ClientDashboar
 
   // ─── Cancel session ───
   const canCancel = (s: ScheduledSession) => {
+    if (s.is_deducted) return false;
     if (s.is_recurring) return true;
     if (!s.session_time) return true;
     return hoursUntilCyprus(s.session_date, s.session_time) > 24;
@@ -571,77 +549,156 @@ const ClientDashboard = ({ forceClientView = false, onNavigate }: ClientDashboar
   const kcalPct = calorieGoal && calorieGoal > 0 ? Math.min(Math.round((todayKcal / calorieGoal) * 100), 100) : 0;
   const kcalOver = calorieGoal != null && todayKcal > calorieGoal;
 
+  // ─── Agenda (Limassol clock, refreshed every minute) ───
+  const [nowTick, setNowTick] = useState(0);
+  useEffect(() => {
+    const t = window.setInterval(() => setNowTick(n => n + 1), 60000);
+    return () => window.clearInterval(t);
+  }, []);
+  const now = useMemo(() => cyprusNow(), [nowTick, sessions]);
+  const agenda = useMemo(() => buildAgenda(sessions, now), [sessions, now]);
+
   if (!user) return null;
+
+  const en = lang === 'en';
+  const locale = en ? 'en-US' : 'ru-RU';
+  const label = 'text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground';
+  const focusRing = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
+  const rowBtn = 'w-full min-h-12 flex items-center gap-3 text-left text-foreground hover:bg-secondary transition-colors';
+  const num = (v: number) => v.toLocaleString(locale, { maximumFractionDigits: 1 });
+  const fmtDate = (date: string, opts: Intl.DateTimeFormatOptions) => new Date(date + 'T12:00:00').toLocaleDateString(locale, opts);
+  const kcalUnit = en ? 'kcal' : 'ккал';
+  const todayLabel = fmtDate(now.date, { weekday: 'short', day: 'numeric', month: 'long' });
+
+  const next = agenda.find(a => a.date) ?? null;
+  const later = agenda.filter(a => a !== next);
+  const nextIn = next?.date ? daysBetween(now.date, next.date) : null;
 
   const remaining = pkg ? pkg.total_sessions - pkg.used_sessions : 0;
   const total = pkg?.total_sessions || 0;
   const pct = total > 0 ? Math.round((remaining / total) * 100) : 0;
-  const low = remaining <= 2;
-  const exhausted = remaining <= 0 && !!pkg;
+  const pkgState = packageStatus(pkg);
+  const daysLeft = packageDaysLeft(pkg);
+  const expiryLabel = pkg?.expires_at
+    ? new Date(pkg.expires_at).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Nicosia' })
+    : '';
+  const currentWeight = weightTrend ? weightTrend.current : (weightSparkData[0] ?? null);
+
+  const openAchievements = () => {
+    setShowAchievements(true);
+    try { localStorage.setItem('tier_badge_seen', '1'); } catch {}
+    setBadgeHint(false);
+  };
 
   const formatSessionDate = (s: ScheduledSession) => {
     if (s.is_recurring) {
-      return `${lang === 'en' ? 'Every' : 'Кажд.'} ${dayNames[s.recurrence_day!]}${s.recurrence_time ? ` · ${s.recurrence_time.slice(0, 5)}` : ''}`;
+      const day = s.recurrence_day != null ? ` ${dayNames[s.recurrence_day]}` : '';
+      return `${en ? 'Weekly' : 'Каждую неделю'}${day}${s.recurrence_time ? ` · ${s.recurrence_time.slice(0, 5)}` : ''}`;
     }
-    const d = new Date(s.session_date + 'T00:00:00');
-    const dateStr = d.toLocaleDateString(lang === 'en' ? 'en-US' : 'ru-RU', { weekday: 'short', day: 'numeric', month: 'short' });
-    return `${dateStr}${s.session_time ? ` · ${s.session_time.slice(0, 5)}` : ''}`;
+    return `${fmtDate(s.session_date, { weekday: 'short', day: 'numeric', month: 'short' })}${s.session_time ? ` · ${s.session_time.slice(0, 5)}` : ''}`;
+  };
+
+  const macroCells = (() => {
+    const g = en ? 'g' : 'г';
+    const fmt = (val: number, target: number) => {
+      if (!nutritionLoaded) return '—';
+      if (!target) return `${val} ${g}`;
+      return macroUnit === 'pct' ? `${Math.round((val / target) * 100)}%` : `${val} / ${target} ${g}`;
+    };
+    const cell = (l: string, val: number, target: number, canBeOver: boolean) => ({
+      l, v: fmt(val, target), pct: target ? (val / target) * 100 : 0, over: canBeOver && !!target && val > target,
+    });
+    return [
+      cell(en ? 'Protein' : 'Белки', todayMacros.protein, nutritionTargets.protein, true),
+      cell(en ? 'Carbs' : 'Углеводы', todayMacros.carbs, nutritionTargets.carbs, true),
+      cell(en ? 'Fat' : 'Жиры', todayMacros.fat, nutritionTargets.fat, true),
+      // Fiber: target is a floor, not a cap — going over is good, so never flagged red.
+      cell(en ? 'Fiber' : 'Клетчатка', todayMacros.fiber, FIBER_GOAL_G, false),
+    ];
+  })();
+
+  // Cancel control shared by the next workout and the later list: one tap asks, the second confirms.
+  const cancelControl = (s: ScheduledSession) => {
+    if (!canCancel(s)) {
+      return (
+        <p className="text-xs text-muted-foreground">
+          {en ? 'Less than 24 h left — cancellation is closed' : 'Меньше 24 ч до начала — отмена недоступна'}
+        </p>
+      );
+    }
+    if (confirmCancelId === s.id) {
+      return (
+        <div className="flex flex-wrap items-center gap-2" role="group" aria-label={en ? 'Confirm cancellation' : 'Подтверждение отмены'}>
+          <span className="text-xs font-semibold text-foreground mr-auto">{en ? 'Cancel this booking?' : 'Отменить эту запись?'}</span>
+          <button
+            type="button"
+            onClick={() => setConfirmCancelId(null)}
+            className={`min-h-11 px-4 border border-border text-xs font-bold text-foreground hover:border-foreground ${focusRing}`}
+          >
+            {en ? 'No' : 'Нет'}
+          </button>
+          <button
+            type="button"
+            onClick={() => { setConfirmCancelId(null); handleCancel(s); }}
+            disabled={cancellingId === s.id}
+            className={`min-h-11 px-4 bg-destructive text-destructive-foreground text-xs font-bold ${focusRing}`}
+          >
+            {en ? 'Yes, cancel' : 'Да, отменить'}
+          </button>
+        </div>
+      );
+    }
+    return (
+      <button
+        type="button"
+        onClick={() => setConfirmCancelId(s.id)}
+        disabled={cancellingId === s.id}
+        className={`inline-flex items-center gap-1.5 min-h-11 -ml-1 px-1 text-xs font-semibold text-muted-foreground underline underline-offset-4 hover:text-destructive ${focusRing}`}
+      >
+        {cancellingId === s.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden /> : <XCircle className="w-3.5 h-3.5" aria-hidden />}
+        {en ? 'Cancel booking' : 'Отменить запись'}
+      </button>
+    );
   };
 
   return (
-    <div className="min-h-screen bg-background pb-32">
-      {/* ═══════════ Profile Header ═══════════ */}
-      <div className="px-4 sm:px-5 pt-3 pb-1">
-        <div className="flex items-center gap-3.5">
-          {/* Compact avatar */}
+    <div className="min-h-screen bg-background pb-32" data-testid="client-dashboard">
+      <div className="mx-auto w-full max-w-6xl px-4 sm:px-5 lg:px-8">
+        {/* ═══════════ Profile ═══════════ */}
+        <header className="flex items-center gap-3 pt-3 pb-3 lg:pt-6">
           <div className="relative shrink-0">
-            <div
-              onClick={() => fileInputRef.current?.click()}
-              className={`relative w-14 h-14 rounded-full overflow-hidden cursor-pointer transition-transform active:scale-95 border-2 ${
-                avatarUrl ? 'border-primary/60' : 'border-primary'
-              }`}
-            >
-              {avatarUrl ? (
-                <StoredAvatarImg url={avatarUrl} alt="avatar" className="w-full h-full object-cover" />
-              ) : (
-                <div className="w-full h-full bg-primary flex items-center justify-center">
-                  <span className="text-primary-foreground font-extrabold text-base">{getInitials()}</span>
-                </div>
-              )}
-            </div>
-            <AvatarTierBadge
-              tier={tier}
-              size={24}
-              onClick={() => {
-                setShowAchievements(true);
-                try { localStorage.setItem('tier_badge_seen', '1'); } catch {}
-                setBadgeHint(false);
-              }}
-              hint={badgeHint}
-            />
             <button
+              type="button"
               onClick={() => fileInputRef.current?.click()}
               disabled={uploadingAvatar}
-              aria-label={lang === 'en' ? 'Change photo' : 'Сменить фото'}
-              className="absolute -bottom-0.5 -right-0.5 w-[26px] h-[26px] rounded-full bg-primary flex items-center justify-center shadow-md"
+              aria-label={en ? 'Change photo' : 'Сменить фото'}
+              className={`relative block w-12 h-12 rounded-full overflow-hidden border border-foreground ${focusRing}`}
             >
-              {uploadingAvatar ? <Loader2 className="w-3 h-3 text-primary-foreground animate-spin" /> : <Camera className="w-3 h-3 text-primary-foreground" />}
+              {avatarUrl ? (
+                <StoredAvatarImg url={avatarUrl} alt="" className="w-full h-full object-cover" />
+              ) : (
+                <span className="w-full h-full bg-primary flex items-center justify-center text-primary-foreground font-extrabold text-sm">{getInitials()}</span>
+              )}
+              <span className="absolute inset-x-0 bottom-0 h-4 bg-scrim/60 flex items-center justify-center" aria-hidden>
+                {uploadingAvatar ? <Loader2 className="w-2.5 h-2.5 text-background animate-spin" /> : <Camera className="w-2.5 h-2.5 text-background" />}
+              </span>
             </button>
+            <AvatarTierBadge
+              tier={tier}
+              size={22}
+              onClick={openAchievements}
+              hint={badgeHint}
+            />
             <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleAvatarUpload} />
           </div>
-          {/* Name + greeting */}
           <div className="flex-1 min-w-0">
-            <h2 className="text-foreground text-2xl uppercase tracking-[0.03em] leading-none truncate">
-              {lang === 'en'
+            <p className={`${label} truncate`}>{todayLabel}</p>
+            <h2 className="font-heading text-foreground text-xl leading-tight truncate mt-0.5">
+              {en
                 ? `Hello, ${profile?.full_name?.split(' ')[0] || ''}`
                 : `Привет, ${localizeName(profile?.full_name?.split(' ')[0], lang)}`}
             </h2>
-
-            <p className="text-[10px] text-muted-foreground uppercase tracking-[0.18em] mt-1 truncate">
-              {pkg?.package_name || (lang === 'en' ? 'Member' : 'Участник')}
-            </p>
           </div>
-          {/* Settings */}
           <div className="relative shrink-0">
             <HintDot
               id="client_settings"
@@ -654,620 +711,565 @@ const ClientDashboard = ({ forceClientView = false, onNavigate }: ClientDashboar
             <button
               type="button"
               onClick={() => { markHintSeen('client_settings'); setSettingsOpen(true); }}
-              aria-label={lang === 'en' ? 'Settings' : 'Настройки'}
-              className="w-10 h-10 rounded-xl border border-border/50 bg-card flex items-center justify-center text-muted-foreground hover:text-foreground active:scale-95 transition"
+              aria-label={en ? 'Settings' : 'Настройки'}
+              className={`w-11 h-11 border border-border flex items-center justify-center text-foreground hover:border-foreground transition-colors ${focusRing}`}
             >
               <Settings className="w-5 h-5" />
             </button>
           </div>
-        </div>
-      </div>
+        </header>
 
-      <div className="px-4 sm:px-5 space-y-4 mt-4">
-        {!forceClientView && !isTrainer && profile && !hasRealEmail(profile.email) && (
-          <AddEmailCard onSaved={() => refreshProfile?.()} />
-        )}
-        {/* ═══════════ Weekly streak strip ═══════════ */}
-        <motion.div
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="flex items-center justify-between gap-1 bg-card border border-border/40 rounded-2xl px-3 py-2.5"
-        >
-          {weekStrip.map((d, i) => (
-            <div key={d.key} className={`flex flex-col items-center gap-1.5 flex-1 min-w-0 ${d.done || d.isToday ? '' : 'opacity-40'}`}>
-              <span className={`text-[10px] font-bold ${d.isToday ? 'text-primary' : 'text-muted-foreground'}`}>{d.letter}</span>
-              {d.done ? (
-                <div className="w-5 h-5 rounded-full bg-primary flex items-center justify-center text-[10px] font-bold text-primary-foreground">✓</div>
-              ) : d.isToday ? (
-                <div className="w-5 h-5 rounded-full border-2 border-primary animate-pulse" />
+        <div className="lg:grid lg:grid-cols-12 lg:gap-x-12 lg:items-start">
+          {/* ═══════════ Agenda: next workout, balance, booking ═══════════ */}
+          <section aria-label={en ? 'Training agenda' : 'План тренировок'} className="lg:col-span-5 lg:sticky lg:top-24">
+            <div className="border-t-2 border-foreground pt-3" data-testid="next-workout">
+              <div className="flex items-baseline justify-between gap-3">
+                <p className={label}>{en ? 'Next workout' : 'Следующая тренировка'}</p>
+                {next?.date && (
+                  <p className={`text-[11px] font-bold uppercase tracking-[0.14em] ${next.inProgress || nextIn === 0 ? 'text-foreground' : 'text-muted-foreground'}`}>
+                    {next.inProgress
+                      ? (en ? 'In progress' : 'Идёт сейчас')
+                      : nextIn === 0 ? (en ? 'Today' : 'Сегодня')
+                      : nextIn === 1 ? (en ? 'Tomorrow' : 'Завтра')
+                      : en ? `In ${nextIn} days` : `Через ${nextIn} ${pluralRu(nextIn ?? 0, ['день', 'дня', 'дней'])}`}
+                  </p>
+                )}
+              </div>
+
+              {!sessionsLoaded ? (
+                <div className="mt-3 space-y-2" aria-busy="true" aria-label={en ? 'Loading' : 'Загрузка'}>
+                  <div className="h-4 w-24 bg-muted animate-pulse" />
+                  <div className="h-10 w-3/4 bg-muted animate-pulse" />
+                </div>
+              ) : next?.date ? (
+                <div className="mt-2">
+                  <p className="text-sm font-semibold text-foreground capitalize">{fmtDate(next.date, { weekday: 'long' })}</p>
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                    <p className="font-heading text-[34px] sm:text-[40px] leading-[1.05] text-foreground">
+                      {fmtDate(next.date, { day: 'numeric', month: 'long' })}
+                    </p>
+                    {next.time && (
+                      <p className="font-heading text-[34px] sm:text-[40px] leading-[1.05] text-foreground tabular-nums">{next.time}</p>
+                    )}
+                  </div>
+                  <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                    {next.recurring && (
+                      <span className="inline-flex items-center gap-1.5">
+                        <RotateCw className="w-3.5 h-3.5" aria-hidden />
+                        {en ? 'Weekly' : 'Каждую неделю'}
+                      </span>
+                    )}
+                    <span>{en ? 'Limassol time' : 'Время Лимассола'}</span>
+                    <LocalTimeLine date={next.date} time={next.time} showHint />
+                  </div>
+                  <div className="mt-2">{cancelControl(next.row)}</div>
+                </div>
               ) : (
-                <div className="w-1.5 h-1.5 rounded-full bg-muted-foreground/70 my-[7px]" />
+                <div className="mt-2" data-testid="next-workout-empty">
+                  <p className="font-heading text-2xl leading-tight text-foreground">
+                    {en ? 'Nothing booked yet' : 'Записей пока нет'}
+                  </p>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    {en ? 'Pick a free time and it will appear here.' : 'Выберите свободное время — запись появится здесь.'}
+                  </p>
+                </div>
               )}
             </div>
-          ))}
-          <div className="ml-1 pl-2.5 border-l border-border/50 shrink-0 text-right">
-            <div className="text-[11px] font-bold text-foreground leading-none">{weekSessionsCount}</div>
-            <div className="text-[8px] text-muted-foreground uppercase tracking-tight mt-1">
-              {lang === 'en' ? 'this week' : 'на неделе'}
+
+            {/* Balance */}
+            <div className="relative mt-4 border-t border-border" data-testid="balance">
+              {!pkgLoaded ? (
+                <div className="py-3 space-y-2" aria-busy="true">
+                  <div className="h-3 w-28 bg-muted animate-pulse" />
+                  <div className="h-7 w-40 bg-muted animate-pulse" />
+                </div>
+              ) : pkg ? (
+                <>
+                  <HintDot
+                    id="balance_history"
+                    en="Tap to see history & top up"
+                    ru="Нажмите — история и продление"
+                    className="top-3 right-10"
+                    side="left"
+                    delay={1400}
+                  />
+                  <button
+                    type="button"
+                    aria-expanded={balanceExpanded}
+                    onClick={() => { markHintSeen('balance_history'); setBalanceExpanded(v => !v); }}
+                    className={`w-full text-left py-3 ${focusRing}`}
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <p className={`${label} truncate`}>{en ? 'Balance' : 'Остаток'} · {pkg.package_name}</p>
+                      <ChevronDown className={`w-4 h-4 shrink-0 text-muted-foreground transition-transform ${balanceExpanded ? 'rotate-180' : ''}`} aria-hidden />
+                    </div>
+                    <div className="mt-1 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5">
+                      <p className="flex items-baseline gap-1.5">
+                        <span className={`font-heading text-[28px] leading-none tabular-nums ${pkgState === 'exhausted' ? 'text-destructive' : 'text-foreground'}`}>{Math.max(remaining, 0)}</span>
+                        <span className="text-sm text-muted-foreground tabular-nums">
+                          / {total} {en ? 'sessions' : pluralRu(total, ['занятие', 'занятия', 'занятий'])}
+                        </span>
+                      </p>
+                      {pkg.expires_at && daysLeft != null && (
+                        <p className={`text-xs tabular-nums ${daysLeft <= 0 ? 'text-destructive font-semibold' : 'text-muted-foreground'}`}>
+                          {daysLeft <= 0
+                            ? `${en ? 'Expired' : 'Срок истёк'} ${expiryLabel}`
+                            : en
+                              ? `until ${expiryLabel} · ${daysLeft} day${daysLeft !== 1 ? 's' : ''} left`
+                              : `до ${expiryLabel} · ${pluralRu(daysLeft, ['остался', 'осталось', 'осталось'])} ${daysLeft} ${pluralRu(daysLeft, ['день', 'дня', 'дней'])}`}
+                        </p>
+                      )}
+                    </div>
+                    <div className="mt-2 h-[3px] bg-border" aria-hidden>
+                      <div className={`h-full ${pkgState === 'exhausted' ? 'bg-destructive' : 'bg-foreground'}`} style={{ width: `${Math.min(Math.max(pct, 0), 100)}%` }} />
+                    </div>
+                    {pkgState === 'exhausted' && (
+                      <p className="mt-2 flex items-center gap-1.5 text-xs font-semibold text-destructive">
+                        <AlertTriangle className="w-3.5 h-3.5 shrink-0" aria-hidden />
+                        {en ? 'Package exhausted — buy more sessions' : 'Пакет исчерпан — докупите тренировки'}
+                      </p>
+                    )}
+                    {pkgState === 'expired' && (
+                      <p className="mt-2 flex items-center gap-1.5 text-xs font-semibold text-destructive">
+                        <AlertTriangle className="w-3.5 h-3.5 shrink-0" aria-hidden />
+                        {en ? 'The package term has ended' : 'Срок действия пакета истёк'}
+                      </p>
+                    )}
+                    {pkgState === 'inactive' && (
+                      <p className="mt-2 flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
+                        <Info className="w-3.5 h-3.5 shrink-0" aria-hidden />
+                        {en ? 'This package is not active' : 'Этот пакет сейчас не активен'}
+                      </p>
+                    )}
+                  </button>
+
+                  <AnimatePresence initial={false}>
+                    {balanceExpanded && (
+                      <motion.div
+                        initial={{ height: 0, opacity: 0 }}
+                        animate={{ height: 'auto', opacity: 1 }}
+                        exit={{ height: 0, opacity: 0 }}
+                        transition={{ duration: 0.2, ease: 'easeOut' }}
+                        className="overflow-hidden"
+                      >
+                        <div className="pb-4">
+                          <p className={`${label} mb-1`}>{en ? 'Recent sessions' : 'История тренировок'}</p>
+                          {pastSessions.length === 0 ? (
+                            <p className="text-xs text-muted-foreground py-2">
+                              {en ? 'No completed sessions yet' : 'Пока нет завершённых тренировок'}
+                            </p>
+                          ) : (
+                            <>
+                              <ul className="divide-y divide-border border-y border-border">
+                                {pastSessions.slice(0, 5).map(s => (
+                                  <li key={s.id} className="flex items-center gap-2 py-2 text-sm text-foreground">
+                                    <Check className="w-3.5 h-3.5 text-success shrink-0" aria-hidden />
+                                    <span className="flex-1 tabular-nums">
+                                      {fmtDate(s.session_date, { day: 'numeric', month: 'short', weekday: 'short' })}
+                                      {s.session_time ? ` · ${s.session_time.slice(0, 5)}` : ''}
+                                    </span>
+                                  </li>
+                                ))}
+                              </ul>
+                              <button
+                                type="button"
+                                onClick={() => setHistoryOpen(true)}
+                                className={`mt-2 w-full min-h-11 border border-border text-xs font-bold text-foreground hover:border-foreground transition-colors ${focusRing}`}
+                              >
+                                {en ? `Show all history (${pastSessions.length})` : `Показать всю историю (${pastSessions.length})`}
+                              </button>
+                            </>
+                          )}
+                          {onNavigate && (
+                            <button
+                              type="button"
+                              onClick={() => onNavigate('pricing')}
+                              className={`mt-2 w-full min-h-11 flex items-center justify-center gap-2 text-xs font-bold transition-colors ${
+                                pkgState === 'exhausted' || pkgState === 'expired'
+                                  ? 'bg-foreground text-background'
+                                  : 'border border-foreground text-foreground hover:bg-foreground hover:text-background'
+                              } ${focusRing}`}
+                            >
+                              <ShoppingCart className="w-3.5 h-3.5" aria-hidden />
+                              {en ? 'Buy more sessions' : 'Докупить тренировки'}
+                            </button>
+                          )}
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </>
+              ) : (
+                <div className="py-3 flex items-center justify-between gap-3" data-testid="balance-none">
+                  <div className="min-w-0">
+                    <p className={label}>{en ? 'Balance' : 'Остаток'}</p>
+                    <p className="text-sm font-semibold text-foreground mt-0.5">{en ? 'No package yet' : 'Пакета пока нет'}</p>
+                  </div>
+                  {onNavigate && (
+                    <button
+                      type="button"
+                      onClick={() => onNavigate('pricing')}
+                      className={`shrink-0 min-h-11 px-3 border border-foreground text-xs font-bold text-foreground hover:bg-foreground hover:text-background transition-colors ${focusRing}`}
+                    >
+                      {en ? 'See prices' : 'Посмотреть цены'}
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
-          </div>
-        </motion.div>
 
-
-        {/* ═══════════ Session Balance Card ═══════════ */}
-        {pkg && (
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            className={`relative overflow-hidden rounded-3xl ${
-              exhausted ? 'bg-destructive/10 border border-destructive/30' : 'bg-primary'
-            }`}
-
-          >
-            <HintDot
-              id="balance_history"
-              en="Tap to see history & top up"
-              ru="Нажмите — история и продление"
-              className="top-4 right-12"
-              side="left"
-              delay={1400}
-            />
+            {/* Booking */}
             <button
               type="button"
-              onClick={() => { markHintSeen('balance_history'); setBalanceExpanded(v => !v); }}
-              className="relative z-10 w-full text-left p-5 active:scale-[0.99] transition-transform"
+              onClick={() => { setBookingStep('date'); setBookingOpen(true); }}
+              className={`w-full min-h-[52px] bg-primary text-primary-foreground flex items-center justify-center gap-2.5 px-6 text-base font-bold ${focusRing}`}
             >
-
-              <div className="flex items-center justify-between mb-3">
-                <p className={`text-[10px] font-bold uppercase tracking-[0.18em] ${exhausted ? 'text-destructive' : 'text-primary-foreground/75'}`}>
-                  {pkg.package_name}
-                </p>
-                <div className="flex items-center gap-2">
-                  <Activity className={`w-5 h-5 ${exhausted ? 'text-destructive' : 'text-primary-foreground/60'}`} />
-                  <motion.div animate={{ rotate: balanceExpanded ? 180 : 0 }} transition={{ duration: 0.2 }}>
-                    <ChevronDown className={`w-4 h-4 ${exhausted ? 'text-destructive' : 'text-primary-foreground/70'}`} />
-                  </motion.div>
-                </div>
-              </div>
-              <div className="flex items-end justify-between gap-3 mb-3">
-                <div className="flex items-baseline gap-1.5 min-w-0">
-                  <span className={`font-heading leading-none text-[44px] ${exhausted ? 'text-destructive' : 'text-primary-foreground'}`}>
-                    {remaining}
-                  </span>
-                  <span className={`text-sm ${exhausted ? 'text-destructive/70' : 'text-primary-foreground/70'}`}>
-                    / {total} {lang === 'en' ? 'sessions' : 'занятий'}
-                  </span>
-                </div>
-                <div className="text-right shrink-0">
-                  <div className={`font-heading text-xl leading-none ${exhausted ? 'text-destructive' : 'text-primary-foreground'}`}>{monthSessionsCount}</div>
-                  <div className={`text-[8px] uppercase tracking-[0.12em] mt-1 ${exhausted ? 'text-destructive/70' : 'text-primary-foreground/60'}`}>
-                    {lang === 'en' ? 'this month' : 'за месяц'}
-                  </div>
-                </div>
-              </div>
-
-              {exhausted && (
-                <p className="text-xs text-destructive font-semibold mb-2">
-                  ⚠ {lang === 'en' ? 'Package exhausted' : 'Пакет исчерпан'}
-                </p>
-              )}
-              <div className={`h-1.5 rounded-full overflow-hidden ${exhausted ? 'bg-destructive/20' : 'bg-primary-foreground/20'}`}>
-                <motion.div
-                  initial={{ width: 0 }}
-                  animate={{ width: `${Math.max(pct, 0)}%` }}
-                  transition={{ duration: 1, ease: 'easeOut' }}
-                  className={`h-full rounded-full ${exhausted ? 'bg-destructive' : 'bg-primary-foreground/90'}`}
-                />
-              </div>
-              {/* Package expiry */}
-              {pkg.expires_at && (() => {
-                const daysLeft = Math.ceil((new Date(pkg.expires_at).getTime() - Date.now()) / (1000 * 60 * 60 * 24));
-                if (daysLeft <= 0) return (
-                  <p className={`text-[10px] mt-2 font-medium ${exhausted ? 'text-destructive/80' : 'text-primary-foreground/60'}`}>
-                    {lang === 'en' ? 'Expired' : 'Срок истёк'}
-                  </p>
-                );
-                return (
-                  <p className={`text-[10px] mt-2 font-medium ${exhausted ? 'text-destructive/60' : 'text-primary-foreground/50'}`}>
-                    {lang === 'en'
-                      ? `${daysLeft} day${daysLeft !== 1 ? 's' : ''} left`
-                      : `${daysLeft} ${daysLeft === 1 ? 'день' : daysLeft < 5 ? 'дня' : 'дней'} осталось`}
-                  </p>
-                );
-              })()}
+              <CalendarDays className="w-5 h-5" aria-hidden />
+              {en ? 'Book a Session' : 'Забронировать занятие'}
             </button>
 
-            {/* ═════ Expanded: history + buy more ═════ */}
-            <AnimatePresence initial={false}>
-              {balanceExpanded && (
-                <motion.div
-                  initial={{ height: 0, opacity: 0 }}
-                  animate={{ height: 'auto', opacity: 1 }}
-                  exit={{ height: 0, opacity: 0 }}
-                  transition={{ duration: 0.25, ease: 'easeOut' }}
-                  className="relative z-10 overflow-hidden"
-                >
-                  <div className={`px-5 pb-5 pt-1 border-t ${exhausted ? 'border-destructive/20' : 'border-primary-foreground/15'}`}>
-                    <p className={`text-[10px] font-bold uppercase tracking-wider mt-3 mb-2 ${exhausted ? 'text-destructive/70' : 'text-primary-foreground/70'}`}>
-                      {lang === 'en' ? 'Recent sessions' : 'История тренировок'}
-                    </p>
-                    {pastSessions.length === 0 ? (
-                      <p className={`text-xs ${exhausted ? 'text-destructive/60' : 'text-primary-foreground/60'}`}>
-                        {lang === 'en' ? 'No completed sessions yet' : 'Пока нет завершённых тренировок'}
-                      </p>
-                    ) : (
-                      <div className="space-y-1.5">
-                        {pastSessions.slice(0, 5).map(s => (
-                          <div
-                            key={s.id}
-                            className={`flex items-center gap-2 rounded-lg px-2.5 py-2 ${exhausted ? 'bg-destructive/10' : 'bg-primary-foreground/10'}`}
-                          >
-                            <CalendarDays className={`w-3.5 h-3.5 shrink-0 ${exhausted ? 'text-destructive/70' : 'text-primary-foreground/70'}`} />
-                            <span className={`text-xs font-medium flex-1 ${exhausted ? 'text-destructive' : 'text-primary-foreground'}`}>
-                              {new Date(s.session_date + 'T00:00:00').toLocaleDateString(lang === 'en' ? 'en-US' : 'ru-RU', { day: 'numeric', month: 'short', weekday: 'short' })}
-                              {s.session_time ? ` · ${s.session_time.slice(0, 5)}` : ''}
-                            </span>
-                            <span className={`text-[10px] ${exhausted ? 'text-destructive/60' : 'text-primary-foreground/60'}`}>✓</span>
-                          </div>
-                        ))}
-                        <button
-                          type="button"
-                          onClick={(e) => { e.stopPropagation(); setHistoryOpen(true); }}
-                          className={`w-full text-[11px] font-semibold py-2 mt-1 rounded-lg border ${exhausted ? 'text-destructive border-destructive/30 hover:bg-destructive/10' : 'text-primary-foreground/90 border-primary-foreground/20 hover:bg-primary-foreground/10'}`}
-                        >
-                          {lang === 'en' ? `Show all history (${pastSessions.length})` : `Показать всю историю (${pastSessions.length})`}
-                        </button>
-                      </div>
-                    )}
-
-                    {onNavigate && (
-                      <button
-                        type="button"
-                        onClick={(e) => { e.stopPropagation(); onNavigate('pricing'); }}
-                        className={`mt-4 w-full flex items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold transition-colors ${
-                          exhausted
-                            ? 'bg-destructive text-destructive-foreground hover:bg-destructive/90'
-                            : 'bg-primary-foreground text-primary hover:bg-primary-foreground/90'
-                        }`}
-                      >
-                        <ShoppingCart className="w-3.5 h-3.5" />
-                        {lang === 'en' ? 'Buy more sessions' : 'Докупить тренировки'}
-                      </button>
-                    )}
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </motion.div>
-        )}
-
-        {/* ═══════════ Upcoming Sessions ═══════════ */}
-        {sessions.length > 0 && (
-          <motion.div
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.1 }}
-          >
-            <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.18em] px-1 mb-3">
-              {lang === 'en' ? 'Next scheduled' : 'Ближайшие'}
-            </p>
-            <div className="bg-card border border-border/40 rounded-3xl p-4 space-y-2.5">
-              {sessions.slice(0, showAllSessions ? sessions.length : 3).map((s, i) => (
-                <motion.div
-                  key={s.id}
-                  initial={{ opacity: 0, x: -10 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: 0.15 + i * 0.05 }}
-                  className="flex items-center gap-3 rounded-2xl bg-secondary/40 border border-border/30 px-3 py-2.5"
-                >
-                  <div className="w-11 h-11 rounded-2xl bg-background/70 border border-border/40 flex flex-col items-center justify-center shrink-0">
-                    {s.is_recurring ? (
-                      <RotateCw className="w-4 h-4 text-primary" />
-                    ) : (
-                      <>
-                        <span className="text-[8px] font-bold uppercase text-muted-foreground leading-none">
-                          {new Date(s.session_date + 'T12:00:00').toLocaleDateString(lang === 'en' ? 'en-US' : 'ru-RU', { month: 'short' })}
-                        </span>
-                        <span className="font-heading text-base leading-none text-foreground mt-0.5">
-                          {new Date(s.session_date + 'T12:00:00').getDate()}
-                        </span>
-                      </>
-                    )}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <span className="text-[13px] font-medium block break-words">{formatSessionDate(s)}</span>
-                    {!s.is_recurring && <LocalTimeLine date={s.session_date} time={s.session_time} showHint />}
-                  </div>
-
-                  {canCancel(s) ? (
-                    confirmCancelId === s.id ? (
-                      <div className="flex items-center gap-1 flex-shrink-0">
-                        <button
-                          onClick={(e) => { e.stopPropagation(); setConfirmCancelId(null); }}
-                          className="h-7 px-2 rounded-lg bg-secondary/60 text-[10px] font-bold text-muted-foreground"
-                        >
-                          {lang === 'en' ? 'No' : 'Нет'}
-                        </button>
-                        <button
-                          onClick={(e) => { e.stopPropagation(); setConfirmCancelId(null); handleCancel(s); }}
-                          disabled={cancellingId === s.id}
-                          className="h-7 px-2 rounded-lg bg-destructive text-[10px] font-bold text-destructive-foreground"
-                        >
-                          {cancellingId === s.id ? <Loader2 className="w-3 h-3 animate-spin" /> : (lang === 'en' ? 'Cancel' : 'Отменить')}
-                        </button>
-                      </div>
-                    ) : (
-                      <button
-                        onClick={(e) => { e.stopPropagation(); setConfirmCancelId(s.id); }}
-                        className="text-[11px] text-destructive/80 font-semibold bg-destructive/8 px-2.5 py-1 rounded-lg hover:bg-destructive/15 transition-colors"
-                      >
-                        <XCircle className="w-3.5 h-3.5" />
-                      </button>
-                    )
-                  ) : (
-                    <span className="text-[9px] text-muted-foreground bg-secondary px-1.5 py-0.5 rounded">{'<24h'}</span>
-                  )}
-                </motion.div>
-              ))}
-              {sessions.length > 3 && (
+            {/* Later bookings */}
+            {later.length > 0 && (
+              <div className="mt-3 border-b border-border" data-testid="later-bookings">
                 <button
+                  type="button"
+                  aria-expanded={showAllSessions}
                   onClick={() => setShowAllSessions(prev => !prev)}
-                  className="w-full text-xs text-primary font-semibold py-1.5 text-center hover:underline"
+                  className={`w-full min-h-11 flex items-center justify-between gap-3 text-left ${focusRing}`}
                 >
-                  {showAllSessions
-                    ? (lang === 'en' ? 'Show less' : 'Свернуть')
-                    : `+${sessions.length - 3} ${lang === 'en' ? 'more' : 'ещё'}`}
-                </button>
-              )}
-            </div>
-          </motion.div>
-        )}
-
-        {/* ═══════════ Book Session Button ═══════════ */}
-        <motion.button
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.2 }}
-          whileTap={{ scale: 0.98 }}
-          onClick={() => { setBookingStep('date'); setBookingOpen(true); }}
-          className="w-full bg-primary rounded-3xl py-4 px-6 flex items-center justify-center gap-2.5 transition-transform active:scale-[0.99]"
-        >
-          <CalendarDays className="w-5 h-5 text-primary-foreground" />
-          <span className="text-base font-bold text-primary-foreground">
-            {lang === 'en' ? 'Book a Session' : 'Забронировать занятие'}
-          </span>
-        </motion.button>
-
-
-        {/* ═══════════ Test #1 banner (baseline not yet taken) ═══════════ */}
-        {(() => {
-          const hasBaseline = testResults.some(t => t.test_type === 'baseline' || !t.test_type);
-          if (!testsLoaded || hasBaseline) return null;
-          return (
-            <motion.div
-              initial={{ opacity: 0, y: -8 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="relative overflow-hidden rounded-2xl p-4 mb-4 border border-primary/30 bg-primary/15"
-            >
-              <div className="flex items-start gap-3">
-                <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center shrink-0">
-                  <ClipboardCheck className="w-5 h-5 text-primary-foreground" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-xs font-bold text-primary uppercase tracking-wider mb-0.5">
-                    {lang === 'en' ? 'Test #1 · Baseline' : 'Тест №1 · Старт'}
-                  </p>
-                  <p className="text-sm font-extrabold mb-1">
-                    {lang === 'en' ? 'Take the baseline test to set your starting point' : 'Пройдите стартовый тест, чтобы зафиксировать точку отсчёта'}
-                  </p>
-                  <p className="text-[11px] text-muted-foreground mb-3">
-                    {lang === 'en' ? '16 questions · 3 minutes' : '16 вопросов · 3 минуты'}
-                  </p>
-                  <button
-                    onClick={() => { setTestsInitial('baseline'); setTestsOpen(true); }}
-                    className="inline-flex items-center gap-1.5 bg-primary text-primary-foreground font-bold text-xs px-4 py-2 rounded-lg transition-transform"
-                  >
-                    {lang === 'en' ? 'Take Test #1' : 'Пройти тест №1'}
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              </div>
-            </motion.div>
-          );
-        })()}
-
-        {/* ═══════════ Test #2 banner (60+ days, no progress test yet) ═══════════ */}
-        {(() => {
-          const createdAt = user?.created_at ? new Date(user.created_at) : null;
-          const daysSinceSignup = createdAt ? (Date.now() - createdAt.getTime()) / 86400000 : 0;
-          const hasProgress2m = testResults.some(t => t.test_type === 'progress_2m');
-          const hasBaseline = testResults.some(t => t.test_type === 'baseline' || !t.test_type);
-          const dismissed = typeof window !== 'undefined' && localStorage.getItem('test2_banner_dismissed') === '1';
-          if (!hasBaseline || daysSinceSignup < 60 || hasProgress2m || dismissed) return null;
-          return (
-            <motion.div
-              initial={{ opacity: 0, y: -8 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="relative overflow-hidden rounded-2xl p-4 mb-4 border border-primary/30 bg-primary/15"
-            >
-              <button
-                onClick={() => { localStorage.setItem('test2_banner_dismissed', '1'); setTestResults(t => [...t]); }}
-                aria-label="dismiss"
-                className="absolute top-2 right-2 w-6 h-6 rounded-full bg-background/60 text-muted-foreground hover:text-foreground flex items-center justify-center text-xs"
-              >
-                ×
-              </button>
-              <div className="flex items-start gap-3">
-                <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center shrink-0">
-                  <ClipboardCheck className="w-5 h-5 text-primary-foreground" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-xs font-bold text-primary uppercase tracking-wider mb-0.5">
-                    {lang === 'en' ? 'Test #2 · Progress check' : 'Тест №2 · Проверка прогресса'}
-                  </p>
-                  <p className="text-sm font-extrabold mb-1">
-                    {lang === 'en' ? 'Time to measure your 2-month results' : 'Пора измерить результаты за 2 месяца'}
-                  </p>
-                  <p className="text-[11px] text-muted-foreground mb-3">
-                    {lang === 'en' ? '10 questions · 2 minutes' : '10 вопросов · 2 минуты'}
-                  </p>
-                  <button
-                    onClick={() => { setTestsInitial('progress_2m'); setTestsOpen(true); }}
-                    className="inline-flex items-center gap-1.5 bg-primary text-primary-foreground font-bold text-xs px-4 py-2 rounded-lg transition-transform"
-                  >
-                    {lang === 'en' ? 'Take Test #2' : 'Пройти тест №2'}
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              </div>
-            </motion.div>
-          );
-        })()}
-
-        {/* ═══════════ My Progress ═══════════ */}
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.25 }}
-        >
-          <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.18em] px-1 mb-3">
-            {lang === 'en' ? 'My Progress' : 'Мой прогресс'}
-          </p>
-          {/* ═════ Nutrition — HERO (ring + macros grid) ═════ */}
-          <motion.button
-            onClick={() => setNutritionOpen(true)}
-            whileTap={{ scale: 0.98 }}
-            className="w-full relative overflow-hidden bg-card border border-border/40 rounded-3xl p-4 text-left hover:border-primary/40 transition-all"
-          >
-            <div className="flex items-center gap-4">
-              {/* Calorie ring */}
-              <div className="relative w-[92px] h-[92px] shrink-0">
-                <svg viewBox="0 0 100 100" className="w-full h-full -rotate-90">
-                  <circle cx="50" cy="50" r="42" fill="none" strokeWidth="10" className="stroke-secondary" />
-                  <motion.circle
-                    cx="50" cy="50" r="42" fill="none" strokeWidth="10" strokeLinecap="round"
-                    className={kcalOver ? 'stroke-destructive' : 'stroke-primary'}
-                    initial={{ strokeDasharray: '0 264' }}
-                    animate={{ strokeDasharray: `${(calorieGoal ? kcalPct : 0) * 2.64} 264` }}
-                    transition={{ duration: 0.9, ease: 'easeOut' }}
-                  />
-                </svg>
-                <div className="absolute inset-0 flex flex-col items-center justify-center">
-                  <span className={`font-heading leading-none text-[22px] ${kcalOver ? 'text-destructive' : 'text-foreground'}`}>{todayKcal}</span>
-                  <span className="text-[8px] font-bold uppercase tracking-[0.1em] text-muted-foreground mt-0.5">
-                    {calorieGoal ? `/${calorieGoal} ${lang === 'en' ? 'kcal' : 'ккал'}` : (lang === 'en' ? 'kcal' : 'ккал')}
+                  <span className={label}>
+                    {en ? `Later bookings · ${later.length}` : `Дальнейшие записи · ${later.length}`}
                   </span>
-                </div>
+                  <ChevronDown className={`w-4 h-4 text-muted-foreground transition-transform ${showAllSessions ? 'rotate-180' : ''}`} aria-hidden />
+                </button>
+                {showAllSessions && (
+                  <ul className="divide-y divide-border border-t border-border">
+                    {later.map(item => (
+                      <li key={item.row.id} className="py-2.5">
+                        <div className="flex items-baseline justify-between gap-3">
+                          <p className="text-sm font-semibold text-foreground">
+                            {item.date
+                              ? <span className="capitalize">{fmtDate(item.date, { weekday: 'short', day: 'numeric', month: 'long' })}</span>
+                              : formatSessionDate(item.row)}
+                          </p>
+                          {item.date && item.time && <p className="font-heading text-lg leading-none tabular-nums text-foreground">{item.time}</p>}
+                        </div>
+                        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                          {item.recurring && item.date && (
+                            <span className="inline-flex items-center gap-1.5"><RotateCw className="w-3 h-3" aria-hidden />{en ? 'Weekly' : 'Каждую неделю'}</span>
+                          )}
+                          {item.date && <LocalTimeLine date={item.date} time={item.time} />}
+                        </div>
+                        <div className="mt-1">{cancelControl(item.row)}</div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </div>
-              {/* Macro grid */}
-              <div className="flex-1 min-w-0 grid grid-cols-2 gap-2">
-                {(() => {
-                  const pTarget = nutritionTargets.protein;
-                  const fTarget = nutritionTargets.fat;
-                  const cTarget = nutritionTargets.carbs;
-                  const g = lang === 'en' ? 'g' : 'г';
-                  const fmt = (val: number, target: number) => {
-                    if (!target) return `${val} ${g}`;
-                    return macroUnit === 'pct'
-                      ? `${Math.round((val / target) * 100)}%`
-                      : `${val} / ${target} ${g}`;
-                  };
-                  return [
-                    { l: lang === 'en' ? 'Protein' : 'Белки', v: fmt(todayMacros.protein, pTarget), pct: pTarget ? (todayMacros.protein / pTarget) * 100 : 0, over: pTarget ? todayMacros.protein > pTarget : false },
-                    { l: lang === 'en' ? 'Carbs' : 'Углеводы', v: fmt(todayMacros.carbs, cTarget), pct: cTarget ? (todayMacros.carbs / cTarget) * 100 : 0, over: cTarget ? todayMacros.carbs > cTarget : false },
-                    { l: lang === 'en' ? 'Fat' : 'Жиры', v: fmt(todayMacros.fat, fTarget), pct: fTarget ? (todayMacros.fat / fTarget) * 100 : 0, over: fTarget ? todayMacros.fat > fTarget : false },
-                    // Fiber: target is a floor, not a cap — going over is good, so never flagged red.
-                    { l: lang === 'en' ? 'Fiber' : 'Клетчатка', v: fmt(todayMacros.fiber, FIBER_GOAL_G), pct: (todayMacros.fiber / FIBER_GOAL_G) * 100, over: false },
-                    {
-                      l: lang === 'en' ? 'Score' : 'Оценка',
-                      v: todayScore == null ? '—' : `${todayScore >= 90 ? 'A' : todayScore >= 75 ? 'B' : todayScore >= 60 ? 'C' : 'D'} · ${todayScore}`,
-                      pct: todayScore ?? 0,
-                      accent: true,
-                      over: false,
-                      noToggle: true,
-                    },
-                  ];
-                })().map((m: any, i) => (
-                  <div
-                    key={i}
-                    onClick={(e) => { if (!m.noToggle) { e.stopPropagation(); setMacroUnit(u => (u === 'g' ? 'pct' : 'g')); } }}
-                    className={`rounded-2xl bg-secondary/40 min-w-0 cursor-pointer active:scale-[0.97] transition-transform ${m.accent ? 'col-span-2 flex items-center gap-3 px-3 py-2' : 'px-2.5 py-2'}`}
-                  >
-                    {m.accent ? (
-                      <>
-                        <div className="flex-1 min-w-0">
-                          <div className="text-[9px] font-bold uppercase tracking-[0.12em] text-muted-foreground truncate">{m.l}</div>
-                          <div className="h-1 rounded-full bg-background/70 mt-1.5 overflow-hidden">
-                            <motion.div
-                              initial={{ width: 0 }}
-                              animate={{ width: `${Math.min(Math.max(m.pct, 0), 100)}%` }}
-                              transition={{ duration: 0.8, ease: 'easeOut' }}
-                              className="h-full rounded-full bg-primary"
-                            />
-                          </div>
-                        </div>
-                        <span className="font-heading text-[22px] leading-none text-primary shrink-0">{m.v}</span>
-                      </>
-                    ) : (
-                      <>
-                        <div className="text-[9px] font-bold uppercase tracking-[0.12em] text-muted-foreground truncate">{m.l}</div>
-                        <div className={`text-[12px] font-extrabold truncate ${m.over ? 'text-destructive' : 'text-foreground'}`}>{m.v}</div>
-                        <div className="h-1 rounded-full bg-background/70 mt-1.5 overflow-hidden">
-                          <motion.div
-                            initial={{ width: 0 }}
-                            animate={{ width: `${Math.min(Math.max(m.pct, 0), 100)}%` }}
-                            transition={{ duration: 0.8, ease: 'easeOut' }}
-                            className={`h-full rounded-full ${m.over ? 'bg-destructive' : 'bg-primary'}`}
-                          />
-                        </div>
-                      </>
-                    )}
+            )}
+          </section>
+
+          {/* ═══════════ Today: reminders, nutrition, body ═══════════ */}
+          <div className="mt-6 lg:mt-0 lg:col-span-7 space-y-6">
+            {!forceClientView && !isTrainer && profile && !hasRealEmail(profile.email) && (
+              <AddEmailCard onSaved={() => refreshProfile?.()} />
+            )}
+
+            {/* Test #1 (baseline not yet taken) */}
+            {(() => {
+              const hasBaseline = testResults.some(t => t.test_type === 'baseline' || !t.test_type);
+              if (!testsLoaded || hasBaseline) return null;
+              return (
+                <div className="border border-foreground p-4 flex items-start gap-3">
+                  <ClipboardCheck className="w-5 h-5 text-foreground shrink-0 mt-0.5" aria-hidden />
+                  <div className="flex-1 min-w-0">
+                    <p className={label}>{en ? 'Test #1 · Baseline' : 'Тест №1 · Старт'}</p>
+                    <p className="text-sm font-bold text-foreground mt-1">
+                      {en ? 'Take the baseline test to set your starting point' : 'Пройдите стартовый тест, чтобы зафиксировать точку отсчёта'}
+                    </p>
+                    <p className="text-xs text-muted-foreground mt-0.5">{en ? '16 questions · 3 minutes' : '16 вопросов · 3 минуты'}</p>
+                    <button
+                      type="button"
+                      onClick={() => { setTestsInitial('baseline'); setTestsOpen(true); }}
+                      className={`mt-3 inline-flex items-center gap-1.5 min-h-11 px-4 bg-primary text-primary-foreground font-bold text-xs ${focusRing}`}
+                    >
+                      {en ? 'Take Test #1' : 'Пройти тест №1'}
+                      <ArrowRight className="w-3.5 h-3.5" aria-hidden />
+                    </button>
                   </div>
+                </div>
+              );
+            })()}
+
+            {/* Test #2 (60+ days, no progress test yet) */}
+            {(() => {
+              const createdAt = user?.created_at ? new Date(user.created_at) : null;
+              const daysSinceSignup = createdAt ? (Date.now() - createdAt.getTime()) / 86400000 : 0;
+              const hasProgress2m = testResults.some(t => t.test_type === 'progress_2m');
+              const hasBaseline = testResults.some(t => t.test_type === 'baseline' || !t.test_type);
+              const dismissed = typeof window !== 'undefined' && localStorage.getItem('test2_banner_dismissed') === '1';
+              if (!hasBaseline || daysSinceSignup < 60 || hasProgress2m || dismissed) return null;
+              return (
+                <div className="border border-foreground p-4 flex items-start gap-3">
+                  <ClipboardCheck className="w-5 h-5 text-foreground shrink-0 mt-0.5" aria-hidden />
+                  <div className="flex-1 min-w-0">
+                    <p className={label}>{en ? 'Test #2 · Progress check' : 'Тест №2 · Проверка прогресса'}</p>
+                    <p className="text-sm font-bold text-foreground mt-1">
+                      {en ? 'Time to measure your 2-month results' : 'Пора измерить результаты за 2 месяца'}
+                    </p>
+                    <p className="text-xs text-muted-foreground mt-0.5">{en ? '10 questions · 2 minutes' : '10 вопросов · 2 минуты'}</p>
+                    <button
+                      type="button"
+                      onClick={() => { setTestsInitial('progress_2m'); setTestsOpen(true); }}
+                      className={`mt-3 inline-flex items-center gap-1.5 min-h-11 px-4 bg-primary text-primary-foreground font-bold text-xs ${focusRing}`}
+                    >
+                      {en ? 'Take Test #2' : 'Пройти тест №2'}
+                      <ArrowRight className="w-3.5 h-3.5" aria-hidden />
+                    </button>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => { localStorage.setItem('test2_banner_dismissed', '1'); setTestResults(t => [...t]); }}
+                    aria-label={en ? 'Dismiss' : 'Скрыть'}
+                    className={`shrink-0 -mt-2 -mr-2 w-11 h-11 flex items-center justify-center text-muted-foreground hover:text-foreground ${focusRing}`}
+                  >
+                    <X className="w-4 h-4" aria-hidden />
+                  </button>
+                </div>
+              );
+            })()}
+
+            {/* ═════ Nutrition today ═════ */}
+            <section className="border-t border-foreground pt-3" data-testid="nutrition-today" aria-label={en ? 'Nutrition today' : 'Питание сегодня'}>
+              <button
+                type="button"
+                onClick={() => setNutritionOpen(true)}
+                className={`w-full text-left ${focusRing}`}
+              >
+                <span className="flex items-baseline justify-between gap-3">
+                  <span className={label}>{en ? 'Nutrition today' : 'Питание сегодня'}</span>
+                  <span className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-[0.14em] text-foreground">
+                    {en ? 'Diary' : 'Дневник'}<ChevronRight className="w-3.5 h-3.5" aria-hidden />
+                  </span>
+                </span>
+                <span className="mt-1.5 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                  <span className="flex items-baseline gap-1.5">
+                    <span className={`font-heading text-[34px] leading-none tabular-nums ${kcalOver ? 'text-destructive' : 'text-foreground'}`}>
+                      {nutritionLoaded ? num(todayKcal) : '—'}
+                    </span>
+                    <span className="text-sm text-muted-foreground tabular-nums">
+                      {calorieGoal ? `/ ${num(calorieGoal)} ${kcalUnit}` : kcalUnit}
+                    </span>
+                  </span>
+                  <span className="text-xs tabular-nums text-muted-foreground">
+                    {todayScore != null && (
+                      <span className="text-foreground font-semibold">
+                        {en ? 'Score' : 'Оценка'} {todayScore >= 90 ? 'A' : todayScore >= 75 ? 'B' : todayScore >= 60 ? 'C' : 'D'} · {todayScore}
+                      </span>
+                    )}
+                  </span>
+                </span>
+                {calorieGoal ? (
+                  <>
+                    <span className="mt-2 block h-[3px] bg-border" aria-hidden>
+                      <span className={`block h-full ${kcalOver ? 'bg-destructive' : 'bg-foreground'}`} style={{ width: `${kcalPct}%` }} />
+                    </span>
+                    {nutritionLoaded && (
+                      <span className={`mt-1.5 flex items-center gap-1.5 text-xs tabular-nums ${kcalOver ? 'text-destructive font-semibold' : 'text-muted-foreground'}`}>
+                        {kcalOver && <AlertTriangle className="w-3.5 h-3.5" aria-hidden />}
+                        {kcalOver
+                          ? (en ? `${num(todayKcal - calorieGoal)} ${kcalUnit} over the goal` : `Выше цели на ${num(todayKcal - calorieGoal)} ${kcalUnit}`)
+                          : (en ? `${num(calorieGoal - todayKcal)} ${kcalUnit} left` : `Осталось ${num(calorieGoal - todayKcal)} ${kcalUnit}`)}
+                      </span>
+                    )}
+                  </>
+                ) : null}
+              </button>
+
+              <div className="mt-3 grid grid-cols-2 sm:grid-cols-4 border-l border-t border-border">
+                {macroCells.map(m => (
+                  <button
+                    key={m.l}
+                    type="button"
+                    onClick={() => setMacroUnit(u => (u === 'g' ? 'pct' : 'g'))}
+                    aria-label={`${m.l}: ${m.v}`}
+                    className={`text-left px-3 py-2.5 border-r border-b border-border min-w-0 ${focusRing}`}
+                  >
+                    <span className={`${label} block truncate`}>{m.l}</span>
+                    <span className={`mt-0.5 block text-sm font-bold tabular-nums truncate ${m.over ? 'text-destructive' : 'text-foreground'}`}>{m.v}</span>
+                    <span className="mt-1.5 block h-[2px] bg-border" aria-hidden>
+                      <span className={`block h-full ${m.over ? 'bg-destructive' : 'bg-foreground'}`} style={{ width: `${Math.min(Math.max(m.pct, 0), 100)}%` }} />
+                    </span>
+                  </button>
                 ))}
               </div>
 
-            </div>
-            <div
-              onClick={(e) => { e.stopPropagation(); setNutritionAutoAdd(true); setNutritionOpen(true); }}
-              className="mt-3 w-full flex items-center justify-center gap-2 rounded-2xl border border-primary/50 text-primary py-2.5 text-[12px] font-bold hover:bg-primary/10 transition-colors cursor-pointer"
-            >
-              <Plus className="w-4 h-4" />
-              {lang === 'en' ? 'Add meal' : 'Добавить приём пищи'}
-            </div>
+              <button
+                type="button"
+                onClick={() => { setNutritionAutoAdd(true); setNutritionOpen(true); }}
+                className={`mt-3 w-full min-h-11 flex items-center justify-center gap-2 border border-foreground text-foreground text-sm font-bold hover:bg-foreground hover:text-background transition-colors ${focusRing}`}
+              >
+                <Plus className="w-4 h-4" aria-hidden />
+                {en ? 'Add meal' : 'Добавить приём пищи'}
+              </button>
+            </section>
 
-          </motion.button>
-        </motion.div>
-
-        {/* ═══════════ Body Measurements ═══════════ */}
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.3 }}
-        >
-          <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.18em] px-1 mb-3">
-            {lang === 'en' ? 'Body Measurements' : 'Замеры тела'}
-          </p>
-          {/* ═════ Body Measurements — HERO (ring + metrics grid) ═════ */}
-          <motion.div
-            onClick={() => setMeasurementsOpen(true)}
-            whileTap={{ scale: 0.98 }}
-            className="relative overflow-hidden bg-card border border-border/40 rounded-3xl p-4 text-left hover:border-primary/40 transition-all cursor-pointer"
-          >
-            <div className="flex items-center gap-4">
-              {/* Weight ring */}
-              <div className="relative w-[92px] h-[92px] shrink-0">
-                <svg viewBox="0 0 100 100" className="w-full h-full -rotate-90">
-                  <circle cx="50" cy="50" r="42" fill="none" strokeWidth="10" className="stroke-secondary" />
-                  <motion.circle
-                    cx="50" cy="50" r="42" fill="none" strokeWidth="10" strokeLinecap="round"
-                    className="stroke-primary"
-                    initial={{ strokeDasharray: '0 264' }}
-                    animate={{ strokeDasharray: `${Math.min(Math.abs(bodyPanel.weight30 ?? 0) / 4, 1) * 264 || 26} 264` }}
-                    transition={{ duration: 0.9, ease: 'easeOut' }}
-                  />
-                </svg>
-                <div className="absolute inset-0 flex flex-col items-center justify-center">
-                  <span className="font-heading leading-none text-[22px] text-foreground">
-                    {weightTrend ? weightTrend.current : (weightSparkData[0] ?? '—')}
+            {/* ═════ Body measurements ═════ */}
+            <section className="border-t border-foreground pt-3" data-testid="body-measurements" aria-label={en ? 'Body Measurements' : 'Замеры тела'}>
+              <button
+                type="button"
+                onClick={() => setMeasurementsOpen(true)}
+                className={`w-full text-left ${focusRing}`}
+              >
+                <span className="flex items-baseline justify-between gap-3">
+                  <span className={label}>{en ? 'Body Measurements' : 'Замеры тела'}</span>
+                  <span className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-[0.14em] text-foreground">
+                    {en ? 'All' : 'Все'}<ChevronRight className="w-3.5 h-3.5" aria-hidden />
                   </span>
-                  <span className="text-[8px] font-bold uppercase tracking-[0.1em] text-muted-foreground mt-0.5">
-                    {lang === 'en' ? 'kg' : 'кг'}
-                  </span>
-                  {bodyPanel.weight30 != null && (
-                    <span className={`text-[8px] font-bold mt-0.5 ${bodyPanel.weight30 < 0 ? 'text-success' : bodyPanel.weight30 > 0 ? 'text-caution' : 'text-muted-foreground'}`}>
-                      {bodyPanel.weight30 > 0 ? '+' : ''}{bodyPanel.weight30} / 30d
+                </span>
+                <span className="mt-1.5 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                  <span className="flex items-baseline gap-1.5">
+                    <span className="font-heading text-[34px] leading-none tabular-nums text-foreground">
+                      {currentWeight != null ? num(currentWeight) : '—'}
                     </span>
-                  )}
-                </div>
-              </div>
+                    <span className="text-sm text-muted-foreground">{en ? 'kg' : 'кг'}</span>
+                  </span>
+                  {bodyPanel.weight30 != null ? (
+                    <span className="inline-flex items-center gap-1.5 text-xs tabular-nums text-muted-foreground">
+                      {bodyPanel.weight30 < 0 ? <TrendingDown className="w-3.5 h-3.5" aria-hidden /> : bodyPanel.weight30 > 0 ? <TrendingUp className="w-3.5 h-3.5" aria-hidden /> : <Minus className="w-3.5 h-3.5" aria-hidden />}
+                      <span className="text-foreground font-semibold">{bodyPanel.weight30 > 0 ? '+' : bodyPanel.weight30 < 0 ? '−' : ''}{num(Math.abs(bodyPanel.weight30))} {en ? 'kg' : 'кг'}</span>
+                      {en ? 'in 30 days' : 'за 30 дней'}
+                    </span>
+                  ) : currentWeight == null && measurementsLoaded ? (
+                    <span className="text-xs text-muted-foreground">{en ? 'No measurements yet' : 'Замеров пока нет'}</span>
+                  ) : null}
+                </span>
+              </button>
 
-              {/* Metrics grid */}
-              <div className="flex-1 min-w-0 grid grid-cols-2 gap-2">
-                {bodyPanel.metrics.map((m, i) => {
+              <div className="mt-3 grid grid-cols-2 sm:grid-cols-4 border-l border-t border-border">
+                {bodyPanel.metrics.map(m => {
                   const positive = m.diff === 0 ? null : (m.good === 'down' ? m.diff < 0 : m.diff > 0);
                   const color = positive == null ? 'text-muted-foreground' : positive ? 'text-success' : 'text-caution';
                   return (
-                    <div key={i} className="rounded-2xl bg-secondary/40 px-2.5 py-2 min-w-0">
+                    <div key={m.key} className="px-3 py-2.5 border-r border-b border-border min-w-0">
                       <div className="flex items-center gap-1">
-                        <span className="text-[9px] font-bold uppercase tracking-[0.12em] text-muted-foreground truncate">
-                          {lang === 'en' ? m.en : m.ru}
-                        </span>
+                        <span className={`${label} truncate`}>{en ? m.en : m.ru}</span>
                         {m.diff !== 0 && (
                           m.diff > 0
-                            ? <TrendingUp className={`w-3 h-3 ml-auto ${color}`} />
-                            : <TrendingDown className={`w-3 h-3 ml-auto ${color}`} />
+                            ? <TrendingUp className={`w-3.5 h-3.5 ml-auto shrink-0 ${color}`} aria-hidden />
+                            : <TrendingDown className={`w-3.5 h-3.5 ml-auto shrink-0 ${color}`} aria-hidden />
                         )}
                       </div>
-                      <div className="text-[12px] font-extrabold truncate text-foreground">
-                        {m.last != null ? `${m.last} ${lang === 'en' ? 'cm' : 'см'}` : '—'}
+                      <div className="mt-0.5 text-sm font-bold tabular-nums text-foreground truncate">
+                        {m.last != null ? <>{num(m.last)} <span className="font-normal text-muted-foreground">{en ? 'cm' : 'см'}</span></> : '—'}
                       </div>
-                      <div className="mt-1 h-[14px] flex items-center">
+                      <div className="mt-1.5 h-[14px] flex items-center overflow-hidden">
                         {m.series.length >= 2
-                          ? <Sparkline data={m.series} color={positive === false ? 'hsl(var(--caution))' : 'hsl(var(--success))'} height={14} width={72} />
-                          : <div className="h-[1px] w-full bg-background/70 rounded-full" />}
+                          ? <Sparkline data={m.series} color={positive === false ? 'hsl(var(--caution))' : positive ? 'hsl(var(--success))' : 'hsl(var(--foreground))'} height={14} width={72} />
+                          : <div className="h-px w-full bg-border" />}
                       </div>
                     </div>
                   );
                 })}
               </div>
-            </div>
 
-            <button
-              onClick={(e) => { e.stopPropagation(); setMeasurementsOpen(true); }}
-              className="mt-3 w-full flex items-center justify-center gap-2 rounded-2xl border border-primary/50 text-primary py-2.5 text-[12px] font-bold hover:bg-primary/10 transition-colors"
-            >
-              <Plus className="w-4 h-4" />
-              {lang === 'en' ? 'Add measurement' : 'Добавить замер'}
-            </button>
-          </motion.div>
-        </motion.div>
-
-        {/* Achievements moved to the avatar badge (tap the medal) */}
-
-
-
-        {/* ═══════════ Contact Trainer ═══════════ */}
-        <div className="flex items-center justify-center gap-2 mt-4">
-          <span className="text-[11px] text-muted-foreground">{lang === 'en' ? 'Contact trainer' : 'Написать тренеру'}:</span>
-          <a href="https://wa.me/35795144819" target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 text-muted-foreground hover:text-foreground transition-colors no-underline">
-            <svg viewBox="0 0 24 24" className="w-4 h-4 fill-current"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
-            <span className="text-[11px] font-medium">WhatsApp</span>
-          </a>
-          <span className="text-muted-foreground/30">·</span>
-          <a href="https://t.me/+35795144819" target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 text-muted-foreground hover:text-foreground transition-colors no-underline">
-            <svg viewBox="0 0 24 24" className="w-4 h-4 fill-current"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.479.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg>
-            <span className="text-[11px] font-medium">Telegram</span>
-          </a>
+              <button
+                type="button"
+                onClick={() => setMeasurementsOpen(true)}
+                className={`mt-3 w-full min-h-11 flex items-center justify-center gap-2 border border-foreground text-foreground text-sm font-bold hover:bg-foreground hover:text-background transition-colors ${focusRing}`}
+              >
+                <Plus className="w-4 h-4" aria-hidden />
+                {en ? 'Add measurement' : 'Добавить замер'}
+              </button>
+            </section>
+          </div>
         </div>
 
-        {/* ═══════════ Buy more sessions ═══════════ */}
-        {onNavigate && (
-          <motion.div
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.25 }}
-            className="relative mt-5"
-          >
-            <HintDot
-              id="buy_sessions"
-              en="Top up your package here"
-              ru="Здесь можно докупить занятия"
-              className="-top-1 right-1"
-              side="left"
-              delay={2000}
-            />
-            <button
-              type="button"
-              onClick={() => { markHintSeen('buy_sessions'); onNavigate('pricing'); }}
-              className="w-full flex items-center justify-center gap-2 rounded-3xl py-4 text-sm font-bold bg-primary text-primary-foreground shadow-lg active:scale-[0.99] transition-transform"
-            >
-              <ShoppingCart className="w-5 h-5" />
-              {lang === 'en' ? 'Buy more sessions' : 'Докупить тренировки'}
-            </button>
-          </motion.div>
+        {/* ═══════════ Secondary: week, everything else ═══════════ */}
+        <div className="mt-8 lg:mt-12 lg:grid lg:grid-cols-12 lg:gap-x-12 lg:items-start">
+          <section className="lg:col-span-5 border-t border-foreground pt-3" data-testid="week-strip" aria-label={en ? 'This week' : 'Эта неделя'}>
+            <div className="flex items-baseline justify-between gap-3">
+              <p className={label}>{en ? 'This week' : 'Эта неделя'}</p>
+              <p className="text-xs text-muted-foreground tabular-nums">
+                <span className="text-foreground font-semibold">{weekSessionsCount}</span> {en ? 'this week' : 'на неделе'}
+                {' · '}
+                <span className="text-foreground font-semibold">{monthSessionsCount}</span> {en ? 'this month' : 'за месяц'}
+              </p>
+            </div>
+            <ol className="mt-3 grid grid-cols-7 border-l border-t border-border">
+              {weekStrip.map(d => (
+                <li
+                  key={d.key}
+                  aria-label={`${d.key}${d.done ? (en ? ', trained' : ', тренировка была') : ''}${d.isToday ? (en ? ', today' : ', сегодня') : ''}`}
+                  className={`flex flex-col items-center gap-1.5 py-2 border-r border-b border-border ${d.isToday ? 'bg-secondary' : ''}`}
+                >
+                  <span className={`text-[11px] font-bold ${d.isToday ? 'text-foreground' : 'text-muted-foreground'}`}>{d.letter}</span>
+                  <span className="h-4 flex items-center justify-center">
+                    {d.done
+                      ? <Check className="w-4 h-4 text-foreground" strokeWidth={3} aria-hidden />
+                      : <span className={`block w-1 h-1 ${d.isToday ? 'bg-foreground' : 'bg-border'}`} />}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </section>
 
-        )}
-
+          <nav className="mt-8 lg:mt-0 lg:col-span-7 border-t border-foreground" aria-label={en ? 'More' : 'Ещё'}>
+            <ul className="divide-y divide-border border-b border-border">
+              <li>
+                <button type="button" onClick={openAchievements} className={`${rowBtn} ${focusRing}`}>
+                  <Trophy className="w-4 h-4 shrink-0" aria-hidden />
+                  <span className="flex-1 text-sm font-semibold">{en ? 'Achievements' : 'Достижения'}</span>
+                  <ChevronRight className="w-4 h-4 text-muted-foreground" aria-hidden />
+                </button>
+              </li>
+              <li>
+                <button type="button" onClick={() => { setTestsInitial(null); setTestsOpen(true); }} className={`${rowBtn} ${focusRing}`}>
+                  <ClipboardCheck className="w-4 h-4 shrink-0" aria-hidden />
+                  <span className="flex-1 text-sm font-semibold">{en ? 'Health Tests' : 'Тесты здоровья'}</span>
+                  {lastTestPct != null && <span className="text-xs text-muted-foreground tabular-nums">{lastTestPct}%</span>}
+                  <ChevronRight className="w-4 h-4 text-muted-foreground" aria-hidden />
+                </button>
+              </li>
+              <li>
+                <button type="button" onClick={() => setHistoryOpen(true)} className={`${rowBtn} ${focusRing}`}>
+                  <History className="w-4 h-4 shrink-0" aria-hidden />
+                  <span className="flex-1 text-sm font-semibold">{en ? 'Training History' : 'История тренировок'}</span>
+                  <span className="text-xs text-muted-foreground tabular-nums">{pastSessions.length}</span>
+                  <ChevronRight className="w-4 h-4 text-muted-foreground" aria-hidden />
+                </button>
+              </li>
+              {onNavigate && (
+                <li className="relative">
+                  <HintDot
+                    id="buy_sessions"
+                    en="Top up your package here"
+                    ru="Здесь можно докупить занятия"
+                    className="top-2 right-8"
+                    side="left"
+                    delay={2000}
+                  />
+                  <button type="button" onClick={() => { markHintSeen('buy_sessions'); onNavigate('pricing'); }} className={`${rowBtn} ${focusRing}`}>
+                    <ShoppingCart className="w-4 h-4 shrink-0" aria-hidden />
+                    <span className="flex-1 text-sm font-semibold">{en ? 'Buy more sessions' : 'Докупить тренировки'}</span>
+                    <ChevronRight className="w-4 h-4 text-muted-foreground" aria-hidden />
+                  </button>
+                </li>
+              )}
+              <li className="flex flex-wrap items-center gap-x-1 gap-y-0 min-h-12">
+                <span className="flex-1 min-w-[9rem] text-sm font-semibold text-foreground">{en ? 'Contact trainer' : 'Написать тренеру'}</span>
+                <a href="https://wa.me/35795144819" target="_blank" rel="noopener noreferrer" className={`inline-flex items-center gap-1.5 min-h-11 px-2 text-sm text-foreground underline underline-offset-4 ${focusRing}`}>
+                  <svg viewBox="0 0 24 24" className="w-4 h-4 fill-current" aria-hidden><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+                  WhatsApp
+                </a>
+                <a href="https://t.me/+35795144819" target="_blank" rel="noopener noreferrer" className={`inline-flex items-center gap-1.5 min-h-11 px-2 text-sm text-foreground underline underline-offset-4 ${focusRing}`}>
+                  <svg viewBox="0 0 24 24" className="w-4 h-4 fill-current" aria-hidden><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.479.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg>
+                  Telegram
+                </a>
+              </li>
+            </ul>
+          </nav>
+        </div>
       </div>
 
       {/* ═══════════ Sign-out confirmation ═══════════ */}
