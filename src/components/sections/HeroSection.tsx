@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { ArrowRight, ArrowUpRight, Minus, Plus, UserRound } from 'lucide-react';
-import trainerPhoto from '@/assets/trainer-photo.jpg';
+import trainerPhotoAsset from '@/assets/Limassol-Fitness-Cover.jpg.asset.json';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { translations } from '@/i18n/translations';
 import { useAuth } from '@/contexts/AuthContext';
@@ -142,7 +142,7 @@ const HeroSection = ({ onNavigate, onProfileClick, clientPreview, integrated = f
             className={`block w-full overflow-hidden bg-muted ${focusRing}`}
           >
             <img
-              src={trainerPhoto}
+              src={trainerPhotoAsset.url}
               alt={t(hero.trainer)}
               width={896}
               height={1200}
