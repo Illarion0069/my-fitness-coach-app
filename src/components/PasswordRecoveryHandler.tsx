@@ -37,7 +37,7 @@ const PasswordRecoveryHandler = () => {
     window.history.replaceState({}, "", window.location.pathname + window.location.search);
   };
 
-  const input = "w-full bg-secondary/50 border border-border/50 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-primary/50";
+  const input = "w-full bg-background border border-input rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-foreground";
   return (
     <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) sessionStorage.removeItem("pw_recovery"); }}>
       <DialogContent className="z-[200]">
@@ -52,7 +52,7 @@ const PasswordRecoveryHandler = () => {
             onChange={(e) => setConfirm(e.target.value)} placeholder={t("Repeat password", "Повторите пароль")} />
           {error && <p className="text-xs text-destructive">{error}</p>}
           <button onClick={save} disabled={saving}
-            className="w-full gradient-primary text-primary-foreground font-bold py-3.5 rounded-xl disabled:opacity-60">
+            className="w-full bg-primary text-primary-foreground font-bold py-3.5 rounded-xl disabled:opacity-60">
             {saving ? t("Saving…", "Сохраняем…") : t("Save password", "Сохранить пароль")}
           </button>
         </div>

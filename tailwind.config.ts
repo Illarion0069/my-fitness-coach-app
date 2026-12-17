@@ -47,6 +47,34 @@ export default {
           DEFAULT: "hsl(var(--card))",
           foreground: "hsl(var(--card-foreground))",
         },
+        success: { DEFAULT: "hsl(var(--success))", foreground: "hsl(var(--success-foreground))" },
+        warning: { DEFAULT: "hsl(var(--warning))", foreground: "hsl(var(--warning-foreground))" },
+        caution: { DEFAULT: "hsl(var(--caution))", foreground: "hsl(var(--caution-foreground))" },
+        info: { DEFAULT: "hsl(var(--info))", foreground: "hsl(var(--info-foreground))" },
+        scrim: { DEFAULT: "hsl(var(--scrim))", foreground: "hsl(var(--scrim-foreground))" },
+        chart: {
+          1: "hsl(var(--chart-1))",
+          2: "hsl(var(--chart-2))",
+          3: "hsl(var(--chart-3))",
+          4: "hsl(var(--chart-4))",
+          5: "hsl(var(--chart-5))",
+        },
+        calendar: {
+          personal: "hsl(var(--calendar-personal))",
+          reload: "hsl(var(--calendar-reload))",
+          travel: "hsl(var(--calendar-travel))",
+        },
+        macro: {
+          protein: "hsl(var(--macro-protein))",
+          carbs: "hsl(var(--macro-carbs))",
+          fat: "hsl(var(--macro-fat))",
+          fiber: "hsl(var(--macro-fiber))",
+        },
+        tier: {
+          bronze: "hsl(var(--tier-bronze))",
+          silver: "hsl(var(--tier-silver))",
+          gold: "hsl(var(--tier-gold))",
+        },
         sidebar: {
           DEFAULT: "hsl(var(--sidebar-background))",
           foreground: "hsl(var(--sidebar-foreground))",
@@ -58,10 +86,28 @@ export default {
           ring: "hsl(var(--sidebar-ring))",
         },
       },
+      fontFamily: {
+        sans: ["Inter", "-apple-system", "sans-serif"],
+        heading: ["Inter Tight", "Inter", "-apple-system", "sans-serif"],
+      },
+      // Restrained radii everywhere: legacy soft-corner utilities resolve to the same crisp scale.
       borderRadius: {
+        sm: "1px",
+        DEFAULT: "var(--radius)",
+        md: "var(--radius)",
         lg: "var(--radius)",
-        md: "calc(var(--radius) - 2px)",
-        sm: "calc(var(--radius) - 4px)",
+        xl: "calc(var(--radius) + 1px)",
+        "2xl": "calc(var(--radius) + 2px)",
+        "3xl": "calc(var(--radius) + 2px)",
+      },
+      // Flat surfaces: only floating layers keep a quiet lift so they read above the page.
+      boxShadow: {
+        sm: "none",
+        DEFAULT: "none",
+        md: "0 0 0 1px hsl(var(--foreground) / 0.06)",
+        lg: "0 0 0 1px hsl(var(--foreground) / 0.08), 0 12px 28px -16px hsl(var(--scrim) / 0.35)",
+        xl: "0 0 0 1px hsl(var(--foreground) / 0.08), 0 16px 36px -18px hsl(var(--scrim) / 0.4)",
+        "2xl": "0 0 0 1px hsl(var(--foreground) / 0.1), 0 20px 44px -20px hsl(var(--scrim) / 0.45)",
       },
       keyframes: {
         "accordion-down": {

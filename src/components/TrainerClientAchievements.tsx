@@ -139,9 +139,9 @@ const TrainerClientAchievements = ({ userId, lang }: Props) => {
   return (
     <div className="space-y-2">
       {/* Weekly Progress Widget */}
-      <div className="bg-gradient-to-br from-orange-500/10 to-amber-500/5 border border-orange-500/20 rounded-xl p-3 space-y-2.5">
+      <div className="border border-border rounded-md p-3 space-y-2.5">
         <div className="flex items-center gap-1.5">
-          <TrendingUp className="w-3.5 h-3.5 text-orange-400" />
+          <TrendingUp className="w-3.5 h-3.5 text-caution" />
           <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
             {lang === 'en' ? 'Free Session Progress' : 'Прогресс до бесплатной'}
           </span>
@@ -161,11 +161,11 @@ const TrainerClientAchievements = ({ userId, lang }: Props) => {
             <div className="flex items-center gap-2">
               <div className="flex-1 h-1.5 bg-secondary rounded-full overflow-hidden">
                 <div
-                  className={`h-full rounded-full transition-all ${currentWeekAvg >= 80 ? 'bg-green-500' : currentWeekAvg >= 60 ? 'bg-amber-500' : 'bg-red-400'}`}
+                  className={`h-full rounded-full transition-all ${currentWeekAvg >= 80 ? 'bg-success' : currentWeekAvg >= 60 ? 'bg-warning' : 'bg-destructive'}`}
                   style={{ width: `${Math.min(currentWeekAvg, 100)}%` }}
                 />
               </div>
-              <span className={`text-xs font-bold ${currentWeekAvg >= 80 ? 'text-green-500' : currentWeekAvg >= 60 ? 'text-amber-500' : 'text-red-400'}`}>
+              <span className={`text-xs font-bold ${currentWeekAvg >= 80 ? 'text-success' : currentWeekAvg >= 60 ? 'text-warning' : 'text-destructive'}`}>
                 {currentWeekAvg}%
               </span>
             </div>
@@ -217,14 +217,14 @@ const TrainerClientAchievements = ({ userId, lang }: Props) => {
                 </span>
                 <div className="flex-1 h-1 bg-secondary rounded-full overflow-hidden">
                   <div
-                    className={`h-full rounded-full ${w.qualified ? 'bg-green-500' : 'bg-amber-500'}`}
+                    className={`h-full rounded-full ${w.qualified ? 'bg-success' : 'bg-warning'}`}
                     style={{ width: `${Math.min(w.avg, 100)}%` }}
                   />
                 </div>
-                <span className={`font-bold ${w.qualified ? 'text-green-500' : 'text-amber-500'}`}>
+                <span className={`font-bold ${w.qualified ? 'text-success' : 'text-warning'}`}>
                   {w.avg}%
                 </span>
-                {w.qualified && <Target className="w-2.5 h-2.5 text-green-500" />}
+                {w.qualified && <Target className="w-2.5 h-2.5 text-success" />}
               </div>
             ))}
           </div>
@@ -237,7 +237,7 @@ const TrainerClientAchievements = ({ userId, lang }: Props) => {
         <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
           {lang === 'en' ? 'Achievements' : 'Награды'}
         </span>
-        <span className="text-[9px] bg-primary/15 text-primary px-1.5 py-0.5 rounded-full font-bold ml-auto">
+        <span className="text-[9px] bg-primary/15 text-primary px-1.5 py-0.5 rounded-sm font-bold ml-auto">
           {achievements.length}
         </span>
       </div>
@@ -255,7 +255,7 @@ const TrainerClientAchievements = ({ userId, lang }: Props) => {
               transition={{ delay: i * 0.03 }}
               className={`relative flex flex-col items-center rounded-xl px-1.5 py-1.5 min-w-[52px] border transition-all ${
                 earned
-                  ? 'bg-gradient-to-b from-primary/15 to-primary/5 border-primary/30'
+                  ? 'bg-primary/15 border-primary/30'
                   : 'bg-muted/30 border-border/20'
               }`}
             >

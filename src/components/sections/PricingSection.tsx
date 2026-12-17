@@ -44,7 +44,7 @@ const PricingSection = ({ integrated = false, onBookClick }: PricingSectionProps
 
   return (
     <section
-      className={`mkt bg-background text-foreground ${integrated ? 'px-5 pt-6 pb-10 md:px-8 md:pt-8 md:pb-16 xl:px-14' : 'min-h-screen px-5 pb-28 md:px-8 md:pb-12 md:min-h-0'}`}
+      className={`bg-background text-foreground ${integrated ? 'px-5 pt-6 pb-10 md:px-8 md:pt-8 md:pb-16 xl:px-14' : 'min-h-screen px-5 pb-28 md:px-8 md:pb-12 md:min-h-0'}`}
       style={integrated ? undefined : { paddingTop: 'max(env(safe-area-inset-top, 32px), 32px)' }}
     >
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-2 border-t border-foreground pt-3">

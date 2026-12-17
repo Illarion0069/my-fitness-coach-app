@@ -185,7 +185,7 @@ const AboutSection = ({ onNavigate, onBookClick, compact = false }: AboutSection
 
   if (compact) {
     return (
-      <section className="mkt bg-background text-foreground px-5 pt-6 pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] md:px-8 md:pt-8 md:pb-16 xl:px-14">
+      <section className="bg-background text-foreground px-5 pt-6 pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] md:px-8 md:pt-8 md:pb-16 xl:px-14">
         <div className="grid gap-x-12 gap-y-5 border-t border-foreground pt-3 lg:grid-cols-12">
           <div className="lg:col-span-5">
             <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground mb-3">{t(about.title)}</p>
@@ -330,7 +330,7 @@ const AboutSection = ({ onNavigate, onBookClick, compact = false }: AboutSection
         <motion.button
           {...fade(0.12)}
           onClick={handleBook}
-          className="w-full mb-6 rounded-2xl gradient-primary text-primary-foreground py-4 px-5 flex items-center justify-center gap-2 font-extrabold uppercase tracking-wider text-sm shadow-lg shadow-primary/30 active:scale-[0.98] transition-transform"
+          className="w-full mb-6 rounded-2xl bg-primary text-primary-foreground py-4 px-5 flex items-center justify-center gap-2 font-extrabold uppercase tracking-wider text-sm shadow-lg shadow-primary/30 active:scale-[0.98] transition-transform"
         >
           <Calendar className="w-5 h-5" />
           {lang === 'en' ? 'Book a session' : 'Записаться на тренировку'}
@@ -390,12 +390,12 @@ const AboutSection = ({ onNavigate, onBookClick, compact = false }: AboutSection
             {reasons.map((reason, i) => {
               const Icon = reason.icon;
               const colors = [
-                'from-primary/15 to-primary/5 border-primary/20',
-                'from-blue-500/15 to-blue-500/5 border-blue-500/20',
-                'from-emerald-500/15 to-emerald-500/5 border-emerald-500/20',
+                'bg-primary/10 border-primary/20',
+                'bg-info/10 border-info/20',
+                'bg-success/10 border-success/20',
               ];
               return (
-                <div key={i} className={`rounded-2xl border bg-gradient-to-br ${colors[i]} p-4 flex items-start gap-3.5`}>
+                <div key={i} className={`rounded-2xl border ${colors[i]} p-4 flex items-start gap-3.5`}>
                   <div className="w-11 h-11 rounded-xl bg-background/60 flex items-center justify-center shrink-0">
                     <Icon className="w-5 h-5 text-primary" />
                   </div>
@@ -424,7 +424,7 @@ const AboutSection = ({ onNavigate, onBookClick, compact = false }: AboutSection
                     <div className="grid grid-cols-2 gap-2 mb-3">
                       <div className="relative rounded-2xl overflow-hidden">
                         <img src={photos.before} alt={`${lang === 'en' ? 'Client transformation before personal training' : 'Клиент до персональных тренировок'} — Limassol Fitness`} className="w-full h-52 object-cover object-top" />
-                        <span className="absolute bottom-2 left-2 bg-background/80 backdrop-blur-sm text-foreground text-[10px] font-bold px-2 py-0.5 rounded-lg uppercase">
+                        <span className="absolute bottom-2 left-2 bg-background text-foreground text-[10px] font-bold px-2 py-0.5 rounded-lg uppercase">
                           {lang === 'en' ? 'Before' : 'До'}
                         </span>
                       </div>
@@ -439,7 +439,7 @@ const AboutSection = ({ onNavigate, onBookClick, compact = false }: AboutSection
                   <div className="bg-card rounded-2xl border border-border/50 p-4">
                     <div className="flex items-center justify-between mb-2">
                       <div className="flex items-center gap-2.5">
-                        <div className="w-9 h-9 rounded-xl gradient-primary flex items-center justify-center text-primary-foreground font-bold text-sm">
+                        <div className="w-9 h-9 rounded-xl bg-primary flex items-center justify-center text-primary-foreground font-bold text-sm">
                           {t(item.name).charAt(0)}
                         </div>
                         <div>
@@ -479,7 +479,7 @@ const AboutSection = ({ onNavigate, onBookClick, compact = false }: AboutSection
             {reviews.items.map((review, i) => (
               <div key={i} className="bg-card rounded-2xl border border-border/50 p-4 relative">
                 <div className="flex items-center gap-2.5 mb-2.5">
-                  <div className="w-9 h-9 rounded-full gradient-primary flex items-center justify-center text-primary-foreground font-bold text-sm">
+                  <div className="w-9 h-9 rounded-full bg-primary flex items-center justify-center text-primary-foreground font-bold text-sm">
                     {t(review.name).charAt(0)}
                   </div>
                   <div className="flex-1">
@@ -636,7 +636,7 @@ const AboutSection = ({ onNavigate, onBookClick, compact = false }: AboutSection
 
           <div className="space-y-3 mb-4">
             <a href="tel:+35795144819" className="flex items-center gap-3 bg-card rounded-2xl p-4 border border-border/50 hover:border-primary/30 transition-colors">
-              <div className="w-11 h-11 rounded-xl gradient-primary flex items-center justify-center shrink-0">
+              <div className="w-11 h-11 rounded-xl bg-primary flex items-center justify-center shrink-0">
                 <Phone className="w-5 h-5 text-primary-foreground" />
               </div>
               <div className="flex-1 min-w-0">
@@ -652,8 +652,8 @@ const AboutSection = ({ onNavigate, onBookClick, compact = false }: AboutSection
               rel="noopener noreferrer"
               className="flex items-center gap-3 bg-card rounded-2xl p-4 border border-border/50 hover:border-primary/30 transition-colors"
             >
-              <div className="w-11 h-11 rounded-xl bg-[#25D366]/15 flex items-center justify-center shrink-0">
-                <MessageCircle className="w-5 h-5 text-[#25D366]" />
+              <div className="w-11 h-11 rounded-xl bg-success/15 flex items-center justify-center shrink-0">
+                <MessageCircle className="w-5 h-5 text-success" />
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-[10px] text-muted-foreground font-semibold uppercase tracking-wider">WhatsApp</p>
@@ -689,7 +689,7 @@ const AboutSection = ({ onNavigate, onBookClick, compact = false }: AboutSection
         <motion.button
           {...fade(0.48)}
           onClick={handleBook}
-          className="w-full rounded-2xl gradient-primary text-primary-foreground py-4 px-5 flex items-center justify-center gap-2 font-extrabold uppercase tracking-wider text-sm shadow-lg shadow-primary/30 active:scale-[0.98] transition-transform"
+          className="w-full rounded-2xl bg-primary text-primary-foreground py-4 px-5 flex items-center justify-center gap-2 font-extrabold uppercase tracking-wider text-sm shadow-lg shadow-primary/30 active:scale-[0.98] transition-transform"
         >
           <Calendar className="w-5 h-5" />
           {lang === 'en' ? 'Book a session' : 'Записаться на тренировку'}

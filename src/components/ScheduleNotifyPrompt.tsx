@@ -65,7 +65,7 @@ const ScheduleNotifyPrompt = ({ lang, notice, onClose }: Props) => {
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[110] flex items-center justify-center bg-black/60 backdrop-blur-sm"
+      className="fixed inset-0 z-[110] flex items-center justify-center bg-scrim/60"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
@@ -96,7 +96,7 @@ const ScheduleNotifyPrompt = ({ lang, notice, onClose }: Props) => {
               <button
                 onClick={send}
                 disabled={sending}
-                className="w-full gradient-primary text-primary-foreground text-sm font-bold py-3 rounded-xl active:scale-[0.98] transition-transform disabled:opacity-60"
+                className="w-full bg-primary text-primary-foreground text-sm font-bold py-3 rounded-xl active:scale-[0.98] transition-transform disabled:opacity-60"
               >
                 {en ? 'Send email' : 'Отправить на почту'}
               </button>

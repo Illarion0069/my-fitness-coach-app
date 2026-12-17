@@ -1,81 +1,138 @@
-@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter+Tight:wght@600;700;800&family=Oswald:wght@500;600&family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800&family=Inter:wght@300;400;500;600;700;800;900&display=swap');
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
+/* App-wide editorial system: warm ivory paper, ink type, thin rules, flat fills.
+   Every screen, portal and native control reads these root tokens; colour carries meaning
+   only through the semantic status, calendar, chart and macro tokens below. */
 @layer base {
   :root {
-    /* Light theme — white & orange */
-    --background: 0 0% 100%;
-    --foreground: 0 0% 8%;
-    --card: 0 0% 99%;
-    --card-foreground: 0 0% 8%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 0 0% 8%;
-    --primary: 8 85% 54%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 24 30% 96%;
-    --secondary-foreground: 0 0% 15%;
-    --muted: 0 0% 95%;
-    --muted-foreground: 0 0% 40%;
-    --accent: 8 85% 54%;
-    --accent-foreground: 0 0% 100%;
-    --destructive: 0 72% 51%;
-    --destructive-foreground: 0 0% 100%;
-    --border: 0 0% 90%;
-    --input: 0 0% 92%;
-    --ring: 8 85% 54%;
-    --radius: 1rem;
+    --background: 42 40% 94%;
+    --foreground: 30 10% 7%;
+    --card: 42 36% 96%;
+    --card-foreground: 30 10% 7%;
+    --popover: 42 36% 96%;
+    --popover-foreground: 30 10% 7%;
+    --primary: 30 10% 7%;
+    --primary-foreground: 42 40% 94%;
+    --secondary: 40 26% 88%;
+    --secondary-foreground: 30 10% 7%;
+    --muted: 40 26% 89%;
+    --muted-foreground: 32 8% 32%;
+    --accent: 40 26% 88%;
+    --accent-foreground: 30 10% 7%;
+    --border: 36 16% 74%;
+    --input: 36 12% 58%;
+    --ring: 30 10% 7%;
+    --radius: 0.125rem;
+    --scrim: 30 10% 7%;
+    --scrim-foreground: 42 40% 94%;
+
+    /* Status colours: always paired with an icon or text, never colour alone. */
+    --destructive: 4 74% 40%;
+    --destructive-foreground: 42 40% 96%;
+    --success: 150 62% 23%;
+    --success-foreground: 42 40% 96%;
+    --warning: 38 92% 28%;
+    --warning-foreground: 42 40% 96%;
+    --caution: 20 86% 36%;
+    --caution-foreground: 42 40% 96%;
+    --info: 214 72% 34%;
+    --info-foreground: 42 40% 96%;
+
+    /* Categorical colours for charts, calendar entry types, nutrition macros and reward tiers. */
+    --chart-1: 30 10% 7%;
+    --chart-2: 214 72% 34%;
+    --chart-3: 282 38% 38%;
+    --chart-4: 172 60% 26%;
+    --chart-5: 20 86% 36%;
+    --calendar-personal: 214 62% 38%;
+    --calendar-reload: 172 60% 26%;
+    --calendar-travel: 28 82% 36%;
+    --macro-protein: 150 62% 23%;
+    --macro-carbs: 38 92% 28%;
+    --macro-fat: 282 38% 38%;
+    --macro-fiber: 172 60% 26%;
+    --tier-bronze: 26 56% 40%;
+    --tier-silver: 40 4% 46%;
+    --tier-gold: 44 86% 36%;
+
     --body-surface: 32 13% 72%;
     --body-light: 0 0% 100%;
     --body-ghost: 170 30% 45%;
-    --calendar-personal: 210 75% 55%;
-    --calendar-reload: 170 65% 42%;
-    --calendar-travel: 30 85% 52%;
 
-    --sidebar-background: 0 0% 100%;
-    --sidebar-foreground: 0 0% 8%;
-    --sidebar-primary: 8 85% 54%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 0 0% 95%;
-    --sidebar-accent-foreground: 0 0% 8%;
-    --sidebar-border: 0 0% 90%;
-    --sidebar-ring: 8 85% 54%;
+    --sidebar-background: 42 40% 94%;
+    --sidebar-foreground: 30 10% 7%;
+    --sidebar-primary: 30 10% 7%;
+    --sidebar-primary-foreground: 42 40% 94%;
+    --sidebar-accent: 40 26% 88%;
+    --sidebar-accent-foreground: 30 10% 7%;
+    --sidebar-border: 36 16% 74%;
+    --sidebar-ring: 30 10% 7%;
   }
 
   .dark {
-    --background: 0 0% 5%;
-    --foreground: 30 20% 92%;
-    --card: 0 0% 10%;
-    --card-foreground: 30 20% 92%;
-    --popover: 0 0% 10%;
-    --popover-foreground: 30 20% 92%;
-    --primary: 8 85% 58%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 0 0% 15%;
-    --secondary-foreground: 30 10% 80%;
-    --muted: 0 0% 13%;
-    --muted-foreground: 0 0% 50%;
-    --accent: 8 85% 58%;
-    --accent-foreground: 0 0% 100%;
-    --destructive: 0 72% 51%;
-    --destructive-foreground: 0 0% 100%;
-    --border: 0 0% 16%;
-    --input: 0 0% 16%;
-    --ring: 8 85% 58%;
+    --background: 40 7% 7%;
+    --foreground: 42 32% 90%;
+    --card: 40 6% 10%;
+    --card-foreground: 42 32% 90%;
+    --popover: 40 6% 10%;
+    --popover-foreground: 42 32% 90%;
+    --primary: 42 32% 90%;
+    --primary-foreground: 40 7% 7%;
+    --secondary: 40 5% 15%;
+    --secondary-foreground: 42 32% 90%;
+    --muted: 40 5% 14%;
+    --muted-foreground: 40 10% 64%;
+    --accent: 40 5% 15%;
+    --accent-foreground: 42 32% 90%;
+    --border: 40 6% 26%;
+    --input: 40 6% 40%;
+    --ring: 42 32% 90%;
+    --scrim: 0 0% 0%;
+    --scrim-foreground: 42 32% 90%;
+
+    --destructive: 4 82% 66%;
+    --destructive-foreground: 40 7% 7%;
+    --success: 146 52% 60%;
+    --success-foreground: 40 7% 7%;
+    --warning: 42 90% 60%;
+    --warning-foreground: 40 7% 7%;
+    --caution: 24 92% 64%;
+    --caution-foreground: 40 7% 7%;
+    --info: 212 86% 72%;
+    --info-foreground: 40 7% 7%;
+
+    --chart-1: 42 32% 90%;
+    --chart-2: 212 86% 72%;
+    --chart-3: 284 56% 76%;
+    --chart-4: 170 48% 58%;
+    --chart-5: 24 92% 64%;
+    --calendar-personal: 212 80% 68%;
+    --calendar-reload: 170 48% 58%;
+    --calendar-travel: 30 88% 62%;
+    --macro-protein: 146 52% 60%;
+    --macro-carbs: 42 90% 60%;
+    --macro-fat: 284 56% 76%;
+    --macro-fiber: 170 48% 58%;
+    --tier-bronze: 26 60% 58%;
+    --tier-silver: 40 6% 72%;
+    --tier-gold: 46 88% 60%;
+
     --body-surface: 32 13% 72%;
     --body-light: 0 0% 100%;
     --body-ghost: 170 35% 65%;
 
-    --sidebar-background: 0 0% 5%;
-    --sidebar-foreground: 30 20% 92%;
-    --sidebar-primary: 8 85% 58%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 0 0% 13%;
-    --sidebar-accent-foreground: 30 20% 92%;
-    --sidebar-border: 0 0% 16%;
-    --sidebar-ring: 8 85% 58%;
+    --sidebar-background: 40 7% 7%;
+    --sidebar-foreground: 42 32% 90%;
+    --sidebar-primary: 42 32% 90%;
+    --sidebar-primary-foreground: 40 7% 7%;
+    --sidebar-accent: 40 5% 15%;
+    --sidebar-accent-foreground: 42 32% 90%;
+    --sidebar-border: 40 6% 26%;
+    --sidebar-ring: 42 32% 90%;
   }
 }
 
@@ -83,37 +140,83 @@
   * {
     @apply border-border;
   }
+  html {
+    accent-color: hsl(var(--primary));
+    scrollbar-color: hsl(var(--border)) transparent;
+    -webkit-tap-highlight-color: transparent;
+  }
   body {
     @apply bg-background text-foreground;
     font-family: 'Inter', -apple-system, sans-serif;
+    font-variant-numeric: tabular-nums;
     -webkit-font-smoothing: antialiased;
     transition: background-color 0.25s ease, color 0.25s ease;
   }
   h1, h2, h3 {
-    font-family: 'Bebas Neue', 'Oswald', 'Inter', sans-serif;
-    letter-spacing: 0.04em;
+    font-family: 'Inter Tight', 'Inter', -apple-system, sans-serif;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    font-variant-numeric: proportional-nums;
+  }
+  ::selection {
+    background: hsl(var(--foreground));
+    color: hsl(var(--background));
+  }
+  /* Keyboard focus is always a visible ink ring, including on plain buttons and links. */
+  :where(a, button, summary, [role="button"], [tabindex]):focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+  }
+  /* Native fields and pickers follow the paper/ink theme. */
+  :where(input, textarea, select) {
+    color: hsl(var(--foreground));
+    caret-color: hsl(var(--foreground));
+  }
+  :where(input, textarea)::placeholder {
+    color: hsl(var(--muted-foreground));
+    opacity: 1;
+  }
+  :where(select, option, optgroup) {
+    background-color: hsl(var(--background));
+    color: hsl(var(--foreground));
+  }
+  input:-webkit-autofill {
+    -webkit-text-fill-color: hsl(var(--foreground));
+    box-shadow: 0 0 0 1000px hsl(var(--background)) inset;
+  }
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-thumb { background: hsl(var(--border)); }
+  ::-webkit-scrollbar-track { background: transparent; }
+}
+
+@layer components {
+  .hero-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    column-gap: 1rem;
+    row-gap: 1.25rem;
+    grid-template-areas: "title title" "photo intro" "cta cta" "facts facts";
+  }
+  .hero-grid-title { grid-area: title; }
+  .hero-grid-photo { grid-area: photo; }
+  .hero-grid-intro { grid-area: intro; }
+  .hero-grid-cta { grid-area: cta; }
+  .hero-grid-facts { grid-area: facts; }
+  @media (min-width: 768px) {
+    .hero-grid {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      grid-template-rows: auto auto auto 1fr;
+      column-gap: 3rem;
+      row-gap: 1.75rem;
+      grid-template-areas: "title photo" "intro photo" "cta photo" "facts photo";
+    }
+    /* The portrait file is 896px wide: never stretch it past its sharp size. */
+    .hero-grid-photo { width: 100%; max-width: 520px; justify-self: end; }
+    .hero-grid-facts { align-self: end; }
   }
 }
 
 @layer utilities {
-  .glass {
-    @apply bg-card/80 backdrop-blur-xl border border-border/50;
-  }
-  .gradient-primary {
-    background: linear-gradient(135deg, hsl(8 85% 58%), hsl(20 80% 52%));
-  }
-  .gradient-dark {
-    background: linear-gradient(180deg, hsl(var(--background)), hsl(var(--card)));
-  }
-  .text-gradient {
-    background: linear-gradient(135deg, hsl(8 85% 58%), hsl(25 80% 55%));
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-  }
-  .glow-primary {
-    box-shadow: 0 0 30px -5px hsl(var(--primary) / 0.35);
-  }
   .scrollbar-hide {
     -ms-overflow-style: none;
     scrollbar-width: none;
@@ -121,9 +224,12 @@
   .scrollbar-hide::-webkit-scrollbar {
     display: none;
   }
-  .font-heading {
-    font-family: 'Bebas Neue', 'Oswald', 'Inter', sans-serif;
-    letter-spacing: 0.04em;
+  .font-heading,
+  .font-display {
+    font-family: 'Inter Tight', 'Inter', -apple-system, sans-serif;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    font-variant-numeric: proportional-nums;
   }
 }
 
@@ -164,14 +270,13 @@
 .anatomy-pin-active {
   transform: scale(1.4);
   background: hsl(var(--primary));
-  box-shadow: 0 0 0 5px hsl(var(--primary) / .2), 0 0 16px hsl(var(--primary) / .3);
+  box-shadow: 0 0 0 4px hsl(var(--primary) / .2);
 }
 .anatomy-selection {
-  filter: drop-shadow(0 0 3px hsl(var(--primary) / .5));
   transition: opacity .2s ease;
 }
 .body-value-strip {
-  background: linear-gradient(100deg, hsl(var(--secondary)), hsl(var(--background)));
+  background: hsl(var(--secondary));
 }
 @media (prefers-reduced-motion: reduce) {
   .anatomy-pin, .anatomy-selection { transition: none; }
@@ -191,93 +296,3 @@
     display: block;
   }
 }
-
-/* ── Public marketing surface ("mkt"): Swiss editorial poster — warm ivory paper, ink type,
-   fine rules, flat fills. Scoped by class so dashboards, modals and the trainer workspace
-   keep the app's own palette. ── */
-@layer base {
-  .mkt {
-    --background: 42 40% 94%;
-    --foreground: 30 10% 7%;
-    --card: 42 36% 96%;
-    --card-foreground: 30 10% 7%;
-    --popover: 42 36% 96%;
-    --popover-foreground: 30 10% 7%;
-    --primary: 30 10% 7%;
-    --primary-foreground: 42 40% 94%;
-    --secondary: 40 26% 88%;
-    --secondary-foreground: 30 10% 7%;
-    --muted: 40 26% 89%;
-    --muted-foreground: 32 8% 32%;
-    --accent: 40 26% 88%;
-    --accent-foreground: 30 10% 7%;
-    --border: 36 16% 74%;
-    --input: 36 16% 74%;
-    --ring: 30 10% 7%;
-    --radius: 0.125rem;
-    color: hsl(var(--foreground));
-  }
-  .dark .mkt {
-    --background: 40 7% 7%;
-    --foreground: 42 32% 90%;
-    --card: 40 6% 10%;
-    --card-foreground: 42 32% 90%;
-    --popover: 40 6% 10%;
-    --popover-foreground: 42 32% 90%;
-    --primary: 42 32% 90%;
-    --primary-foreground: 40 7% 7%;
-    --secondary: 40 5% 15%;
-    --secondary-foreground: 42 32% 90%;
-    --muted: 40 5% 14%;
-    --muted-foreground: 40 10% 64%;
-    --accent: 40 5% 15%;
-    --accent-foreground: 42 32% 90%;
-    --border: 40 6% 26%;
-    --input: 40 6% 26%;
-    --ring: 42 32% 90%;
-  }
-}
-
-@layer components {
-  .mkt-hero {
-    display: grid;
-    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
-    column-gap: 1rem;
-    row-gap: 1.25rem;
-    grid-template-areas: "title title" "photo intro" "cta cta" "facts facts";
-  }
-  .mkt-hero-title { grid-area: title; }
-  .mkt-hero-photo { grid-area: photo; }
-  .mkt-hero-intro { grid-area: intro; }
-  .mkt-hero-cta { grid-area: cta; }
-  .mkt-hero-facts { grid-area: facts; }
-  @media (min-width: 768px) {
-    .mkt-hero {
-      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-      grid-template-rows: auto auto auto 1fr;
-      column-gap: 3rem;
-      row-gap: 1.75rem;
-      grid-template-areas: "title photo" "intro photo" "cta photo" "facts photo";
-    }
-    /* The portrait file is 896px wide: never stretch it past its sharp size. */
-    .mkt-hero-photo { width: 100%; max-width: 520px; justify-self: end; }
-    .mkt-hero-facts { align-self: end; }
-  }
-}
-
-/* Headings: tight bold sans with Cyrillic, replacing the app's condensed display face here only. */
-.mkt h1, .mkt h2, .mkt h3, .mkt .font-heading {
-  font-family: 'Inter Tight', 'Inter', -apple-system, sans-serif;
-  font-weight: 800;
-  letter-spacing: -0.035em;
-}
-
-/* Flatten the app's glow, gradient and soft-corner helpers inside the marketing surface. */
-.mkt .gradient-primary { background: hsl(var(--primary)); }
-.mkt .glow-primary { box-shadow: none; }
-.mkt .text-gradient {
-  background: none;
-  -webkit-text-fill-color: currentColor;
-  color: hsl(var(--foreground));
-}
-.mkt .rounded-xl, .mkt .rounded-2xl, .mkt .rounded-3xl { border-radius: 2px; }

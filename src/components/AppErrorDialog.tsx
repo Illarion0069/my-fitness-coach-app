@@ -80,7 +80,7 @@ const AppErrorDialog = () => {
     <AnimatePresence>
       {payload && (
         <motion.div
-          className="fixed inset-0 z-[120] flex items-center justify-center p-5 bg-background/80 backdrop-blur-sm"
+          className="fixed inset-0 z-[120] flex items-center justify-center p-5 bg-background"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -94,7 +94,7 @@ const AppErrorDialog = () => {
               animate={{ y: 0, rotate: -14, scale: 1, opacity: 1 }}
               transition={{ delay: 0.06, type: 'spring', stiffness: 260, damping: 18 }}
             >
-              <div className="h-24 w-24 overflow-hidden rounded-full border-2 border-destructive/50 bg-card shadow-[0_10px_28px_-8px_hsl(var(--destructive)/0.6)]">
+              <div className="h-24 w-24 overflow-hidden rounded-full border-2 border-destructive/50 bg-card">
                 <img
                   src={headSad}
                   alt=""

@@ -113,7 +113,7 @@ const CountryCodeSelect = ({ value, onChange, phoneNumber, onPhoneChange, placeh
                 value={search}
                 onChange={e => setSearch(e.target.value)}
                 placeholder="Search..."
-                className="w-full bg-secondary/50 border border-border/50 rounded-lg px-3 py-1.5 text-xs placeholder:text-muted-foreground focus:outline-none focus:border-primary/50"
+                className="w-full bg-background border border-input rounded-lg px-3 py-1.5 text-xs placeholder:text-muted-foreground focus:outline-none focus:border-foreground"
                 autoFocus
               />
             </div>
@@ -142,7 +142,7 @@ const CountryCodeSelect = ({ value, onChange, phoneNumber, onPhoneChange, placeh
           const val = e.target.value.replace(/[^\d]/g, '');
           onPhoneChange(val);
         }}
-        className="flex-1 bg-secondary/50 border border-border/50 rounded-xl px-4 py-3 text-sm placeholder:text-muted-foreground focus:outline-none focus:border-primary/50"
+        className="min-w-0 flex-1 bg-background border border-input rounded-xl px-4 py-3 text-sm placeholder:text-muted-foreground focus:outline-none focus:border-foreground"
         maxLength={15}
       />
     </div>

@@ -36,8 +36,8 @@ const FIELDS = [
 
 const TrendIcon = ({ current, previous }: { current: number | null; previous: number | null }) => {
   if (current == null || previous == null) return null;
-  if (current < previous) return <TrendingDown className="w-3 h-3 text-green-400" />;
-  if (current > previous) return <TrendingUp className="w-3 h-3 text-red-400" />;
+  if (current < previous) return <TrendingDown className="w-3 h-3 text-success" />;
+  if (current > previous) return <TrendingUp className="w-3 h-3 text-destructive" />;
   return <Minus className="w-3 h-3 text-muted-foreground" />;
 };
 

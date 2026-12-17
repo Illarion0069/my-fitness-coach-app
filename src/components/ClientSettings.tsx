@@ -219,7 +219,7 @@ const ClientSettings = ({
     return (profile?.full_name || fullName || '?').slice(0, 2).toUpperCase();
   })();
 
-  const inputCls = 'w-full bg-background border border-border/50 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-primary';
+  const inputCls = 'w-full bg-background border border-input rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-foreground';
 
   return (
     <div>
@@ -234,7 +234,7 @@ const ClientSettings = ({
               {avatarUrl ? (
                 <StoredAvatarImg url={avatarUrl} alt={en ? 'Profile photo' : 'Фото профиля'} className="w-full h-full object-cover" />
               ) : (
-                <div className="w-full h-full gradient-primary flex items-center justify-center">
+                <div className="w-full h-full bg-primary flex items-center justify-center">
                   <span className="text-primary-foreground font-extrabold">{initials}</span>
                 </div>
               )}

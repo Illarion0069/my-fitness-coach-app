@@ -182,7 +182,7 @@ const TestSection = ({ onLoginClick, testType = 'baseline', onClose, autoCloseAf
         <span className="font-bold text-foreground">{percentage}%</span>
       </div>
       <div className="relative h-2.5 rounded-full bg-secondary overflow-hidden">
-        <div className="absolute h-full rounded-full gradient-primary transition-all duration-1000" style={{ width: `${percentage}%` }} />
+        <div className="absolute h-full rounded-full bg-primary transition-all duration-1000" style={{ width: `${percentage}%` }} />
         <div className="absolute top-0 h-full w-0.5 bg-foreground/50" style={{ left: '80%' }} />
       </div>
       <div className="flex justify-end">
@@ -204,7 +204,7 @@ const TestSection = ({ onLoginClick, testType = 'baseline', onClose, autoCloseAf
             exit={{ opacity: 0, y: -20 }}
             className="flex flex-col items-center justify-center min-h-[70vh] text-center"
           >
-            <div className="w-20 h-20 rounded-2xl gradient-primary flex items-center justify-center mb-6 glow-primary">
+            <div className="w-20 h-20 rounded-2xl bg-primary flex items-center justify-center mb-6">
               <Activity className="w-10 h-10 text-primary-foreground" />
             </div>
             <h2 className="text-2xl font-extrabold uppercase tracking-tight mb-3">{t(test.title)}</h2>
@@ -212,7 +212,7 @@ const TestSection = ({ onLoginClick, testType = 'baseline', onClose, autoCloseAf
 
             <button
               onClick={handleStart}
-              className="group flex items-center gap-2 gradient-primary text-primary-foreground font-bold px-10 py-3.5 rounded-2xl text-sm uppercase tracking-wider glow-primary hover:scale-105 transition-transform"
+              className="group flex items-center gap-2 bg-primary text-primary-foreground font-bold px-10 py-3.5 rounded-2xl text-sm uppercase tracking-wider transition-transform"
             >
               {t(test.start)}
               <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
@@ -278,7 +278,7 @@ const TestSection = ({ onLoginClick, testType = 'baseline', onClose, autoCloseAf
             <button
               onClick={handleInfoSubmit}
               disabled={name.trim().length < 2}
-              className="mt-8 gradient-primary text-primary-foreground font-bold py-3.5 px-8 rounded-2xl text-sm uppercase tracking-wider glow-primary hover:scale-105 transition-transform disabled:opacity-40 disabled:hover:scale-100"
+              className="mt-8 bg-primary text-primary-foreground font-bold py-3.5 px-8 rounded-2xl text-sm uppercase tracking-wider transition-transform disabled:opacity-40"
             >
               {t(test.next)}
             </button>
@@ -317,7 +317,7 @@ const TestSection = ({ onLoginClick, testType = 'baseline', onClose, autoCloseAf
                 <ArrowLeft className="w-5 h-5" />
               </button>
               <div className="flex-1 h-2 rounded-full bg-secondary overflow-hidden">
-                <div className="h-full gradient-primary rounded-full transition-all duration-500" style={{ width: `${((currentQ + 1) / totalQuestions) * 100}%` }} />
+                <div className="h-full bg-primary rounded-full transition-all duration-500" style={{ width: `${((currentQ + 1) / totalQuestions) * 100}%` }} />
               </div>
               <span className="text-xs text-muted-foreground font-bold">{currentQ + 1}/{totalQuestions}</span>
             </div>
@@ -348,20 +348,20 @@ const TestSection = ({ onLoginClick, testType = 'baseline', onClose, autoCloseAf
             <h2 className="text-2xl font-extrabold uppercase tracking-tight mb-6">{t(test.resultTitle)}</h2>
 
             <div className="flex gap-8 mb-6">
-              <ScoreRing percentage={nutritionPct} label={t(sectionALabel)} icon={Apple} color="hsl(8, 85%, 58%)" />
-              <ScoreRing percentage={healthPct} label={t(sectionBLabel)} icon={Heart} color="hsl(8, 85%, 58%)" />
+              <ScoreRing percentage={nutritionPct} label={t(sectionALabel)} icon={Apple} color="hsl(var(--primary))" />
+              <ScoreRing percentage={healthPct} label={t(sectionBLabel)} icon={Heart} color="hsl(var(--primary))" />
             </div>
 
             <div className="bg-card rounded-2xl p-4 w-full max-w-sm mb-4 border border-border/50">
               <div className="flex items-center justify-between mb-2">
                 <span className="text-sm font-extrabold">{lang === 'en' ? 'Overall Score' : 'Общая оценка'}</span>
-                <span className="text-xl font-extrabold text-gradient">{overallPct}%</span>
+                <span className="text-xl font-extrabold text-foreground">{overallPct}%</span>
               </div>
               <span className={`text-xs font-bold px-2.5 py-1 rounded-lg ${
-                overallPct >= 80 ? 'bg-green-500/20 text-green-400' :
-                overallPct >= 60 ? 'bg-yellow-500/20 text-yellow-400' :
-                overallPct >= 40 ? 'bg-orange-500/20 text-orange-400' :
-                'bg-red-500/20 text-red-400'
+                overallPct >= 80 ? 'bg-success/20 text-success' :
+                overallPct >= 60 ? 'bg-warning/20 text-warning' :
+                overallPct >= 40 ? 'bg-caution/20 text-caution' :
+                'bg-destructive/20 text-destructive'
               }`}>{t(getLevel(overallPct))}</span>
             </div>
 
@@ -378,7 +378,7 @@ const TestSection = ({ onLoginClick, testType = 'baseline', onClose, autoCloseAf
                 <div className="w-full max-w-sm space-y-3 mb-4">
                   <div className="bg-card rounded-2xl p-4 border border-border/50">
                     <div className="flex items-center gap-2 mb-2">
-                      <Apple className="w-4 h-4 text-green-400" />
+                      <Apple className="w-4 h-4 text-success" />
                       <span className="text-sm font-extrabold">{t(sectionALabel)}</span>
                     </div>
                     <p className="text-xs text-muted-foreground leading-relaxed">{t(getWhoComparison(nutritionPct, 'nutrition'))}</p>
@@ -406,7 +406,7 @@ const TestSection = ({ onLoginClick, testType = 'baseline', onClose, autoCloseAf
                 <p className="text-xs text-muted-foreground mb-3 text-center">{t(test.saveResults)}</p>
                 <button
                   onClick={() => onLoginClick?.()}
-                  className="w-full flex items-center justify-center gap-2 gradient-primary text-primary-foreground font-bold py-3 rounded-xl text-sm glow-primary hover:scale-[1.02] transition-transform"
+                  className="w-full flex items-center justify-center gap-2 bg-primary text-primary-foreground font-bold py-3 rounded-xl text-sm transition-transform"
                 >
                   <UserPlus className="w-4 h-4" />
                   {t(test.register)}
@@ -435,7 +435,7 @@ const TestSection = ({ onLoginClick, testType = 'baseline', onClose, autoCloseAf
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.35 }}
-            className="fixed inset-0 z-[60] flex items-center justify-center bg-background/80 backdrop-blur-md"
+            className="fixed inset-0 z-[60] flex items-center justify-center bg-background"
           >
             <motion.div
               initial={{ scale: 0.6, opacity: 0, y: 20 }}
@@ -447,7 +447,7 @@ const TestSection = ({ onLoginClick, testType = 'baseline', onClose, autoCloseAf
               <motion.div
                 animate={{ rotate: [0, -8, 8, -4, 4, 0], scale: [1, 1.08, 1] }}
                 transition={{ duration: 1.2, ease: 'easeInOut' }}
-                className="relative w-24 h-24 rounded-3xl gradient-primary glow-primary flex items-center justify-center mb-5"
+                className="relative w-24 h-24 rounded-3xl bg-primary flex items-center justify-center mb-5"
               >
                 <CheckCircle2 className="w-12 h-12 text-primary-foreground" strokeWidth={2.5} />
                 <motion.div

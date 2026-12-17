@@ -13,8 +13,8 @@ interface GoldRewardCelebrationProps {
 /* ═══════════ Firework burst ═══════════ */
 const FireworkBurst = ({ x, y, delay, size = 1 }: { x: number; y: number; delay: number; size?: number }) => {
   const colors = [
-    'hsl(48, 96%, 53%)', 'hsl(36, 100%, 50%)', 'hsl(0, 84%, 60%)',
-    'hsl(280, 87%, 65%)', 'hsl(142, 71%, 45%)', 'hsl(217, 91%, 60%)',
+    'hsl(var(--tier-gold))', 'hsl(var(--tier-gold))', 'hsl(var(--destructive))',
+    'hsl(var(--macro-fat))', 'hsl(var(--success))', 'hsl(var(--info))',
   ];
   const rays = 12;
   return (
@@ -39,7 +39,6 @@ const FireworkBurst = ({ x, y, delay, size = 1 }: { x: number; y: number; delay:
               width: 4 + Math.random() * 4,
               height: 4 + Math.random() * 4,
               backgroundColor: color,
-              boxShadow: `0 0 6px ${color}, 0 0 12px ${color}`,
             }}
           />
         );
@@ -67,7 +66,7 @@ const SparkleRain = () => (
       const delay = Math.random() * 2;
       const duration = 2 + Math.random() * 2;
       const size = 2 + Math.random() * 3;
-      const color = Math.random() > 0.5 ? 'hsl(48, 96%, 53%)' : 'hsl(36, 100%, 60%)';
+      const color = Math.random() > 0.5 ? 'hsl(var(--tier-gold))' : 'hsl(var(--tier-gold))';
       return (
         <motion.div
           key={i}
@@ -82,7 +81,6 @@ const SparkleRain = () => (
             width: size, height: size,
             borderRadius: '50%',
             backgroundColor: color,
-            boxShadow: `0 0 4px ${color}`,
             left: 0, top: 0,
           }}
         />
@@ -93,9 +91,9 @@ const SparkleRain = () => (
 
 /* ═══════════ Confetti pieces ═══════════ */
 const CONFETTI_COLORS = [
-  'hsl(48, 96%, 53%)', 'hsl(36, 100%, 50%)', 'hsl(142, 71%, 45%)',
-  'hsl(217, 91%, 60%)', 'hsl(280, 87%, 65%)', 'hsl(0, 84%, 60%)',
-  'hsl(48, 100%, 67%)', 'hsl(330, 80%, 60%)',
+  'hsl(var(--tier-gold))', 'hsl(var(--tier-gold))', 'hsl(var(--success))',
+  'hsl(var(--info))', 'hsl(var(--macro-fat))', 'hsl(var(--destructive))',
+  'hsl(var(--tier-gold))', 'hsl(var(--caution))',
 ];
 
 const ConfettiPiece = ({ delay, startX }: { delay: number; startX: number }) => {
@@ -162,7 +160,7 @@ const GoldRewardCelebration = ({ show, onDismiss, weeksCount = 3 }: GoldRewardCe
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            className="absolute inset-0 bg-background/90 backdrop-blur-lg"
+            className="absolute inset-0 bg-background"
           />
 
           {/* Pulsing golden aura */}
@@ -197,11 +195,8 @@ const GoldRewardCelebration = ({ show, onDismiss, weeksCount = 3 }: GoldRewardCe
             animate={{ scale: 1, opacity: 1, y: 0 }}
             exit={{ scale: 0.2, opacity: 0, y: 60 }}
             transition={{ type: 'spring', damping: 14, stiffness: 200, delay: 0.15 }}
-            className="relative bg-card border border-yellow-500/40 rounded-3xl p-8 mx-6 max-w-sm w-full text-center overflow-hidden"
+            className="relative bg-card border border-tier-gold rounded-3xl p-8 mx-6 max-w-sm w-full text-center overflow-hidden"
             onClick={e => e.stopPropagation()}
-            style={{
-              boxShadow: '0 0 80px hsla(48,96%,53%,0.2), 0 0 40px hsla(48,96%,53%,0.1), 0 25px 60px hsla(0,0%,0%,0.4)',
-            }}
           >
             {/* Rotating shimmer */}
             <motion.div
@@ -234,8 +229,7 @@ const GoldRewardCelebration = ({ show, onDismiss, weeksCount = 3 }: GoldRewardCe
                 animate={{ scale: [1, 1.08, 1], rotate: [0, 2, -2, 0] }}
                 transition={{ repeat: Infinity, duration: 3, ease: 'easeInOut' }}
               >
-                <div className="w-24 h-24 mx-auto rounded-2xl overflow-hidden border-2 border-yellow-500/50 shadow-xl"
-                  style={{ boxShadow: '0 0 30px hsla(48,96%,53%,0.3)' }}
+                <div className="w-24 h-24 mx-auto rounded-2xl overflow-hidden border-2 border-warning/50 shadow-xl"
                 >
                   <img src={achievementLogo} alt="Achievement" className="w-full h-full object-cover" />
                 </div>
@@ -249,7 +243,7 @@ const GoldRewardCelebration = ({ show, onDismiss, weeksCount = 3 }: GoldRewardCe
                   className="absolute inset-0"
                   style={{ transformOrigin: 'center center' }}
                 >
-                  <Star className="absolute -top-4 left-1/2 -translate-x-1/2 text-yellow-400"
+                  <Star className="absolute -top-4 left-1/2 -translate-x-1/2 text-warning"
                     style={{ width: 8 + i * 2, height: 8 + i * 2 }} fill="currentColor" />
                 </motion.div>
               ))}
@@ -258,7 +252,7 @@ const GoldRewardCelebration = ({ show, onDismiss, weeksCount = 3 }: GoldRewardCe
                 animate={{ scale: [1, 1.3, 1], opacity: [0.5, 1, 0.5] }}
                 transition={{ duration: 2, repeat: Infinity }}
               >
-                <Sparkles className="absolute -top-3 -right-4 w-7 h-7 text-yellow-400" />
+                <Sparkles className="absolute -top-3 -right-4 w-7 h-7 text-warning" />
               </motion.div>
               <motion.div
                 animate={{ scale: [1, 1.4, 1], opacity: [0.4, 1, 0.4] }}
@@ -300,12 +294,12 @@ const GoldRewardCelebration = ({ show, onDismiss, weeksCount = 3 }: GoldRewardCe
               initial={{ opacity: 0, scale: 0.8 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ delay: 0.7 }}
-              className="inline-flex items-center gap-2 bg-yellow-500/10 border border-yellow-500/20 rounded-xl px-5 py-2.5 mb-6"
+              className="inline-flex items-center gap-2 bg-warning/10 border border-warning/20 rounded-xl px-5 py-2.5 mb-6"
             >
               <motion.span
                 animate={{ scale: [1, 1.3, 1] }}
                 transition={{ duration: 1.5, repeat: Infinity }}
-                className="text-sm font-extrabold text-yellow-500"
+                className="text-sm font-extrabold text-warning"
               >+1</motion.span>
               <span className="text-xs text-muted-foreground font-medium">
                 {lang === 'en' ? 'session added to your package' : 'тренировка добавлена в пакет'}
@@ -319,7 +313,7 @@ const GoldRewardCelebration = ({ show, onDismiss, weeksCount = 3 }: GoldRewardCe
               whileTap={{ scale: 0.95 }}
               onClick={onDismiss}
               className="w-full py-3.5 rounded-xl font-bold text-sm text-primary-foreground"
-              style={{ background: 'linear-gradient(135deg, hsl(48,96%,45%), hsl(36,100%,50%))' }}
+              style={{ background: 'hsl(var(--primary))' }}
             >
               {lang === 'en' ? '🎉 Amazing!' : '🎉 Потрясающе!'}
             </motion.button>

@@ -77,8 +77,8 @@ const OnboardingModal = ({ open, onClose, onOpenBooking, onNavigateToTest, booki
         'A quick assessment helps me create the perfect program for your goals and health.',
         'Быстрая оценка поможет мне составить идеальную программу под твои цели и здоровье.'
       ),
-      color: 'text-emerald-400',
-      bg: 'bg-emerald-500/15',
+      color: 'text-success',
+      bg: 'bg-success/15',
     },
   ];
 
@@ -104,7 +104,7 @@ const OnboardingModal = ({ open, onClose, onOpenBooking, onNavigateToTest, booki
                     initial={{ width: 0 }}
                     animate={{ width: i < step ? '100%' : i === step ? '50%' : '0%' }}
                     transition={{ duration: 0.5 }}
-                    className="h-full rounded-full gradient-primary"
+                    className="h-full rounded-full bg-primary"
                   />
                 </div>
               ))}
@@ -133,7 +133,7 @@ const OnboardingModal = ({ open, onClose, onOpenBooking, onNavigateToTest, booki
                   className={`w-24 h-24 rounded-3xl ${currentStep.bg} flex items-center justify-center mx-auto mb-8`}
                 >
                   {(step === 0 && bookingDone) ? (
-                    <CheckCircle className="w-12 h-12 text-emerald-400" />
+                    <CheckCircle className="w-12 h-12 text-success" />
                   ) : (
                     <Icon className={`w-12 h-12 ${currentStep.color}`} />
                   )}
@@ -164,9 +164,9 @@ const OnboardingModal = ({ open, onClose, onOpenBooking, onNavigateToTest, booki
                       <motion.div
                         initial={{ scale: 0.8 }}
                         animate={{ scale: 1 }}
-                        className="bg-emerald-500/10 border border-emerald-500/30 rounded-2xl p-4"
+                        className="bg-success/10 border border-success/30 rounded-2xl p-4"
                       >
-                        <p className="text-sm font-bold text-emerald-400 flex items-center justify-center gap-2">
+                        <p className="text-sm font-bold text-success flex items-center justify-center gap-2">
                           <CheckCircle className="w-4 h-4" />
                           {t('Session booked!', 'Тренировка забронирована!')}
                         </p>
@@ -178,7 +178,7 @@ const OnboardingModal = ({ open, onClose, onOpenBooking, onNavigateToTest, booki
                             e.stopPropagation();
                             onOpenBooking();
                           }}
-                          className="w-full gradient-primary text-primary-foreground font-bold py-4 rounded-2xl flex items-center justify-center gap-3 text-base hover:scale-[1.01] active:scale-[0.99] transition-all"
+                          className="w-full bg-primary text-primary-foreground font-bold py-4 rounded-2xl flex items-center justify-center gap-3 text-base active:scale-[0.99] transition-all"
                         >
                           <CalendarDays className="w-5 h-5" />
                           {t('Book a Session', 'Забронировать тренировку')}
@@ -202,7 +202,7 @@ const OnboardingModal = ({ open, onClose, onOpenBooking, onNavigateToTest, booki
                         handleComplete();
                         onNavigateToTest();
                       }}
-                      className="w-full gradient-primary text-primary-foreground font-bold py-4 rounded-2xl flex items-center justify-center gap-3 text-base hover:scale-[1.01] active:scale-[0.99] transition-all"
+                      className="w-full bg-primary text-primary-foreground font-bold py-4 rounded-2xl flex items-center justify-center gap-3 text-base active:scale-[0.99] transition-all"
                     >
                       <ClipboardCheck className="w-5 h-5" />
                       {t('Take the Test', 'Пройти тест')}

@@ -11,9 +11,9 @@ const TIER_IMG: Record<Exclude<Tier, null>, string> = {
 };
 
 const TIER_RING: Record<Exclude<Tier, null>, string> = {
-  bronze: 'shadow-[0_0_0_2px_#cd7f32,0_0_12px_rgba(205,127,50,0.6)]',
-  silver: 'shadow-[0_0_0_2px_#c0c0c0,0_0_12px_rgba(192,192,192,0.7)]',
-  gold: 'shadow-[0_0_0_2px_#ffd700,0_0_14px_rgba(255,215,0,0.85)]',
+  bronze: 'ring-2 ring-tier-bronze',
+  silver: 'ring-2 ring-tier-silver',
+  gold: '',
 };
 
 /**
@@ -58,7 +58,7 @@ const AvatarTierBadge = ({ tier, size = 22, className = '', onClick, hint = fals
       <img
         src={TIER_IMG[tier]}
         alt={`${tier} tier`}
-        className="w-full h-full object-contain drop-shadow-[0_2px_4px_rgba(0,0,0,0.5)]"
+        className="w-full h-full object-contain"
       />
     </Tag>
   );

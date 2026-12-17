@@ -203,13 +203,13 @@ const ClientSchedule = ({ userId, clientName, clientEmail, lang, onSessionChange
                 type="date"
                 value={date}
                 onChange={e => setDate(e.target.value)}
-                className="flex-1 bg-background border border-border/50 rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:border-primary/50"
+                className="flex-1 bg-background border border-input rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:border-foreground"
               />
               <input
                 type="time"
                 value={time}
                 onChange={e => setTime(e.target.value)}
-                className="w-24 bg-background border border-border/50 rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:border-primary/50"
+                className="w-24 bg-background border border-input rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:border-foreground"
               />
             </div>
           ) : (
@@ -229,7 +229,7 @@ const ClientSchedule = ({ userId, clientName, clientEmail, lang, onSessionChange
                 type="time"
                 value={recurTime}
                 onChange={e => setRecurTime(e.target.value)}
-                className="w-full bg-background border border-border/50 rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:border-primary/50"
+                className="w-full bg-background border border-input rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:border-foreground"
                 placeholder={lang === 'en' ? 'Time (optional)' : 'Время (необязательно)'}
               />
             </div>
@@ -238,7 +238,7 @@ const ClientSchedule = ({ userId, clientName, clientEmail, lang, onSessionChange
           <button
             onClick={addSession}
             disabled={mode === 'once' && !date}
-            className="w-full gradient-primary text-primary-foreground text-xs font-bold py-2 rounded-lg disabled:opacity-50"
+            className="w-full bg-primary text-primary-foreground text-xs font-bold py-2 rounded-lg disabled:opacity-50"
           >
             {lang === 'en' ? 'Add' : 'Добавить'}
           </button>

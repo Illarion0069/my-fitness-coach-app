@@ -71,8 +71,6 @@ const AppContent = () => {
   const websiteNavigation = true; // single page for guests, clients and trainer
   const publicDesktop = isDesktop && websiteNavigation;
   const singlePagePublic = websiteNavigation && ['home', 'pricing', 'about'].includes(activeSection);
-  // The marketing look applies while the home section shows the public site, not a client's dashboard.
-  const marketingSurface = singlePagePublic && !(user && (!optimisticIsTrainer || clientPreview));
 
   useEffect(() => {
     const query = window.matchMedia('(min-width: 768px)');
@@ -319,7 +317,7 @@ const AppContent = () => {
           <LanguageSwitch />
         </div>
       )}
-      {!publicDesktop && <BottomNav marketing={marketingSurface} active={singlePagePublic ? publicAnchor : activeSection} onNavigate={handleNavigate} showAdmin={effectiveIsTrainer} showShop={false} />}
+      {!publicDesktop && <BottomNav active={singlePagePublic ? publicAnchor : activeSection} onNavigate={handleNavigate} showAdmin={effectiveIsTrainer} showShop={false} />}
       {!effectiveIsTrainer && <FloatingContactButton />}
       <ConsentBanner />
       {/* swipe hint removed: single-page for everyone */}
@@ -343,7 +341,7 @@ const AppContent = () => {
             className={`px-2 py-3 rounded-l-xl text-[10px] font-bold shadow-lg transition-all active:scale-95 writing-vertical ${
               clientPreview
                 ? 'bg-destructive text-destructive-foreground animate-pulse'
-                : 'bg-muted/90 text-muted-foreground border border-r-0 border-border/50 backdrop-blur-sm'
+                : 'bg-muted/90 text-muted-foreground border border-r-0 border-border/50'
             }`}
             style={{ writingMode: 'vertical-lr' }}
           >

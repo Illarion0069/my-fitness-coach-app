@@ -55,7 +55,7 @@ const Bubbles = ({ msgs, me, lang, empty }: { msgs: Msg[]; me: string; lang: str
           const [ru, en] = m.body.split(' · ');
           return (
             <div key={m.id} className="flex justify-center py-2">
-              <span className="text-xs text-muted-foreground bg-muted rounded-full px-3 py-1.5 flex items-center gap-1.5">
+              <span className="text-xs text-muted-foreground bg-muted rounded-sm px-3 py-1.5 flex items-center gap-1.5">
                 <Lock className="w-3 h-3" />{lang === 'en' ? (en || ru) : ru}
               </span>
             </div>
@@ -263,7 +263,7 @@ const Inbox = ({ meId, lang, onOpen }: { meId: string; lang: string; onOpen: (c:
       <div className="flex gap-2 p-3">
         {[false, true].map((v) => (
           <button key={String(v)} onClick={() => setShowClosed(v)}
-            className={`px-3 py-1.5 rounded-full text-xs font-semibold ${showClosed === v ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'}`}>
+            className={`px-3 py-1.5 rounded-sm text-xs font-semibold ${showClosed === v ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'}`}>
             {v ? T(lang, 'Closed', 'Закрытые') : T(lang, 'Active', 'Активные')}
           </button>
         ))}

@@ -139,7 +139,7 @@ const BodyMeasurementsInput = ({ userId, lang, onSaved }: Props) => {
     }
   };
 
-  const inputCls = 'w-full bg-background border border-border/50 rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:border-primary/50';
+  const inputCls = 'w-full bg-background border border-input rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:border-foreground';
 
   return (
     <div className="bg-secondary/30 rounded-xl p-3 space-y-2">
@@ -264,7 +264,7 @@ const BodyMeasurementsInput = ({ userId, lang, onSaved }: Props) => {
           <button
             onClick={handleSave}
             disabled={saving}
-            className="w-full gradient-primary text-primary-foreground text-xs font-bold py-2 rounded-lg disabled:opacity-50 flex items-center justify-center gap-1"
+            className="w-full bg-primary text-primary-foreground text-xs font-bold py-2 rounded-lg disabled:opacity-50 flex items-center justify-center gap-1"
           >
             <Save className="w-3 h-3" />
             {saving ? (lang === 'en' ? 'Saving...' : 'Сохранение...') : (lang === 'en' ? 'Save' : 'Сохранить')}

@@ -24,5 +24,5 @@
 
 - Use useWideTrainerCalendar for both calendar view selection and day slot density: desktop or landscape screens at least 640px wide share the week/day presentation; scope landscape workspace widening to the trainer calendar so clients and finance remain unchanged.
 
-- Style the public marketing surface (guest home, pricing, compact About, desktop header, guest bottom nav) through the `.mkt` class in src/index.css, which re-scopes the semantic tokens and heading face; keep BookingModal and dashboards outside `.mkt` so app screens never inherit the marketing palette.
+- Style every screen, portal and native control from the root tokens in src/index.css (ivory/ink in :root, inverted in .dark) with radii, shadows and heading face set in tailwind.config.ts; there is no scoped marketing theme, and colour carries meaning only through the semantic tokens (success, warning, caution, info, destructive, calendar-*, chart-*, macro-*, tier-*), so no component hardcodes a palette, gradient or glow.
 - Compute per-session prices and offer grouping in src/lib/pricingOffers.ts from translations.pricing; PricingSection opens booking only through the Index-level BookingModal callback, so selecting an offer never attaches a package.

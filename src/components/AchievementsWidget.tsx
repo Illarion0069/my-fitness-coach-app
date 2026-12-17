@@ -55,8 +55,8 @@ const BadgeIcon = ({ icon, size = 'md', className = '' }: { icon: string; size?:
 };
 
 const TYPE_COLORS: Record<string, string> = {
-  nutrition_streak: 'from-orange-500/20 to-orange-500/5 border-orange-500/30',
-  nutrition_quality: 'from-green-500/20 to-green-500/5 border-green-500/30',
+  nutrition_streak: 'bg-caution/10 border-caution/30',
+  nutrition_quality: 'bg-success/10 border-success/30',
 };
 
 const ALL_MILESTONES = [
@@ -75,7 +75,7 @@ const ALL_MILESTONES = [
 
 /* ═══════════ Firework burst for celebration ═══════════ */
 const CelebrationFirework = ({ x, y, delay }: { x: number; y: number; delay: number }) => {
-  const colors = ['hsl(48,96%,53%)', 'hsl(0,84%,60%)', 'hsl(280,87%,65%)', 'hsl(142,71%,45%)', 'hsl(217,91%,60%)'];
+  const colors = ['hsl(var(--tier-gold))', 'hsl(var(--destructive))', 'hsl(var(--macro-fat))', 'hsl(var(--success))', 'hsl(var(--info))'];
   return (
     <>
       {Array.from({ length: 10 }).map((_, i) => {
@@ -97,7 +97,6 @@ const CelebrationFirework = ({ x, y, delay }: { x: number; y: number; delay: num
             style={{
               width: 3 + Math.random() * 4, height: 3 + Math.random() * 4,
               backgroundColor: color,
-              boxShadow: `0 0 4px ${color}`,
             }}
           />
         );
@@ -108,7 +107,7 @@ const CelebrationFirework = ({ x, y, delay }: { x: number; y: number; delay: num
 
 /* ═══════════ Confetti for celebration ═══════════ */
 const CelebrationConfetti = ({ count = 60 }: { count?: number }) => {
-  const colors = ['hsl(48,96%,53%)', 'hsl(36,100%,50%)', 'hsl(142,71%,45%)', 'hsl(217,91%,60%)', 'hsl(280,87%,65%)', 'hsl(0,84%,60%)', 'hsl(330,80%,60%)'];
+  const colors = ['hsl(var(--tier-gold))', 'hsl(var(--tier-gold))', 'hsl(var(--success))', 'hsl(var(--info))', 'hsl(var(--macro-fat))', 'hsl(var(--destructive))', 'hsl(var(--caution))'];
   return (
     <>
       {Array.from({ length: count }).map((_, i) => {
@@ -240,7 +239,7 @@ const AchievementsWidget = ({ userId, isTrainer = false }: AchievementsWidgetPro
           <p className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
             {lang === 'en' ? 'Achievements' : 'Достижения'}
           </p>
-          <span className="text-[10px] bg-primary/15 text-primary px-1.5 py-0.5 rounded-full font-bold ml-auto">
+          <span className="text-[10px] bg-primary/15 text-primary px-1.5 py-0.5 rounded-sm font-bold ml-auto">
             {achievements.length}/{ALL_MILESTONES.length}
           </span>
         </div>
@@ -253,7 +252,7 @@ const AchievementsWidget = ({ userId, isTrainer = false }: AchievementsWidgetPro
               ? (item.icon === '🥉' || item.icon === '🥈' || item.icon === '🥇'
                   ? TYPE_COLORS.nutrition_quality
                   : TYPE_COLORS.nutrition_streak)
-              : 'from-muted/40 to-muted/10 border-border/30';
+              : 'bg-muted/40 border-border/30';
             return (
               <motion.button
                 key={item.icon}
@@ -263,7 +262,7 @@ const AchievementsWidget = ({ userId, isTrainer = false }: AchievementsWidgetPro
                 whileTap={{ scale: 0.93 }}
                 onClick={() => !isEarned && setSelectedLocked(item)}
                 disabled={isEarned}
-                className={`shrink-0 bg-gradient-to-b ${typeColor} border rounded-2xl px-3 py-2.5 min-w-[90px] text-center relative overflow-hidden ${isEarned ? 'shadow-[0_0_12px_rgba(255,215,0,0.15)]' : 'hover:border-primary/30 transition-colors'}`}
+                className={`shrink-0 ${typeColor} border rounded-2xl px-3 py-2.5 min-w-[90px] text-center relative overflow-hidden ${isEarned ? '' : 'hover:border-primary/30 transition-colors'}`}
               >
                 {!isEarned && !isTrainer && (
                   <div className="absolute inset-0 flex items-center justify-center z-10">
@@ -307,7 +306,7 @@ const AchievementsWidget = ({ userId, isTrainer = false }: AchievementsWidgetPro
 
       {/* ═══════════ 3-Week Quality Streak Progress ═══════════ */}
       {qualityStreak && (
-        <div className="bg-gradient-to-r from-primary/10 to-primary/5 border border-primary/20 rounded-2xl p-3">
+        <div className="bg-primary/10 border border-primary/20 rounded-2xl p-3">
           <div className="flex items-center justify-between mb-2">
             <div className="flex items-center gap-1.5">
               <Gift className="w-3.5 h-3.5 text-primary" />
@@ -316,7 +315,7 @@ const AchievementsWidget = ({ userId, isTrainer = false }: AchievementsWidgetPro
               </span>
             </div>
             {qualityStreak.cycles_completed > 0 && (
-              <span className="text-[9px] bg-primary/20 text-primary px-1.5 py-0.5 rounded-full font-bold">
+              <span className="text-[9px] bg-primary/20 text-primary px-1.5 py-0.5 rounded-sm font-bold">
                 🎁 ×{qualityStreak.cycles_completed}
               </span>
             )}
@@ -327,7 +326,7 @@ const AchievementsWidget = ({ userId, isTrainer = false }: AchievementsWidgetPro
                 key={i}
                 className={`flex-1 h-2 rounded-full transition-all ${
                   i < qualityStreak.weeks_in_current_cycle
-                    ? 'bg-primary shadow-[0_0_6px_hsl(var(--primary)/0.5)]'
+                    ? 'bg-primary'
                     : 'bg-muted'
                 }`}
               />
@@ -353,7 +352,7 @@ const AchievementsWidget = ({ userId, isTrainer = false }: AchievementsWidgetPro
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[100] flex items-center justify-center bg-background/80 backdrop-blur-sm"
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-background"
             onClick={() => setSelectedLocked(null)}
           >
             <motion.div
@@ -389,7 +388,7 @@ const AchievementsWidget = ({ userId, isTrainer = false }: AchievementsWidgetPro
               <motion.button
                 whileTap={{ scale: 0.95 }}
                 onClick={() => setSelectedLocked(null)}
-                className="w-full gradient-primary text-primary-foreground font-bold py-3 rounded-xl text-sm"
+                className="w-full bg-primary text-primary-foreground font-bold py-3 rounded-xl text-sm"
               >
                 {lang === 'en' ? 'Got it!' : 'Понятно!'}
               </motion.button>
@@ -413,7 +412,7 @@ const AchievementsWidget = ({ userId, isTrainer = false }: AchievementsWidgetPro
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              className="absolute inset-0 bg-background/85 backdrop-blur-xl"
+              className="absolute inset-0 bg-background"
             />
 
             {/* Radial glow behind badge */}
@@ -467,8 +466,7 @@ const AchievementsWidget = ({ userId, isTrainer = false }: AchievementsWidgetPro
                   left: `${Math.random() * 100}vw`,
                   width: 2 + Math.random() * 3, height: 2 + Math.random() * 3,
                   borderRadius: '50%',
-                  backgroundColor: 'hsl(48, 96%, 53%)',
-                  boxShadow: '0 0 6px hsl(48, 96%, 53%)',
+                  backgroundColor: 'hsl(var(--tier-gold))',
                 }}
               />
             ))}
@@ -504,7 +502,7 @@ const AchievementsWidget = ({ userId, isTrainer = false }: AchievementsWidgetPro
                   delay: 1.8,
                 }}
               >
-                <BadgeIcon icon={celebratingAchievement.icon} size="xl" className="w-36 h-36 mx-auto drop-shadow-[0_0_30px_hsla(var(--primary)/0.5)]" />
+                <BadgeIcon icon={celebratingAchievement.icon} size="xl" className="w-36 h-36 mx-auto" />
               </motion.div>
 
               {/* Orbiting stars */}
@@ -518,7 +516,7 @@ const AchievementsWidget = ({ userId, isTrainer = false }: AchievementsWidgetPro
                   style={{ transformOrigin: 'center center' }}
                 >
                   <Star 
-                    className="absolute -top-5 left-1/2 -translate-x-1/2 text-yellow-400"
+                    className="absolute -top-5 left-1/2 -translate-x-1/2 text-warning"
                     style={{ width: 6 + (i % 3) * 3, height: 6 + (i % 3) * 3 }} 
                     fill="currentColor" 
                   />
@@ -531,7 +529,7 @@ const AchievementsWidget = ({ userId, isTrainer = false }: AchievementsWidgetPro
                 animate={{ scale: [1, 1.5, 1], opacity: [0, 1, 0.6] }} 
                 transition={{ duration: 1.5, repeat: Infinity, delay: 1 }}
               >
-                <Sparkles className="absolute -top-4 -right-6 w-7 h-7 text-yellow-400" />
+                <Sparkles className="absolute -top-4 -right-6 w-7 h-7 text-warning" />
               </motion.div>
               <motion.div 
                 initial={{ opacity: 0 }}
@@ -545,7 +543,7 @@ const AchievementsWidget = ({ userId, isTrainer = false }: AchievementsWidgetPro
                 animate={{ scale: [1, 1.3, 1], opacity: [0, 0.8, 0.4] }} 
                 transition={{ duration: 1.8, repeat: Infinity, delay: 0.8 }}
               >
-                <Sparkles className="absolute top-1/2 -right-8 w-5 h-5 text-yellow-300" />
+                <Sparkles className="absolute top-1/2 -right-8 w-5 h-5 text-warning" />
               </motion.div>
             </motion.div>
 

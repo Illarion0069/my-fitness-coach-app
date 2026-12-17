@@ -310,7 +310,7 @@ const ShopSection = () => {
             <span>{isRu ? 'Лимассол · Онлайн' : 'Limassol · Online'}</span>
           </div>
 
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-primary/40 bg-primary/10 text-primary text-[10px] uppercase tracking-widest mb-6">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-sm border border-primary/40 bg-primary/10 text-primary text-[10px] uppercase tracking-widest mb-6">
             <Flame className="w-3 h-3" />
             {isRu ? 'Founding cohort • Первый поток' : 'Founding cohort • First intake'}
           </div>
@@ -361,7 +361,7 @@ const ShopSection = () => {
               className="absolute inset-0 w-full h-full object-cover"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-background/70 via-transparent to-transparent pointer-events-none" />
-            <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between text-[10px] uppercase tracking-widest text-white/80">
+            <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between text-[10px] uppercase tracking-widest text-scrim-foreground/80">
               <span className="flex items-center gap-1.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
                 {isRu ? 'Live · Sunset flow' : 'Live · Sunset flow'}
@@ -371,7 +371,7 @@ const ShopSection = () => {
           </div>
 
           {/* Scarcity bar */}
-          <div className="mt-6 p-4 rounded-2xl border border-primary/30 bg-card/60 backdrop-blur">
+          <div className="mt-6 p-4 rounded-2xl border border-primary/30 bg-card/60">
             <div className="flex items-center justify-between text-xs mb-2">
               <span className="flex items-center gap-1.5 text-foreground font-semibold">
                 <Users className="w-3.5 h-3.5 text-primary" />
@@ -380,7 +380,7 @@ const ShopSection = () => {
               <span className="text-primary font-bold">{isRu ? `${spotsLeft} мест` : `${spotsLeft} left`}</span>
             </div>
             <div className="h-1.5 rounded-full bg-muted overflow-hidden">
-              <div className="h-full bg-gradient-to-r from-primary to-primary/60 rounded-full" style={{ width: `${progressPct}%` }} />
+              <div className="h-full bg-primary rounded-full" style={{ width: `${progressPct}%` }} />
             </div>
             <p className="text-[11px] text-muted-foreground mt-2 flex items-center gap-1.5">
               <Clock className="w-3 h-3" />
@@ -507,8 +507,8 @@ const ShopSection = () => {
             {benefits.map((b, i) => (
               <div
                 key={i}
-                className={`relative p-5 rounded-2xl border bg-card/50 backdrop-blur overflow-hidden group hover:border-primary/50 transition-all ${
-                  i === 0 ? 'col-span-2 sm:col-span-2 border-primary/30 bg-gradient-to-br from-primary/10 to-card/50' : 'border-border/60'
+                className={`relative p-5 rounded-2xl border bg-card/50 overflow-hidden group hover:border-primary/50 transition-all ${
+                  i === 0 ? 'col-span-2 sm:col-span-2 border-primary/30 bg-primary/10' : 'border-border/60'
                 }`}
               >
                 <div className="absolute -top-6 -right-6 w-24 h-24 rounded-full bg-primary/10 blur-2xl opacity-0 group-hover:opacity-100 transition-opacity" />
@@ -533,7 +533,7 @@ const ShopSection = () => {
             {isRu ? 'ЭТО ТВОЁ — ИЛИ НЕТ' : 'IS IT YOURS — OR NOT'}
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="p-5 rounded-2xl border border-primary/40 bg-gradient-to-br from-primary/10 to-transparent">
+            <div className="p-5 rounded-2xl border border-primary/40 bg-primary/10">
               <div className="flex items-center gap-2 mb-3">
                 <Check className="w-4 h-4 text-primary" />
                 <span className="font-display text-sm uppercase tracking-wider text-primary">{isRu ? 'Для тебя, если' : 'For you if'}</span>
@@ -574,7 +574,7 @@ const ShopSection = () => {
           </h2>
           <p className="text-sm text-muted-foreground mb-7">{isRu ? 'Каждая глава — конкретный результат, а не список упражнений.' : 'Every chapter ends with a concrete outcome, not just an exercise list.'}</p>
 
-          <div className="border border-border/60 rounded-3xl overflow-hidden bg-card/40 backdrop-blur divide-y divide-border/60">
+          <div className="border border-border/60 rounded-3xl overflow-hidden bg-card/40 divide-y divide-border/60">
             {weeks.map((w) => (
               <div key={w.n} className="group p-5 hover:bg-primary/5 transition-colors">
                 <div className="flex items-start gap-5">
@@ -666,10 +666,10 @@ const ShopSection = () => {
             </div>
 
             {/* Premium */}
-            <div className="relative p-[1.5px] rounded-3xl bg-gradient-to-br from-primary via-primary/40 to-primary/0 overflow-hidden">
+            <div className="relative p-[1.5px] rounded-3xl bg-primary overflow-hidden">
               <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,hsl(var(--primary)/0.3),transparent_60%)]" />
               <div className="relative p-6 rounded-[calc(1.5rem-1.5px)] bg-card">
-                <div className="absolute -top-3 right-6 px-3 py-1 rounded-full bg-primary text-primary-foreground text-[10px] uppercase tracking-widest font-bold flex items-center gap-1">
+                <div className="absolute -top-3 right-6 px-3 py-1 rounded-sm bg-primary text-primary-foreground text-[10px] uppercase tracking-widest font-bold flex items-center gap-1">
                   <Star className="w-3 h-3 fill-current" />
                   {isRu ? 'Выбор большинства' : 'Most chosen'}
                 </div>
@@ -736,7 +736,7 @@ const ShopSection = () => {
           </h2>
           <div className="rounded-3xl border border-border/60 bg-card/50 overflow-hidden">
             <div className="grid grid-cols-1 sm:grid-cols-[200px_1fr]">
-              <div className="relative aspect-square sm:aspect-auto bg-gradient-to-br from-primary/20 via-primary/5 to-muted/40 overflow-hidden">
+              <div className="relative aspect-square sm:aspect-auto bg-primary/20 overflow-hidden">
                 <img
                   src={trainerPhoto}
                   alt="Illarion Ientin"
@@ -757,7 +757,7 @@ const ShopSection = () => {
                 </p>
                 <div className="flex flex-wrap gap-1.5 pt-1">
                   {['Animal Flow', 'TRX', 'Procedos', 'HYROX', 'Mobility'].map((tag) => (
-                    <span key={tag} className="px-2 py-1 rounded-full bg-primary/10 border border-primary/30 text-[10px] uppercase tracking-wider text-primary">{tag}</span>
+                    <span key={tag} className="px-2 py-1 rounded-sm bg-primary/10 border border-primary/30 text-[10px] uppercase tracking-wider text-primary">{tag}</span>
                   ))}
                 </div>
                 <div className="pt-2 text-xs text-muted-foreground border-t border-border/40 mt-3">
@@ -825,7 +825,7 @@ const ShopSection = () => {
               </p>
             </div>
           ) : (
-            <form onSubmit={handleSubmit} className="space-y-4 p-5 sm:p-6 rounded-3xl border border-border/60 bg-card/80 backdrop-blur-xl shadow-2xl shadow-primary/10">
+            <form onSubmit={handleSubmit} className="space-y-4 p-5 sm:p-6 rounded-3xl border border-border/60 bg-card shadow-2xl shadow-primary/10">
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
@@ -909,7 +909,7 @@ const ShopSection = () => {
       {/* Sticky bottom CTA */}
       {showStickyCta && (
         <div className="fixed left-0 right-0 bottom-16 z-40 px-3 pointer-events-none animate-in fade-in slide-in-from-bottom-4" style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
-          <div className="max-w-md mx-auto pointer-events-auto rounded-2xl border border-primary/40 bg-card/95 backdrop-blur-xl shadow-2xl shadow-primary/20 p-3 flex items-center gap-3">
+          <div className="max-w-md mx-auto pointer-events-auto rounded-2xl border border-primary/40 bg-card/95 shadow-2xl shadow-primary/20 p-3 flex items-center gap-3">
             <div className="flex-1 min-w-0">
               <div className="text-[10px] uppercase tracking-widest text-primary font-semibold">{isRu ? `${spotsLeft} мест осталось` : `${spotsLeft} spots left`}</div>
               <div className="text-xs text-foreground/90 truncate">{isRu ? 'Ground Movement & Flow · от €149' : 'Ground Movement & Flow · from €149'}</div>

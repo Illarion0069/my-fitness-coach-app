@@ -177,7 +177,7 @@ export default function OAuthConsent() {
   }
 
   const inputClass =
-    "w-full bg-secondary/50 border border-border/50 rounded-xl px-4 py-3 text-sm placeholder:text-muted-foreground focus:outline-none focus:border-primary/50";
+    "w-full bg-background border border-input rounded-xl px-4 py-3 text-sm placeholder:text-muted-foreground focus:outline-none focus:border-foreground";
 
   if (!sessionChecked) {
     return (
@@ -302,7 +302,7 @@ export default function OAuthConsent() {
             <button
               type="submit"
               disabled={loginSubmitting}
-              className="w-full gradient-primary text-primary-foreground font-semibold py-3 rounded-xl flex items-center justify-center gap-2 disabled:opacity-50"
+              className="w-full bg-primary text-primary-foreground font-semibold py-3 rounded-xl flex items-center justify-center gap-2 disabled:opacity-50"
             >
               {loginSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <span>Войти / Sign in</span>}
             </button>
@@ -367,11 +367,11 @@ export default function OAuthConsent() {
             <p className="text-xs font-semibold text-muted-foreground uppercase">Доступ / Access</p>
             <ul className="text-xs text-foreground space-y-1">
               <li className="flex items-center gap-2">
-                <Check className="w-3.5 h-3.5 text-emerald-500" />
+                <Check className="w-3.5 h-3.5 text-success" />
                 Чтение данных профиля / Read profile
               </li>
               <li className="flex items-center gap-2">
-                <Check className="w-3.5 h-3.5 text-emerald-500" />
+                <Check className="w-3.5 h-3.5 text-success" />
                 Чтение данных тренировок, питания и замеров / Read training, nutrition and body data
               </li>
             </ul>
@@ -393,7 +393,7 @@ export default function OAuthConsent() {
           <button
             onClick={() => decide(true)}
             disabled={busy}
-            className="py-3 rounded-xl gradient-primary text-primary-foreground font-semibold text-sm disabled:opacity-50 flex items-center justify-center gap-2"
+            className="py-3 rounded-xl bg-primary text-primary-foreground font-semibold text-sm disabled:opacity-50 flex items-center justify-center gap-2"
           >
             {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
             Разрешить / Approve

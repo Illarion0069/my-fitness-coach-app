@@ -387,7 +387,7 @@ const AdminSection = () => {
         {/* Frozen: chat feature disabled for now */}
         {/* <GuestChatRequests /> */}
         <div className="flex items-center gap-3 mb-6">
-          <div className="w-10 h-10 rounded-xl gradient-primary flex items-center justify-center">
+          <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center">
             {viewMode === 'calendar' ? (
               <CalendarDays className="w-5 h-5 text-primary-foreground" />
             ) : viewMode === 'stats' ? (
@@ -406,7 +406,7 @@ const AdminSection = () => {
           {viewMode === 'clients' && (
             <button
               onClick={() => setShowAddClient(!showAddClient)}
-              className="ml-auto w-9 h-9 rounded-xl gradient-primary flex items-center justify-center text-primary-foreground hover:opacity-90 transition-opacity"
+              className="ml-auto w-9 h-9 rounded-xl bg-primary flex items-center justify-center text-primary-foreground hover:opacity-90 transition-opacity"
             >
               <UserPlus className="w-4 h-4" />
             </button>
@@ -424,11 +424,11 @@ const AdminSection = () => {
         </div>
 
         {/* View mode tabs */}
-        <div role="tablist" aria-label={lang === 'en' ? 'Trainer workspace' : 'Кабинет тренера'} className="grid grid-cols-3 gap-1 mb-4 bg-secondary/50 rounded-lg p-1 lg:mb-6 lg:mx-auto lg:max-w-3xl">
+        <div role="tablist" aria-label={lang === 'en' ? 'Trainer workspace' : 'Кабинет тренера'} className="grid grid-cols-3 gap-1 mb-4 border border-border rounded-lg p-1 lg:mb-6 lg:mx-auto lg:max-w-3xl">
           <Button variant="ghost" role="tab" aria-selected={viewMode === 'clients'}
             onClick={() => setViewMode('clients')}
             className={`text-xs lg:text-sm font-bold h-10 lg:h-12 rounded-md flex items-center justify-center gap-2 transition-colors ${
-              viewMode === 'clients' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'
+              viewMode === 'clients' ? 'bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground' : 'text-muted-foreground hover:text-foreground'
             }`}
           >
             <Users className="w-3.5 h-3.5" />
@@ -437,7 +437,7 @@ const AdminSection = () => {
           <Button variant="ghost" role="tab" aria-selected={viewMode === 'calendar'}
             onClick={() => setViewMode('calendar')}
             className={`text-xs lg:text-sm font-bold h-10 lg:h-12 rounded-md flex items-center justify-center gap-2 transition-colors ${
-              viewMode === 'calendar' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'
+              viewMode === 'calendar' ? 'bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground' : 'text-muted-foreground hover:text-foreground'
             }`}
           >
             <CalendarDays className="w-3.5 h-3.5" />
@@ -446,7 +446,7 @@ const AdminSection = () => {
           <Button variant="ghost" role="tab" aria-selected={viewMode === 'stats'}
             onClick={() => setViewMode('stats')}
             className={`text-xs lg:text-sm font-bold h-10 lg:h-12 rounded-md flex items-center justify-center gap-2 transition-colors ${
-              viewMode === 'stats' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'
+              viewMode === 'stats' ? 'bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground' : 'text-muted-foreground hover:text-foreground'
             }`}
           >
             <BarChart3 className="w-3.5 h-3.5" />
@@ -477,26 +477,26 @@ const AdminSection = () => {
               placeholder={lang === 'en' ? 'Full name' : 'Имя и фамилия'}
               value={newClientName}
               onChange={(e) => setNewClientName(e.target.value)}
-              className="w-full bg-secondary/50 border border-border/50 rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-primary/50"
+              className="w-full bg-background border border-input rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-foreground"
             />
             <input
               type="email"
               placeholder="Email"
               value={newClientEmail}
               onChange={(e) => setNewClientEmail(e.target.value)}
-              className="w-full bg-secondary/50 border border-border/50 rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-primary/50"
+              className="w-full bg-background border border-input rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-foreground"
             />
             <input
               type="tel"
               placeholder={lang === 'en' ? 'Phone number' : 'Номер телефона'}
               value={newClientPhone}
               onChange={(e) => setNewClientPhone(e.target.value)}
-              className="w-full bg-secondary/50 border border-border/50 rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-primary/50"
+              className="w-full bg-background border border-input rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-foreground"
             />
             <button
               onClick={inviteClient}
               disabled={inviting || !newClientName.trim() || !newClientEmail.trim()}
-              className="w-full gradient-primary text-primary-foreground text-xs font-bold py-2.5 rounded-xl disabled:opacity-50 flex items-center justify-center gap-2"
+              className="w-full bg-primary text-primary-foreground text-xs font-bold py-2.5 rounded-xl disabled:opacity-50 flex items-center justify-center gap-2"
             >
               <Send className="w-3 h-3" />
               {inviting
@@ -534,7 +534,7 @@ const AdminSection = () => {
                 value={searchQuery}
                 onChange={e => setSearchQuery(e.target.value)}
                 placeholder={lang === 'en' ? 'Search name, email or phone…' : 'Поиск: имя, email, телефон…'}
-                className="w-full bg-secondary/50 border border-border/50 rounded-xl pl-9 pr-9 py-2 text-xs focus:outline-none focus:border-primary/50 transition-colors"
+                className="w-full bg-background border border-input rounded-xl pl-9 pr-9 py-2 text-xs focus:outline-none focus:border-foreground transition-colors"
               />
               {searchQuery && (
                 <button

@@ -72,7 +72,7 @@ const HeroSection = ({ onNavigate, onProfileClick, clientPreview, integrated = f
     return (
       <section className="relative bg-background">
         {/* Top bar */}
-        <div className="flex items-center justify-between px-5 py-3" style={{ paddingTop: 'max(env(safe-area-inset-top, 12px), 12px)' }}>
+        <div className="flex md:hidden items-center justify-between border-b border-foreground px-5 py-3" style={{ paddingTop: 'max(env(safe-area-inset-top, 12px), 12px)' }}>
           <span className="font-heading uppercase text-base tracking-[0.18em] text-foreground">Limassol Fitness</span>
           <div className="flex items-center gap-2">
             <ThemeToggle />
@@ -92,7 +92,7 @@ const HeroSection = ({ onNavigate, onProfileClick, clientPreview, integrated = f
 
   return (
     <>
-    <section className={`mkt relative ${integrated ? 'min-h-0' : 'min-h-screen'} md:min-h-0 flex flex-col bg-background text-foreground`}>
+    <section className={`relative ${integrated ? 'min-h-0' : 'min-h-screen'} md:min-h-0 flex flex-col bg-background text-foreground`}>
       {/* Top bar */}
       <div className={`flex ${integrated ? 'md:hidden' : ''} items-center justify-between gap-3 border-b border-foreground px-5 pb-3`} style={{ paddingTop: 'max(env(safe-area-inset-top, 14px), 14px)' }}>
         <span className="font-heading uppercase text-[15px] leading-none">Limassol Fitness</span>
@@ -125,13 +125,13 @@ const HeroSection = ({ onNavigate, onProfileClick, clientPreview, integrated = f
         </div>
       </div>
 
-      <div className="mkt-hero px-5 pb-8 pt-5 md:px-8 md:pb-14 md:pt-10 lg:pt-14 xl:px-14">
-        <h1 className="mkt-hero-title font-heading text-[clamp(2.3rem,11.4vw,3.2rem)] leading-[0.92] md:text-[clamp(3.1rem,6.1vw,6rem)]">
+      <div className="hero-grid px-5 pb-8 pt-5 md:px-8 md:pb-14 md:pt-10 lg:pt-14 xl:px-14">
+        <h1 className="hero-grid-title font-heading text-[clamp(2.3rem,11.4vw,3.2rem)] leading-[0.92] md:text-[clamp(3.1rem,6.1vw,6rem)]">
           {hero.headline[lang].map(line => <span key={line} className="block">{line}</span>)}
         </h1>
 
         {/* Portrait — tapping it offers the trainer's messengers, as before */}
-        <figure className="mkt-hero-photo">
+        <figure className="hero-grid-photo">
           <button
             type="button"
             onClick={() => setShowContactOptions(!showContactOptions)}
@@ -155,7 +155,7 @@ const HeroSection = ({ onNavigate, onProfileClick, clientPreview, integrated = f
           </figcaption>
         </figure>
 
-        <div className="mkt-hero-intro flex flex-col border-t border-foreground pt-3 md:max-w-md">
+        <div className="hero-grid-intro flex flex-col border-t border-foreground pt-3 md:max-w-md">
           <p className="font-heading text-xl leading-tight md:text-2xl">{t(hero.trainer)}</p>
           <p className="mt-2 text-[13px] leading-snug text-muted-foreground md:text-base">{t(hero.place)}</p>
           <div className="mt-auto pt-3 md:mt-4 md:pt-0">
@@ -180,7 +180,7 @@ const HeroSection = ({ onNavigate, onProfileClick, clientPreview, integrated = f
           </div>
         </div>
 
-        <div className="mkt-hero-cta flex flex-col gap-2 sm:flex-row md:max-w-xl">
+        <div className="hero-grid-cta flex flex-col gap-2 sm:flex-row md:max-w-xl">
           <button
             type="button"
             onClick={openBooking}
@@ -201,7 +201,7 @@ const HeroSection = ({ onNavigate, onProfileClick, clientPreview, integrated = f
           </button>
         </div>
 
-        <dl className="mkt-hero-facts grid grid-cols-3 gap-x-4 border-t border-border pt-3 text-[11px] leading-snug text-muted-foreground md:max-w-xl md:text-xs">
+        <dl className="hero-grid-facts grid grid-cols-3 gap-x-4 border-t border-border pt-3 text-[11px] leading-snug text-muted-foreground md:max-w-xl md:text-xs">
           <div>
             <dt className="font-heading text-lg leading-none text-foreground md:text-2xl">8+</dt>
             <dd className="mt-1">{en ? 'years of coaching' : 'лет практики'}</dd>
@@ -264,7 +264,7 @@ const HeroSection = ({ onNavigate, onProfileClick, clientPreview, integrated = f
       </div>
     </section>
 
-    {/* Booking Modal — kept outside the marketing surface so it keeps the app's own look */}
+    {/* Booking Modal */}
     <BookingModal
       open={bookingOpen}
       onClose={() => {

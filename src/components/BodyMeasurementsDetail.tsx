@@ -324,7 +324,7 @@ const BodyMeasurementsDetail = ({ open, onClose, measurements, lang, editable = 
                 <span className="text-sm text-muted-foreground mb-1">{metric.unit}</span>
                 {trend != null && (
                   <span className={`flex items-center gap-0.5 text-xs font-bold mb-1 ${
-                    trend < 0 ? 'text-green-400' : trend > 0 ? 'text-red-400' : 'text-muted-foreground'
+                    trend < 0 ? 'text-success' : trend > 0 ? 'text-destructive' : 'text-muted-foreground'
                   }`}>
                     {trend < 0 ? <TrendingDown className="w-3.5 h-3.5" /> : trend > 0 ? <TrendingUp className="w-3.5 h-3.5" /> : <Minus className="w-3.5 h-3.5" />}
                     {trend > 0 ? '+' : ''}{trend.toFixed(1)}
@@ -339,7 +339,7 @@ const BodyMeasurementsDetail = ({ open, onClose, measurements, lang, editable = 
                 <button
                   key={r.key}
                   onClick={() => setTimeRange(r.key)}
-                  className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-colors ${
+                  className={`px-2.5 py-1 rounded-sm text-[11px] font-semibold transition-colors ${
                     timeRange === r.key
                       ? 'bg-primary/20 text-primary border border-primary/40'
                       : 'bg-secondary/30 text-muted-foreground'
@@ -457,7 +457,7 @@ const BodyMeasurementsDetail = ({ open, onClose, measurements, lang, editable = 
                                   <span className="text-[10px] text-muted-foreground">{metric.unit}</span>
                                   {nextVal != null && (
                                     <span className={`text-[10px] font-bold ${
-                                      val > nextVal ? 'text-red-400' : val < nextVal ? 'text-green-400' : 'text-muted-foreground'
+                                      val > nextVal ? 'text-destructive' : val < nextVal ? 'text-success' : 'text-muted-foreground'
                                     }`}>
                                       {val > nextVal ? '+' : ''}{(val - nextVal).toFixed(1)}
                                     </span>
@@ -479,7 +479,7 @@ const BodyMeasurementsDetail = ({ open, onClose, measurements, lang, editable = 
                                   </button>
                                   <button
                                     onClick={() => deleteEntry(m.id)}
-                                    className="w-7 h-7 rounded-md bg-secondary/60 text-muted-foreground hover:text-red-400 hover:bg-secondary flex items-center justify-center transition-colors"
+                                    className="w-7 h-7 rounded-md bg-secondary/60 text-muted-foreground hover:text-destructive hover:bg-secondary flex items-center justify-center transition-colors"
                                     aria-label={lang === 'en' ? 'Delete' : 'Удалить'}
                                   >
                                     <Trash2 className="w-3.5 h-3.5" />

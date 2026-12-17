@@ -346,7 +346,7 @@ const ClientDetailAccordion = ({
                   value={editName}
                   onChange={(e) => setEditName(e.target.value)}
                   placeholder={lang === 'en' ? 'Full name' : 'Имя и фамилия'}
-                  className="flex-1 bg-secondary/50 border border-border/50 rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:border-primary/50"
+                  className="flex-1 bg-background border border-input rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:border-foreground"
                 />
               </div>
               <div className="flex gap-2 items-center">
@@ -356,7 +356,7 @@ const ClientDetailAccordion = ({
                   value={editPhone}
                   onChange={(e) => setEditPhone(e.target.value)}
                   placeholder={lang === 'en' ? 'Phone' : 'Телефон'}
-                  className="flex-1 bg-secondary/50 border border-border/50 rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:border-primary/50"
+                  className="flex-1 bg-background border border-input rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:border-foreground"
                 />
               </div>
               <div className="flex gap-2 items-center">
@@ -366,7 +366,7 @@ const ClientDetailAccordion = ({
                   value={editEmail}
                   onChange={(e) => setEditEmail(e.target.value)}
                   placeholder={lang === 'en' ? 'Email (for password recovery)' : 'Email (для восстановления пароля)'}
-                  className="flex-1 bg-secondary/50 border border-border/50 rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:border-primary/50"
+                  className="flex-1 bg-background border border-input rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:border-foreground"
                 />
               </div>
               <button
@@ -406,7 +406,7 @@ const ClientDetailAccordion = ({
                   placeholder={lang === 'en' ? 'New password' : 'Новый пароль'}
                   value={resetPw}
                   onChange={(e) => setResetPw(e.target.value)}
-                  className="flex-1 bg-secondary/50 border border-border/50 rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:border-primary/50"
+                  className="flex-1 bg-background border border-input rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:border-foreground"
                 />
                 <button
                   onClick={handleResetPassword}
@@ -521,7 +521,7 @@ const ClientDetailAccordion = ({
                     </div>
                   </div>
                   <div className="h-1.5 bg-secondary rounded-full overflow-hidden mb-2.5">
-                    <div className="h-full gradient-primary rounded-full transition-all"
+                    <div className="h-full bg-primary rounded-full transition-all"
                       style={{ width: `${Math.max(0, Math.min(100, ((activePkg.total_sessions - activePkg.used_sessions) / activePkg.total_sessions) * 100))}%` }} />
                   </div>
                   <div className="flex items-center gap-2">
@@ -552,12 +552,12 @@ const ClientDetailAccordion = ({
               <div className="flex gap-1.5">
                 <input type="number" min={1} placeholder={lang === 'en' ? 'Sessions' : 'Занятий'}
                   value={newPkgName} onChange={e => setNewPkgName(e.target.value)}
-                  className="flex-1 bg-background border border-border/50 rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:border-primary/50" />
+                  className="flex-1 bg-background border border-input rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:border-foreground" />
                 <input type="number" min={0} step={1} placeholder="€"
                   value={newPkgPrice} onChange={e => setNewPkgPrice(e.target.value)}
-                  className="w-16 bg-background border border-border/50 rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:border-primary/50" />
+                  className="w-16 bg-background border border-input rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:border-foreground" />
                 <button onClick={handleCreatePackage} disabled={!newPkgName.trim()}
-                  className="gradient-primary text-primary-foreground text-xs font-bold py-1.5 px-3 rounded-lg disabled:opacity-40">
+                  className="bg-primary text-primary-foreground text-xs font-bold py-1.5 px-3 rounded-lg disabled:opacity-40">
                   {lang === 'en' ? 'New' : 'Новый'}
                 </button>
               </div>
@@ -601,7 +601,7 @@ const ClientDetailAccordion = ({
               <div className="flex gap-1.5 items-center">
                 <input type="number" min={0} placeholder={lang === 'en' ? 'kcal / day' : 'ккал / день'}
                   value={calorieGoalInput} onChange={e => setCalorieGoalInput(e.target.value)}
-                  className="flex-1 bg-background border border-border/50 rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:border-primary/50" />
+                  className="flex-1 bg-background border border-input rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:border-foreground" />
                 <button onClick={saveCalorieGoal}
                   className="text-xs font-bold text-primary hover:text-primary/80 px-2">
                   {lang === 'en' ? 'Save' : 'ОК'}
@@ -811,7 +811,7 @@ const ConfirmSendButton = ({
                 setConfirming(false);
               }
             }}
-            className="flex-1 gradient-primary text-primary-foreground text-[10px] font-bold py-1.5 rounded-lg disabled:opacity-50"
+            className="flex-1 bg-primary text-primary-foreground text-[10px] font-bold py-1.5 rounded-lg disabled:opacity-50"
           >
             {sending ? (lang === 'en' ? 'Sending…' : 'Отправка…') : lang === 'en' ? 'Send' : 'Отправить'}
           </button>

@@ -7,11 +7,9 @@ interface BottomNavProps {
   onNavigate: (section: string) => void;
   showAdmin?: boolean;
   showShop?: boolean;
-  /** Public marketing pages: use the editorial paper-and-ink palette. */
-  marketing?: boolean;
 }
 
-const BottomNav = ({ active, onNavigate, showAdmin = false, showShop = false, marketing = false }: BottomNavProps) => {
+const BottomNav = ({ active, onNavigate, showAdmin = false, showShop = false }: BottomNavProps) => {
   const { t, lang } = useLanguage();
   const nav = translations.nav;
 
@@ -24,7 +22,7 @@ const BottomNav = ({ active, onNavigate, showAdmin = false, showShop = false, ma
   ];
 
   return (
-    <nav className={`${marketing ? 'mkt ' : ''}fixed bottom-0 left-0 right-0 z-50 bg-background/95 backdrop-blur-2xl border-t border-border/50 md:bottom-auto md:top-3 md:left-1/2 md:right-auto md:-translate-x-1/2 md:border md:rounded-full md:px-2 md:shadow-lg`} style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
+    <nav className={`fixed bottom-0 left-0 right-0 z-50 bg-background border-t border-border/50 md:bottom-auto md:top-3 md:left-1/2 md:right-auto md:-translate-x-1/2 md:border md:rounded-sm md:px-2 md:shadow-lg`} style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
       <div className="flex items-center justify-around h-16 max-w-lg mx-auto md:h-11 md:gap-1">
         {items.map((item) => (
           <button

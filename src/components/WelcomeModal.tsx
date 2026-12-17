@@ -26,7 +26,7 @@ const InlineMessage = ({ message, variant = 'error' }: { message: string | null;
   if (!message) return null;
   return (
     <p className={`text-xs px-1 py-2 rounded-lg text-center ${
-      variant === 'success' ? 'text-green-400 bg-green-500/10' : 'text-destructive bg-destructive/10'
+      variant === 'success' ? 'text-success bg-success/10' : 'text-destructive bg-destructive/10'
     }`}>
       {message}
     </p>
@@ -87,9 +87,9 @@ const PasswordChecklist = ({ password, lang }: { password: string; lang: string 
   const levels = [
     { label: t('Too short', 'Слишком короткий'), color: 'bg-destructive' },
     { label: t('Weak', 'Слабый'), color: 'bg-destructive' },
-    { label: t('Fair', 'Средний'), color: 'bg-yellow-500' },
-    { label: t('Good', 'Хороший'), color: 'bg-emerald-500' },
-    { label: t('Strong', 'Сильный'), color: 'bg-emerald-400' },
+    { label: t('Fair', 'Средний'), color: 'bg-warning' },
+    { label: t('Good', 'Хороший'), color: 'bg-success' },
+    { label: t('Strong', 'Сильный'), color: 'bg-success' },
   ];
   const { label: strengthLabel, color } = levels[strength];
 
@@ -104,7 +104,7 @@ const PasswordChecklist = ({ password, lang }: { password: string; lang: string 
       <div className="grid grid-cols-2 gap-x-2 gap-y-0.5">
         {checks.map((c, i) => (
           <div key={i} className="flex items-center gap-1">
-            <span className={`text-[10px] ${c.pass ? 'text-emerald-500' : 'text-muted-foreground/50'}`}>
+            <span className={`text-[10px] ${c.pass ? 'text-success' : 'text-muted-foreground/50'}`}>
               {c.pass ? '✓' : '○'}
             </span>
             <span className={`text-[10px] ${c.pass ? 'text-foreground' : 'text-muted-foreground/60'}`}>
@@ -376,7 +376,7 @@ const WelcomeModal = ({ open, onClose, consultationFlow, onRegistered }: Welcome
   if (!open) return null;
 
 
-  const inputClass = "w-full bg-secondary/50 border border-border/50 rounded-xl px-4 py-3 text-sm placeholder:text-muted-foreground focus:outline-none focus:border-primary/50";
+  const inputClass = "w-full bg-background border border-input rounded-xl px-4 py-3 text-sm placeholder:text-muted-foreground focus:outline-none focus:border-foreground";
 
   const googleButton = (
     <button
@@ -408,7 +408,7 @@ const WelcomeModal = ({ open, onClose, consultationFlow, onRegistered }: Welcome
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        className="fixed inset-0 z-[100] bg-black/70 backdrop-blur-sm flex items-center justify-center p-5"
+        className="fixed inset-0 z-[100] bg-scrim/70 flex items-center justify-center p-5"
         onClick={onClose}
       >
         <motion.div
@@ -445,7 +445,7 @@ const WelcomeModal = ({ open, onClose, consultationFlow, onRegistered }: Welcome
               {step === 'welcome' && (
                 <motion.div key="welcome" initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 20 }} className="space-y-3">
                   <button onClick={() => { setStep('register'); setFormError(null); }} className="w-full bg-primary/10 border border-primary/30 rounded-2xl p-4 flex items-center gap-3 hover:bg-primary/20 transition-all text-left">
-                    <div className="w-10 h-10 rounded-xl gradient-primary flex items-center justify-center shrink-0">
+                    <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center shrink-0">
                       <UserPlus className="w-5 h-5 text-primary-foreground" />
                     </div>
                     <div>
@@ -496,10 +496,10 @@ const WelcomeModal = ({ open, onClose, consultationFlow, onRegistered }: Welcome
                       value={confirmPassword}
                       onChange={setConfirmPassword}
                       placeholder={t('Repeat password', 'Повторите пароль')}
-                      className={`${inputClass} ${confirmPassword && confirmPassword !== password ? 'border-destructive/70' : confirmPassword && confirmPassword === password ? 'border-emerald-500/70' : ''}`}
+                      className={`${inputClass} ${confirmPassword && confirmPassword !== password ? 'border-destructive/70' : confirmPassword && confirmPassword === password ? 'border-success/70' : ''}`}
                     />
                     {confirmPassword && (
-                      <p className={`text-[11px] mt-1.5 px-1 ${confirmPassword === password ? 'text-emerald-400' : 'text-destructive'}`}>
+                      <p className={`text-[11px] mt-1.5 px-1 ${confirmPassword === password ? 'text-success' : 'text-destructive'}`}>
                         {confirmPassword === password
                           ? t('✓ Passwords match', '✓ Пароли совпадают')
                           : t('Passwords do not match', 'Пароли не совпадают')}
@@ -514,7 +514,7 @@ const WelcomeModal = ({ open, onClose, consultationFlow, onRegistered }: Welcome
                   <button
                     onClick={handleRegister}
                     disabled={submitting}
-                    className="w-full gradient-primary text-primary-foreground font-bold py-3.5 rounded-xl disabled:opacity-50 transition-all hover:scale-[1.01] active:scale-[0.99] flex items-center justify-center gap-2"
+                    className="w-full bg-primary text-primary-foreground font-bold py-3.5 rounded-xl disabled:opacity-50 transition-all active:scale-[0.99] flex items-center justify-center gap-2"
                   >
                     {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : (
                       <>
@@ -544,11 +544,11 @@ const WelcomeModal = ({ open, onClose, consultationFlow, onRegistered }: Welcome
                     onKeyDown={(e) => { if (e.key === 'Enter') handleVerifyCode(); }}
                     placeholder="000000"
                     aria-label={t('Code from the email', 'Код из письма')}
-                    className="w-full bg-secondary/40 border border-border rounded-xl px-4 py-3 text-center text-2xl font-bold tracking-[0.4em] focus:outline-none focus:border-primary"
+                    className="w-full bg-background border border-input rounded-xl px-4 py-3 text-center text-2xl font-bold tracking-[0.4em] focus:outline-none focus:border-foreground"
                   />
                   <p className="text-xs text-muted-foreground">{t("Can't find the email? Check the Spam folder.", 'Не видите письмо? Загляните в папку «Спам».')}</p>
                   {formError && <p className="text-xs text-destructive">{formError}</p>}
-                  <button onClick={handleVerifyCode} disabled={submitting} className="w-full gradient-primary text-primary-foreground font-bold py-3 rounded-xl disabled:opacity-60">
+                  <button onClick={handleVerifyCode} disabled={submitting} className="w-full bg-primary text-primary-foreground font-bold py-3 rounded-xl disabled:opacity-60">
                     {submitting ? <Loader2 className="w-4 h-4 animate-spin mx-auto" /> : t('Confirm', 'Подтвердить')}
                   </button>
                   <button onClick={handleResendCode} disabled={resendCooldown > 0} className="w-full text-xs text-muted-foreground underline disabled:no-underline disabled:opacity-60">
@@ -602,7 +602,7 @@ const WelcomeModal = ({ open, onClose, consultationFlow, onRegistered }: Welcome
                   <button
                     onClick={handleLogin}
                     disabled={submitting}
-                    className="w-full gradient-primary text-primary-foreground font-bold py-3.5 rounded-xl disabled:opacity-50 transition-all hover:scale-[1.01] active:scale-[0.99] flex items-center justify-center gap-2"
+                    className="w-full bg-primary text-primary-foreground font-bold py-3.5 rounded-xl disabled:opacity-50 transition-all active:scale-[0.99] flex items-center justify-center gap-2"
                   >
                     {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : (
                       <>
@@ -677,7 +677,7 @@ const WelcomeModal = ({ open, onClose, consultationFlow, onRegistered }: Welcome
                   <button
                     onClick={handleForgotRequest}
                     disabled={submitting}
-                    className="w-full gradient-primary text-primary-foreground font-bold py-3.5 rounded-xl disabled:opacity-50 transition-all hover:scale-[1.01] active:scale-[0.99] flex items-center justify-center gap-2"
+                    className="w-full bg-primary text-primary-foreground font-bold py-3.5 rounded-xl disabled:opacity-50 transition-all active:scale-[0.99] flex items-center justify-center gap-2"
                   >
                     {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : (
                       <>
@@ -695,8 +695,8 @@ const WelcomeModal = ({ open, onClose, consultationFlow, onRegistered }: Welcome
               {/* Step: Forgot Done */}
               {step === 'forgot-done' && (
                 <motion.div key="forgot-done" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} className="space-y-4 text-center">
-                  <div className="w-16 h-16 rounded-2xl bg-emerald-500/15 flex items-center justify-center mx-auto">
-                    <CheckCircle className="w-8 h-8 text-emerald-500" />
+                  <div className="w-16 h-16 rounded-2xl bg-success/15 flex items-center justify-center mx-auto">
+                    <CheckCircle className="w-8 h-8 text-success" />
                   </div>
                   <p className="text-sm text-foreground">
                     {forgotChannel === 'email'
@@ -712,7 +712,7 @@ const WelcomeModal = ({ open, onClose, consultationFlow, onRegistered }: Welcome
                   )}
                   <button
                     onClick={() => { setStep('login'); setFormError(null); }}
-                    className="w-full gradient-primary text-primary-foreground font-bold py-3.5 rounded-xl flex items-center justify-center gap-2 hover:scale-[1.01] active:scale-[0.99] transition-all"
+                    className="w-full bg-primary text-primary-foreground font-bold py-3.5 rounded-xl flex items-center justify-center gap-2 active:scale-[0.99] transition-all"
                   >
                     <LogIn className="w-4 h-4" />
                     {t('Sign In', 'Войти')}

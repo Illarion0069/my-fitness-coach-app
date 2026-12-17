@@ -93,7 +93,7 @@ export default function AddEmailCard({
           onChange={(e) => setEmail(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter') requestCode(); }}
           placeholder="name@example.com" aria-label={t('Email', 'Почта')}
-          className="w-full bg-secondary/40 border border-border rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-primary"
+          className="w-full bg-background border border-input rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-foreground"
         />
       ) : (
         <input
@@ -101,13 +101,13 @@ export default function AddEmailCard({
           onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
           onKeyDown={(e) => { if (e.key === 'Enter') verify(); }}
           placeholder="000000" aria-label={t('Code from the email', 'Код из письма')}
-          className="w-full bg-secondary/40 border border-border rounded-xl px-4 py-3 text-center text-xl font-bold tracking-[0.4em] focus:outline-none focus:border-primary"
+          className="w-full bg-background border border-input rounded-xl px-4 py-3 text-center text-xl font-bold tracking-[0.4em] focus:outline-none focus:border-foreground"
         />
       )}
       {error && <p className="text-xs text-destructive">{error}</p>}
       <button
         onClick={stage === 'email' ? requestCode : verify} disabled={busy}
-        className="w-full gradient-primary text-primary-foreground font-bold py-2.5 rounded-xl text-sm disabled:opacity-60"
+        className="w-full bg-primary text-primary-foreground font-bold py-2.5 rounded-xl text-sm disabled:opacity-60"
       >
         {busy ? <Loader2 className="w-4 h-4 animate-spin mx-auto" /> : stage === 'email' ? t('Send code', 'Получить код') : t('Confirm', 'Подтвердить')}
       </button>

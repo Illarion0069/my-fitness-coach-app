@@ -4,8 +4,8 @@
   "description": "Personal Fitness Assistant — Illarion Ientin",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0a0a0a",
-  "theme_color": "#F97316",
+  "background_color": "#131211",
+  "theme_color": "#131211",
   "icons": [
     {
       "src": "/logo-192.png",

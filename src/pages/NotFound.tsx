@@ -13,7 +13,7 @@ const NotFound = () => {
 
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-muted">
+    <div className="flex min-h-screen items-center justify-center bg-background px-5 text-foreground">
       <PageHead
         title="Page not found — Limassol Fitness — Personal Trainer Illarion Ientin"
         description="This page doesn't exist. Head back to Limassol Fitness to book a personal training session in Limassol, Cyprus."
@@ -21,10 +21,10 @@ const NotFound = () => {
         noIndex
       />
 
-      <div className="text-center">
-        <h1 className="mb-4 text-4xl font-bold">404</h1>
-        <p className="mb-4 text-xl text-muted-foreground">Oops! Page not found</p>
-        <a href="/" className="text-primary underline hover:text-primary/90">
+      <div className="w-full max-w-sm border-t border-foreground pt-4">
+        <h1 className="mb-3 text-7xl leading-none">404</h1>
+        <p className="mb-6 text-base text-muted-foreground">Oops! Page not found</p>
+        <a href="/" className="inline-flex min-h-[2.75rem] items-center border border-foreground px-5 text-sm font-bold transition-colors hover:bg-foreground hover:text-background">
           Return to Home
         </a>
       </div>

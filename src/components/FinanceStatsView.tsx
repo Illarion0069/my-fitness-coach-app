@@ -386,8 +386,8 @@ const FinanceStatsView = ({ lang }: FinanceStatsViewProps) => {
           icon={<DollarSign className="w-3.5 h-3.5" />}
           label={lang === 'en' ? 'Revenue · personal' : 'Оборот · персональные'}
           value={`€${monthlyRevenue.toLocaleString()}`}
-          color="text-green-500"
-          bgColor="bg-green-500/10"
+          color="text-success"
+          bgColor="bg-success/10"
         />
         <MetricCard
           onClick={() => setDetail(detail === 'profit' ? null : 'profit')}
@@ -396,8 +396,8 @@ const FinanceStatsView = ({ lang }: FinanceStatsViewProps) => {
           label={lang === 'en' ? 'Monthly profit · personal' : 'Прибыль за месяц · персональные'}
           value={formatMoney(monthlyProfit)}
           sub={`${formatMoney(earnedRevenue)} − ${formatMoney(expensesTotal)} ${lang === 'en' ? 'expenses' : 'расходов'}`}
-          color="text-blue-500"
-          bgColor="bg-blue-500/10"
+          color="text-info"
+          bgColor="bg-info/10"
         />
         {showExpectedRevenue && (
           <MetricCard
@@ -406,8 +406,8 @@ const FinanceStatsView = ({ lang }: FinanceStatsViewProps) => {
             icon={<Calendar className="w-3.5 h-3.5" />}
             label={lang === 'en' ? 'Expected income' : 'Ожидаемый доход'}
             value={`€${expectedMonthlyRevenue.toLocaleString()}`}
-            color="text-amber-500"
-            bgColor="bg-amber-500/10"
+            color="text-warning"
+            bgColor="bg-warning/10"
           />
         )}
         <MetricCard
@@ -426,17 +426,17 @@ const FinanceStatsView = ({ lang }: FinanceStatsViewProps) => {
           label={lang === 'en' ? 'Sessions' : 'Тренировок'}
           value={String(sessionsDelivered)}
           sub={`${clientFrequency.avg} ${lang === 'en' ? 'avg/client' : 'ср/клиент'}`}
-          color="text-purple-500"
-          bgColor="bg-purple-500/10"
+          color="text-chart-3"
+          bgColor="bg-chart-3/10"
         />
         {reloadDetails.items.length > 0 && (
           <div className={`col-span-2 bg-card border border-border/50 rounded-xl p-3 flex items-center gap-3 md:col-span-3 ${showExpectedRevenue ? 'lg:col-span-5' : 'lg:col-span-4'}`}>
-            <div className="w-8 h-8 rounded-lg bg-teal-500/10 flex items-center justify-center text-teal-500 shrink-0">
+            <div className="w-8 h-8 rounded-lg bg-calendar-reload/10 flex items-center justify-center text-calendar-reload shrink-0">
               <Users className="w-4 h-4" />
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-[10px] text-muted-foreground">Reload {lang === 'en' ? '(group classes)' : '(групповые)'}</p>
-              <p className="text-sm font-extrabold text-teal-500">
+              <p className="text-sm font-extrabold text-calendar-reload">
                 €{reloadDetails.doneRevenue}<span className="text-muted-foreground font-normal text-[10px]"> / €{reloadRevenue}</span>
               </p>
             </div>
@@ -528,7 +528,7 @@ const FinanceStatsView = ({ lang }: FinanceStatsViewProps) => {
                 placeholder={lang === 'en' ? 'Gym rent' : 'Аренда зала'}
                 required
                 maxLength={120}
-                className="mt-1 w-full bg-background border border-border/50 rounded-lg px-3 py-2 text-xs text-foreground outline-none focus:border-primary/50"
+                className="mt-1 w-full bg-background border border-border/50 rounded-lg px-3 py-2 text-xs text-foreground outline-none focus:border-foreground"
               />
             </label>
             <label className="text-[10px] text-muted-foreground">
@@ -542,7 +542,7 @@ const FinanceStatsView = ({ lang }: FinanceStatsViewProps) => {
                 onChange={event => setExpenseAmount(event.target.value)}
                 placeholder="0.00"
                 required
-                className="mt-1 w-full bg-background border border-border/50 rounded-lg px-3 py-2 text-xs text-foreground outline-none focus:border-primary/50"
+                className="mt-1 w-full bg-background border border-border/50 rounded-lg px-3 py-2 text-xs text-foreground outline-none focus:border-foreground"
               />
             </label>
             <label className="text-[10px] text-muted-foreground">
@@ -552,7 +552,7 @@ const FinanceStatsView = ({ lang }: FinanceStatsViewProps) => {
                 value={expenseDate}
                 onChange={event => setExpenseDate(event.target.value)}
                 required
-                className="mt-1 w-full bg-background border border-border/50 rounded-lg px-3 py-2 text-xs text-foreground outline-none focus:border-primary/50"
+                className="mt-1 w-full bg-background border border-border/50 rounded-lg px-3 py-2 text-xs text-foreground outline-none focus:border-foreground"
               />
             </label>
             <button
@@ -630,11 +630,11 @@ const FinanceStatsView = ({ lang }: FinanceStatsViewProps) => {
                       <>
                         <div className="w-16 h-1.5 bg-secondary rounded-full overflow-hidden">
                           <div
-                            className={`h-full rounded-full ${remaining === 0 ? 'bg-destructive' : remaining !== null && remaining <= 2 ? 'bg-amber-500' : 'bg-primary'}`}
+                            className={`h-full rounded-full ${remaining === 0 ? 'bg-destructive' : remaining !== null && remaining <= 2 ? 'bg-warning' : 'bg-primary'}`}
                             style={{ width: `${progress}%` }}
                           />
                         </div>
-                        <span className={`w-14 text-right font-medium ${remaining === 0 ? 'text-destructive' : remaining !== null && remaining <= 2 ? 'text-amber-500' : 'text-muted-foreground'}`}>
+                        <span className={`w-14 text-right font-medium ${remaining === 0 ? 'text-destructive' : remaining !== null && remaining <= 2 ? 'text-warning' : 'text-muted-foreground'}`}>
                           {remaining}/{total}
                         </span>
                       </>
@@ -654,7 +654,7 @@ const FinanceStatsView = ({ lang }: FinanceStatsViewProps) => {
       {/* Packages sold */}
       <div className="bg-card border border-border/50 rounded-2xl p-4">
         <h3 className="text-xs font-bold mb-3 flex items-center gap-2">
-          <DollarSign className="w-4 h-4 text-green-500" />
+          <DollarSign className="w-4 h-4 text-success" />
           {lang === 'en' ? 'Packages sold' : 'Проданные пакеты'}
         </h3>
         {packagesSold.length > 0 ? (
@@ -665,7 +665,7 @@ const FinanceStatsView = ({ lang }: FinanceStatsViewProps) => {
                   <p className="font-semibold">{p.clientName}</p>
                   <p className="text-muted-foreground">{p.package_name}</p>
                 </div>
-                <span className="font-bold text-green-500">€{p.price}</span>
+                <span className="font-bold text-success">€{p.price}</span>
               </div>
             ))}
           </div>

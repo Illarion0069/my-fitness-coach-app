@@ -74,7 +74,7 @@ const SessionWidget = () => {
       className="bg-card border border-border/50 rounded-2xl p-4 mb-4"
     >
       <div className="flex items-center gap-3">
-        <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${exhausted || inDebt ? 'bg-destructive/20' : low ? 'bg-destructive/20' : 'gradient-primary'}`}>
+        <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${exhausted || inDebt ? 'bg-destructive/20' : low ? 'bg-destructive/20' : 'bg-primary'}`}>
           <Activity className={`w-5 h-5 ${exhausted || inDebt || low ? 'text-destructive' : 'text-primary-foreground'}`} />
         </div>
         <div className="flex-1 min-w-0">
@@ -110,7 +110,7 @@ const SessionWidget = () => {
           initial={{ width: 0 }}
           animate={{ width: `${Math.max(pct, 0)}%` }}
           transition={{ duration: 0.8, ease: 'easeOut' }}
-          className={`h-full rounded-full ${exhausted || low ? 'bg-destructive' : 'gradient-primary'}`}
+          className={`h-full rounded-full ${exhausted || low ? 'bg-destructive' : 'bg-primary'}`}
         />
       </div>
     </motion.div>

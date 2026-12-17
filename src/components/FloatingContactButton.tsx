@@ -16,7 +16,7 @@ const FloatingContactButton = () => {
             aria-label={label}
             title={label}
             data-track="Floating contact: open"
-            className="h-14 w-14 rounded-full shadow-lg ring-4 ring-primary/20 transition-transform hover:scale-105 motion-reduce:transition-none [&_svg]:size-6"
+            className="h-14 w-14 rounded-full shadow-lg border border-background transition-transform motion-reduce:transition-none [&_svg]:size-6"
           >
             <Phone />
           </Button>

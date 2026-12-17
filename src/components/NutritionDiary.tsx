@@ -118,7 +118,7 @@ const MEAL_TYPES: { key: MealType; labelRu: string; labelEn: string; emoji: stri
   { key: 'snack', labelRu: 'Перекус', labelEn: 'Snack', emoji: '🍎', icon: '🍏' },
 ];
 
-const scoreColor = (s: number) => s >= 75 ? 'text-green-400' : s >= 50 ? 'text-yellow-400' : 'text-red-400';
+const scoreColor = (s: number) => s >= 75 ? 'text-success' : s >= 50 ? 'text-warning' : 'text-destructive';
 
 const scoreToGrade = (s: number) => {
   if (s >= 90) return 'A';
@@ -129,10 +129,10 @@ const scoreToGrade = (s: number) => {
 
 const gradeStyle = (grade: string) => {
   switch (grade) {
-    case 'A': return { bg: 'bg-green-500', text: 'text-white', ring: 'ring-green-500/30' };
-    case 'B': return { bg: 'bg-yellow-500', text: 'text-black', ring: 'ring-yellow-500/30' };
-    case 'C': return { bg: 'bg-orange-500', text: 'text-white', ring: 'ring-orange-500/30' };
-    default: return { bg: 'bg-red-500', text: 'text-white', ring: 'ring-red-500/30' };
+    case 'A': return { bg: 'bg-success', text: 'text-success-foreground', ring: 'ring-success/30' };
+    case 'B': return { bg: 'bg-warning', text: 'text-warning-foreground', ring: 'ring-warning/30' };
+    case 'C': return { bg: 'bg-caution', text: 'text-caution-foreground', ring: 'ring-caution/30' };
+    default: return { bg: 'bg-destructive', text: 'text-destructive-foreground', ring: 'ring-destructive/30' };
   }
 };
 
@@ -195,9 +195,9 @@ const MacroRing = ({ value, max, color, size = 40, strokeWidth = 3.5 }: { value:
 // Day score — the headline AI grade. Shown as a ring next to the calorie ring
 // so it reads as one of the two main metrics of the day.
 const scoreRingColor = (s: number) =>
-  s >= 90 ? 'hsl(142, 71%, 45%)' : s >= 75 ? 'hsl(45, 93%, 47%)' : s >= 50 ? 'hsl(28, 90%, 55%)' : 'hsl(0, 72%, 51%)';
+  s >= 90 ? 'hsl(var(--success))' : s >= 75 ? 'hsl(var(--macro-carbs))' : s >= 50 ? 'hsl(var(--caution))' : 'hsl(var(--destructive))';
 const scoreTextColor = (s: number) =>
-  s >= 90 ? 'text-green-400' : s >= 75 ? 'text-yellow-400' : s >= 50 ? 'text-orange-400' : 'text-red-400';
+  s >= 90 ? 'text-success' : s >= 75 ? 'text-warning' : s >= 50 ? 'text-caution' : 'text-destructive';
 const scoreGradeWord = (s: number, lang: string) =>
   s >= 90 ? (lang === 'en' ? 'Excellent' : 'Отлично')
     : s >= 75 ? (lang === 'en' ? 'Good' : 'Хорошо')
@@ -1429,10 +1429,10 @@ const NutritionDiary = forwardRef<HTMLDivElement, Props>(({ userId, lang, isTrai
   const photosAtLimit = photos.length >= MAX_PHOTOS_PER_DAY;
 
   const macros = [
-    { key: 'protein', label: lang === 'en' ? 'Protein' : 'Белки', short: lang === 'en' ? 'P' : 'Б', value: totals.protein, unit: 'g', color: 'hsl(142, 71%, 45%)', goal: targets.protein },
-    { key: 'carbs', label: lang === 'en' ? 'Carbs' : 'Углеводы', short: lang === 'en' ? 'C' : 'У', value: totals.carbs, unit: 'g', color: 'hsl(45, 93%, 47%)', goal: targets.carbs },
-    { key: 'fat', label: lang === 'en' ? 'Fat' : 'Жиры', short: lang === 'en' ? 'F' : 'Ж', value: totals.fat, unit: 'g', color: 'hsl(280, 65%, 60%)', goal: targets.fat },
-    { key: 'fiber', label: lang === 'en' ? 'Fiber' : 'Клетчатка', short: lang === 'en' ? 'FIB' : 'КЛ', value: totals.fiber, unit: 'g', color: 'hsl(160, 60%, 40%)', goal: targets.fiber, fixedGoal: FIBER_GOAL_G },
+    { key: 'protein', label: lang === 'en' ? 'Protein' : 'Белки', short: lang === 'en' ? 'P' : 'Б', value: totals.protein, unit: 'g', color: 'hsl(var(--success))', goal: targets.protein },
+    { key: 'carbs', label: lang === 'en' ? 'Carbs' : 'Углеводы', short: lang === 'en' ? 'C' : 'У', value: totals.carbs, unit: 'g', color: 'hsl(var(--macro-carbs))', goal: targets.carbs },
+    { key: 'fat', label: lang === 'en' ? 'Fat' : 'Жиры', short: lang === 'en' ? 'F' : 'Ж', value: totals.fat, unit: 'g', color: 'hsl(var(--macro-fat))', goal: targets.fat },
+    { key: 'fiber', label: lang === 'en' ? 'Fiber' : 'Клетчатка', short: lang === 'en' ? 'FIB' : 'КЛ', value: totals.fiber, unit: 'g', color: 'hsl(var(--macro-fiber))', goal: targets.fiber, fixedGoal: FIBER_GOAL_G },
   ];
 
   const liquidItems = [
@@ -1486,7 +1486,7 @@ const NutritionDiary = forwardRef<HTMLDivElement, Props>(({ userId, lang, isTrai
                     className="block h-full rounded-full"
                     style={{
                       width: `${pct * 100}%`,
-                      background: calorieGoal > 0 && kcal > calorieGoal ? 'hsl(0, 72%, 51%)' : 'hsl(var(--primary))',
+                      background: calorieGoal > 0 && kcal > calorieGoal ? 'hsl(var(--destructive))' : 'hsl(var(--primary))',
                     }}
                   />
                 </span>
@@ -1526,7 +1526,7 @@ const NutritionDiary = forwardRef<HTMLDivElement, Props>(({ userId, lang, isTrai
             <MacroRing
               value={calorieGoal && calorieGoal > 0 ? Math.min(totals.calories, calorieGoal) : totals.calories}
               max={calorieGoal && calorieGoal > 0 ? calorieGoal : Math.max(totals.calories, 1)}
-              color={calorieGoal > 0 && totals.calories > calorieGoal ? 'hsl(0, 72%, 51%)' : 'hsl(var(--primary))'}
+              color={calorieGoal > 0 && totals.calories > calorieGoal ? 'hsl(var(--destructive))' : 'hsl(var(--primary))'}
               size={160}
               strokeWidth={10}
             />
@@ -1571,7 +1571,7 @@ const NutritionDiary = forwardRef<HTMLDivElement, Props>(({ userId, lang, isTrai
               return (
                 <div key={m.key} className="flex flex-col items-center">
                   <div className="relative">
-                    <MacroRing value={ringValue} max={ringMax} color={over ? 'hsl(0, 72%, 51%)' : m.color} size={56} strokeWidth={4.5} />
+                    <MacroRing value={ringValue} max={ringMax} color={over ? 'hsl(var(--destructive))' : m.color} size={56} strokeWidth={4.5} />
                     <div className="absolute inset-0 flex items-center justify-center">
                       <span className={`text-[10px] font-bold ${over ? 'text-destructive' : 'text-foreground'}`}>{Math.round(centerValue)}</span>
                     </div>
@@ -1599,7 +1599,7 @@ const NutritionDiary = forwardRef<HTMLDivElement, Props>(({ userId, lang, isTrai
               <HelpCircle className="w-4 h-4" />
               <HintDot id="individual-nutrition-targets-v1" en="Personal targets from your profile and questionnaire" ru="Личные нормы по профилю и анкете" className="-top-1 -right-1" />
               {showCalcInfoHint && (
-                <span className="absolute -top-0.5 -right-0.5 w-2 h-2 bg-primary rounded-full animate-ping" />
+                <span className="absolute -top-0.5 -right-0.5 w-2 h-2 bg-primary rounded-full" />
               )}
             </span>
             {lang === 'en' ? 'How we calculate' : 'Как мы считаем'}
@@ -1610,7 +1610,7 @@ const NutritionDiary = forwardRef<HTMLDivElement, Props>(({ userId, lang, isTrai
       {/* AI Feedback — collapsible */}
       {displayScore != null && (
         <div className={`rounded-2xl border border-border/30 overflow-hidden ${
-          displayScore >= 75 ? 'bg-green-500/5' : displayScore >= 50 ? 'bg-yellow-500/5' : 'bg-red-500/5'
+          displayScore >= 75 ? 'bg-success/5' : displayScore >= 50 ? 'bg-warning/5' : 'bg-destructive/5'
         }`}>
           <div
             role="button"
@@ -1682,7 +1682,7 @@ const NutritionDiary = forwardRef<HTMLDivElement, Props>(({ userId, lang, isTrai
                     <div className="space-y-1.5">
                       {(analysis.meals as any[]).map((m: any, i: number) => {
                         const mealScore = m.score as number;
-                        const scoreColor = mealScore >= 75 ? 'text-green-400' : mealScore >= 50 ? 'text-yellow-400' : 'text-red-400';
+                        const scoreColor = mealScore >= 75 ? 'text-success' : mealScore >= 50 ? 'text-warning' : 'text-destructive';
                         const mealLabel = m.meal_type === 'breakfast' ? (lang === 'en' ? 'Breakfast' : 'Завтрак')
                           : m.meal_type === 'lunch' ? (lang === 'en' ? 'Lunch' : 'Обед')
                           : m.meal_type === 'dinner' ? (lang === 'en' ? 'Dinner' : 'Ужин')
@@ -1698,20 +1698,20 @@ const NutritionDiary = forwardRef<HTMLDivElement, Props>(({ userId, lang, isTrai
                               )}
                             </div>
                             {m.positives?.length > 0 && (
-                              <p className="text-green-400/80 ml-2">✓ {(m.positives as string[]).join(', ')}</p>
+                              <p className="text-success/80 ml-2">✓ {(m.positives as string[]).join(', ')}</p>
                             )}
                             {m.issues?.length > 0 && (
-                              <p className="text-red-400/80 ml-2">✗ {(m.issues as string[]).join(', ')}</p>
+                              <p className="text-destructive/80 ml-2">✗ {(m.issues as string[]).join(', ')}</p>
                             )}
                             {killers.length > 0 && (
                               <div className="ml-2 mt-0.5 space-y-0.5">
                                 {killers.map((k: any, ki: number) => (
                                   <div key={ki} className="flex items-start gap-1 text-[10px]">
-                                    <span className="text-orange-400 font-bold whitespace-nowrap">−{k.points_lost || 0}</span>
+                                    <span className="text-caution font-bold whitespace-nowrap">−{k.points_lost || 0}</span>
                                     <span className="text-muted-foreground">
                                       <span className="text-foreground/70">{k.food}</span>
                                       {' → '}
-                                      <span className="text-green-400/90">{lang === 'en' ? (k.swap_en || k.swap_ru) : (k.swap_ru || k.swap_en)}</span>
+                                      <span className="text-success/90">{lang === 'en' ? (k.swap_en || k.swap_ru) : (k.swap_ru || k.swap_en)}</span>
                                     </span>
                                   </div>
                                 ))}
@@ -1730,7 +1730,7 @@ const NutritionDiary = forwardRef<HTMLDivElement, Props>(({ userId, lang, isTrai
                     const delta = target - current;
                     if (delta <= 0) return null;
                     return (
-                      <div className="rounded-lg border border-primary/30 bg-gradient-to-br from-primary/10 to-primary/5 p-2.5">
+                      <div className="rounded-lg border border-primary/30 bg-primary/10 p-2.5">
                         <div className="flex items-center justify-between mb-1.5">
                           <span className="text-[10px] font-bold text-primary uppercase tracking-wider">
                             🎯 {lang === 'en' ? 'How to boost today' : 'Как добрать сегодня'}
@@ -1738,13 +1738,13 @@ const NutritionDiary = forwardRef<HTMLDivElement, Props>(({ userId, lang, isTrai
                           <span className="text-[10px] font-bold">
                             <span className="text-muted-foreground">{current}</span>
                             <span className="text-primary"> → {target}%</span>
-                            <span className="text-green-400 ml-1">+{delta}</span>
+                            <span className="text-success ml-1">+{delta}</span>
                           </span>
                         </div>
                         <div className="space-y-1">
                           {(bp.tips as any[]).slice(0, 3).map((t: any, ti: number) => (
                             <div key={ti} className="flex items-start gap-1.5 text-[10px]">
-                              <span className="text-green-400 font-bold whitespace-nowrap">+{t.points_gain || 0}</span>
+                              <span className="text-success font-bold whitespace-nowrap">+{t.points_gain || 0}</span>
                               <span className="text-foreground/85">{lang === 'en' ? (t.action_en || t.action_ru) : (t.action_ru || t.action_en)}</span>
                             </div>
                           ))}
@@ -1826,7 +1826,7 @@ const NutritionDiary = forwardRef<HTMLDivElement, Props>(({ userId, lang, isTrai
                                 className="relative rounded-xl overflow-hidden aspect-square">
                                 <img src={photo.photo_url} alt="" className="w-full h-full object-cover" />
                                 {score != null && <ScoreBadge score={score} className="absolute top-1.5 right-1.5 z-10" />}
-                                <span className="absolute bottom-0.5 left-0.5 text-[7px] bg-black/50 text-white/80 px-1 py-0.5 rounded">
+                                <span className="absolute bottom-0.5 left-0.5 text-[7px] bg-scrim/50 text-scrim-foreground/80 px-1 py-0.5 rounded">
                                   {photo.meal_time ? photo.meal_time.slice(0, 5) : new Date(photo.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                                 </span>
                               </motion.button>
@@ -1847,40 +1847,40 @@ const NutritionDiary = forwardRef<HTMLDivElement, Props>(({ userId, lang, isTrai
                             
                             if (isEditing) {
                               return (
-                                <div key={i} className="bg-secondary/50 rounded-xl p-3 space-y-2 border border-primary/30">
+                                <div key={i} className="bg-background rounded-xl p-3 space-y-2 border border-primary/30">
                                   <input value={editFoodName} onChange={e => setEditFoodName(e.target.value)}
-                                    className="w-full bg-background border border-border/50 rounded-lg px-2.5 py-1.5 text-xs text-foreground focus:outline-none focus:border-primary/50"
+                                    className="w-full bg-background border border-input rounded-lg px-2.5 py-1.5 text-xs text-foreground focus:outline-none focus:border-foreground"
                                     placeholder={lang === 'en' ? 'Food name' : 'Название'} />
-                                  <div className={`grid grid-cols-6 gap-1.5 rounded-lg transition-shadow ${macroFlash ? 'ring-2 ring-green-400/80 animate-pulse' : ''}`}>
+                                  <div className={`grid grid-cols-6 gap-1.5 rounded-lg transition-shadow ${macroFlash ? 'ring-2 ring-success/80 animate-pulse' : ''}`}>
                                      <div>
                                       <label className="text-[8px] text-muted-foreground block mb-0.5">g</label>
                                       <input type="number" value={editFoodPortion} onChange={e => handlePortionChange(e.target.value)}
-                                        className="w-full bg-background border border-border/50 rounded-lg px-1.5 py-1 text-[11px] text-foreground focus:outline-none focus:border-primary/50" />
+                                        className="w-full bg-background border border-input rounded-lg px-1.5 py-1 text-[11px] text-foreground focus:outline-none focus:border-foreground" />
                                     </div>
                                     <div>
                                       <label className="text-[8px] text-muted-foreground block mb-0.5">kcal</label>
                                       <input type="number" value={editFoodCal} onChange={e => setEditFoodCal(e.target.value)}
-                                        className="w-full bg-background border border-border/50 rounded-lg px-1.5 py-1 text-[11px] text-foreground focus:outline-none focus:border-primary/50" />
+                                        className="w-full bg-background border border-border/50 rounded-lg px-1.5 py-1 text-[11px] text-foreground focus:outline-none focus:border-foreground" />
                                     </div>
                                     <div>
                                       <label className="text-[8px] text-muted-foreground block mb-0.5">{lang === 'en' ? 'P' : 'Б'}</label>
                                       <input type="number" value={editFoodProtein} onChange={e => setEditFoodProtein(e.target.value)}
-                                        className="w-full bg-background border border-border/50 rounded-lg px-1.5 py-1 text-[11px] text-foreground focus:outline-none focus:border-primary/50" />
+                                        className="w-full bg-background border border-input rounded-lg px-1.5 py-1 text-[11px] text-foreground focus:outline-none focus:border-foreground" />
                                     </div>
                                     <div>
                                       <label className="text-[8px] text-muted-foreground block mb-0.5">{lang === 'en' ? 'C' : 'У'}</label>
                                       <input type="number" value={editFoodCarbs} onChange={e => setEditFoodCarbs(e.target.value)}
-                                        className="w-full bg-background border border-border/50 rounded-lg px-1.5 py-1 text-[11px] text-foreground focus:outline-none focus:border-primary/50" />
+                                        className="w-full bg-background border border-input rounded-lg px-1.5 py-1 text-[11px] text-foreground focus:outline-none focus:border-foreground" />
                                     </div>
                                     <div>
                                       <label className="text-[8px] text-muted-foreground block mb-0.5">{lang === 'en' ? 'F' : 'Ж'}</label>
                                       <input type="number" value={editFoodFat} onChange={e => setEditFoodFat(e.target.value)}
-                                        className="w-full bg-background border border-border/50 rounded-lg px-1.5 py-1 text-[11px] text-foreground focus:outline-none focus:border-primary/50" />
+                                        className="w-full bg-background border border-input rounded-lg px-1.5 py-1 text-[11px] text-foreground focus:outline-none focus:border-foreground" />
                                     </div>
                                     <div>
                                       <label className="text-[8px] text-muted-foreground block mb-0.5">{lang === 'en' ? 'FIB' : 'КЛ'}</label>
                                       <input type="number" value={editFoodFiber} onChange={e => setEditFoodFiber(e.target.value)}
-                                        className="w-full bg-background border border-border/50 rounded-lg px-1.5 py-1 text-[11px] text-foreground focus:outline-none focus:border-primary/50" />
+                                        className="w-full bg-background border border-input rounded-lg px-1.5 py-1 text-[11px] text-foreground focus:outline-none focus:border-foreground" />
                                     </div>
                                   </div>
                                   <button
@@ -1919,10 +1919,10 @@ const NutritionDiary = forwardRef<HTMLDivElement, Props>(({ userId, lang, isTrai
                                 <div className="flex items-center gap-2">
                                   <div className="flex items-center gap-3 text-[10px] text-muted-foreground">
                                     {f.calories && <span className="font-bold text-foreground">{f.calories}</span>}
-                                    {f.protein_g != null && <span style={{ color: 'hsl(142, 71%, 45%)' }}>P{f.protein_g}</span>}
-                                    {f.carbs_g != null && <span style={{ color: 'hsl(45, 93%, 47%)' }}>C{f.carbs_g}</span>}
-                                    {f.fat_g != null && <span style={{ color: 'hsl(280, 65%, 60%)' }}>F{f.fat_g}</span>}
-                                    {f.fiber_g != null && <span style={{ color: 'hsl(160, 60%, 45%)' }}>Fib{f.fiber_g}</span>}
+                                    {f.protein_g != null && <span style={{ color: 'hsl(var(--success))' }}>P{f.protein_g}</span>}
+                                    {f.carbs_g != null && <span style={{ color: 'hsl(var(--macro-carbs))' }}>C{f.carbs_g}</span>}
+                                    {f.fat_g != null && <span style={{ color: 'hsl(var(--macro-fat))' }}>F{f.fat_g}</span>}
+                                    {f.fiber_g != null && <span style={{ color: 'hsl(var(--macro-fiber))' }}>Fib{f.fiber_g}</span>}
                                   </div>
                                   {(!isReadOnly || isTrainer) && (
                                     <button onClick={() => handleDeleteAiFood(mt.key, i)} className="w-6 h-6 rounded-md flex items-center justify-center text-muted-foreground/40 hover:text-destructive transition-colors">
@@ -1941,7 +1941,7 @@ const NutritionDiary = forwardRef<HTMLDivElement, Props>(({ userId, lang, isTrai
                         <div className="flex items-center gap-2">
                           <div className="flex-1 h-1.5 bg-muted/30 rounded-full overflow-hidden">
                             <div className={`h-full rounded-full transition-all ${
-                              meal.aiMeal.score >= 75 ? 'bg-green-400' : meal.aiMeal.score >= 50 ? 'bg-yellow-400' : 'bg-red-400'
+                              meal.aiMeal.score >= 75 ? 'bg-success' : meal.aiMeal.score >= 50 ? 'bg-warning' : 'bg-destructive'
                             }`} style={{ width: `${meal.aiMeal.score}%` }} />
                           </div>
                           <span className={`text-[10px] font-bold ${scoreColor(meal.aiMeal.score)}`}>{meal.aiMeal.score}%</span>
@@ -1953,40 +1953,40 @@ const NutritionDiary = forwardRef<HTMLDivElement, Props>(({ userId, lang, isTrai
                         const isEditingManual = editingManualId === entry.id;
                         if (isEditingManual) {
                           return (
-                            <div key={entry.id} className="bg-secondary/50 rounded-xl p-3 space-y-2 border border-primary/30">
+                            <div key={entry.id} className="bg-background rounded-xl p-3 space-y-2 border border-primary/30">
                               <input value={editManualName} onChange={e => setEditManualName(e.target.value)}
-                                className="w-full bg-background border border-border/50 rounded-lg px-2.5 py-1.5 text-xs text-foreground focus:outline-none focus:border-primary/50"
+                                className="w-full bg-background border border-input rounded-lg px-2.5 py-1.5 text-xs text-foreground focus:outline-none focus:border-foreground"
                                 placeholder={lang === 'en' ? 'Food name' : 'Название'} />
-                              <div className={`grid grid-cols-6 gap-1.5 rounded-lg transition-shadow ${macroFlash ? 'ring-2 ring-green-400/80 animate-pulse' : ''}`}>
+                              <div className={`grid grid-cols-6 gap-1.5 rounded-lg transition-shadow ${macroFlash ? 'ring-2 ring-success/80 animate-pulse' : ''}`}>
                                 <div>
                                   <label className="text-[8px] text-muted-foreground block mb-0.5">g</label>
                                   <input type="number" value={editManualPortion} onChange={e => handleManualPortionChange(e.target.value)}
-                                    className="w-full bg-background border border-border/50 rounded-lg px-1.5 py-1 text-[11px] text-foreground focus:outline-none focus:border-primary/50" />
+                                    className="w-full bg-background border border-input rounded-lg px-1.5 py-1 text-[11px] text-foreground focus:outline-none focus:border-foreground" />
                                 </div>
                                 <div>
                                   <label className="text-[8px] text-muted-foreground block mb-0.5">kcal</label>
                                   <input type="number" value={editManualCal} onChange={e => setEditManualCal(e.target.value)}
-                                    className="w-full bg-background border border-border/50 rounded-lg px-1.5 py-1 text-[11px] text-foreground focus:outline-none focus:border-primary/50" />
+                                    className="w-full bg-background border border-border/50 rounded-lg px-1.5 py-1 text-[11px] text-foreground focus:outline-none focus:border-foreground" />
                                 </div>
                                 <div>
                                   <label className="text-[8px] text-muted-foreground block mb-0.5">{lang === 'en' ? 'P' : 'Б'}</label>
                                   <input type="number" value={editManualProtein} onChange={e => setEditManualProtein(e.target.value)}
-                                    className="w-full bg-background border border-border/50 rounded-lg px-1.5 py-1 text-[11px] text-foreground focus:outline-none focus:border-primary/50" />
+                                    className="w-full bg-background border border-input rounded-lg px-1.5 py-1 text-[11px] text-foreground focus:outline-none focus:border-foreground" />
                                 </div>
                                 <div>
                                   <label className="text-[8px] text-muted-foreground block mb-0.5">{lang === 'en' ? 'C' : 'У'}</label>
                                   <input type="number" value={editManualCarbs} onChange={e => setEditManualCarbs(e.target.value)}
-                                    className="w-full bg-background border border-border/50 rounded-lg px-1.5 py-1 text-[11px] text-foreground focus:outline-none focus:border-primary/50" />
+                                    className="w-full bg-background border border-input rounded-lg px-1.5 py-1 text-[11px] text-foreground focus:outline-none focus:border-foreground" />
                                 </div>
                                 <div>
                                   <label className="text-[8px] text-muted-foreground block mb-0.5">{lang === 'en' ? 'F' : 'Ж'}</label>
                                   <input type="number" value={editManualFat} onChange={e => setEditManualFat(e.target.value)}
-                                    className="w-full bg-background border border-border/50 rounded-lg px-1.5 py-1 text-[11px] text-foreground focus:outline-none focus:border-primary/50" />
+                                    className="w-full bg-background border border-input rounded-lg px-1.5 py-1 text-[11px] text-foreground focus:outline-none focus:border-foreground" />
                                 </div>
                                 <div>
                                   <label className="text-[8px] text-muted-foreground block mb-0.5">{lang === 'en' ? 'FIB' : 'КЛ'}</label>
                                   <input type="number" value={editManualFiber} onChange={e => setEditManualFiber(e.target.value)}
-                                    className="w-full bg-background border border-border/50 rounded-lg px-1.5 py-1 text-[11px] text-foreground focus:outline-none focus:border-primary/50" />
+                                    className="w-full bg-background border border-input rounded-lg px-1.5 py-1 text-[11px] text-foreground focus:outline-none focus:border-foreground" />
                                 </div>
                               </div>
                               <button
@@ -2100,7 +2100,7 @@ const NutritionDiary = forwardRef<HTMLDivElement, Props>(({ userId, lang, isTrai
       <button onClick={() => setShowLiquids(!showLiquids)}
         className="w-full flex items-center justify-between bg-card border border-border/40 rounded-2xl p-3.5 active:bg-secondary/30 transition-colors">
         <div className="flex items-center gap-2">
-          <Droplets className="w-4 h-4 text-blue-400" />
+          <Droplets className="w-4 h-4 text-info" />
           <span className="text-sm font-bold text-foreground">{lang === 'en' ? 'Liquids' : 'Жидкости'}</span>
         </div>
         <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
@@ -2205,7 +2205,7 @@ const NutritionDiary = forwardRef<HTMLDivElement, Props>(({ userId, lang, isTrai
             className="fixed left-4 right-4 z-[95] max-w-md mx-auto"
             style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 140px)' }}
           >
-            <div className="flex items-center gap-3 bg-card/95 backdrop-blur border border-primary/30 rounded-2xl p-3 shadow-lg">
+            <div className="flex items-center gap-3 bg-card/95 border border-primary/30 rounded-2xl p-3 shadow-lg">
               <button
                 onClick={() => openVoiceInput(
                   voicePrompt.mealType,
@@ -2264,7 +2264,7 @@ const NutritionDiary = forwardRef<HTMLDivElement, Props>(({ userId, lang, isTrai
         {showAddMenu && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setShowAddMenu(false)}
             data-app-sheet="true"
-            className="fixed inset-0 z-[200] bg-black/60 flex items-end justify-center pb-[calc(env(safe-area-inset-bottom,0px)+60px)]">
+            className="fixed inset-0 z-[200] bg-scrim/60 flex items-end justify-center pb-[calc(env(safe-area-inset-bottom,0px)+60px)]">
             <motion.div initial={{ y: 200 }} animate={{ y: 0 }} exit={{ y: 200 }} transition={{ type: 'spring', damping: 25 }}
               onClick={e => e.stopPropagation()}
               className="w-full max-w-md bg-card rounded-3xl p-6 pb-8 border border-border/40">
@@ -2323,7 +2323,7 @@ const NutritionDiary = forwardRef<HTMLDivElement, Props>(({ userId, lang, isTrai
               setShowMealPicker(false);
             }}
             data-app-sheet="true"
-            className="fixed inset-0 z-[200] bg-black/60 flex items-center justify-center p-4">
+            className="fixed inset-0 z-[200] bg-scrim/60 flex items-center justify-center p-4">
             <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.9, opacity: 0 }}
               onClick={e => e.stopPropagation()}
               className="w-full max-w-sm bg-card rounded-3xl p-5 space-y-4 border border-border/40 max-h-[92vh] overflow-y-auto">
@@ -2367,7 +2367,7 @@ const NutritionDiary = forwardRef<HTMLDivElement, Props>(({ userId, lang, isTrai
 
               <div className="flex items-center justify-center">
                 <input type="time" value={pendingMealTime} onChange={e => setPendingMealTime(e.target.value)}
-                  className="bg-secondary/50 border border-border/50 rounded-2xl px-5 py-2.5 text-xl font-bold text-foreground text-center focus:outline-none focus:border-primary/50" />
+                  className="bg-background border border-input rounded-2xl px-5 py-2.5 text-xl font-bold text-foreground text-center focus:outline-none focus:border-foreground" />
               </div>
 
               <div className="grid grid-cols-2 gap-2 pt-1">
@@ -2415,7 +2415,7 @@ const NutritionDiary = forwardRef<HTMLDivElement, Props>(({ userId, lang, isTrai
       <AnimatePresence>
         {showQuickAdd && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setShowQuickAdd(false)}
-            className="fixed inset-0 z-[200] bg-black/60 flex items-end justify-center pb-[calc(env(safe-area-inset-bottom,0px)+60px)]">
+            className="fixed inset-0 z-[200] bg-scrim/60 flex items-end justify-center pb-[calc(env(safe-area-inset-bottom,0px)+60px)]">
             <motion.div initial={{ y: 200 }} animate={{ y: 0 }} exit={{ y: 200 }} transition={{ type: 'spring', damping: 25 }}
               onClick={e => e.stopPropagation()}
               className="w-full max-w-md bg-card rounded-3xl p-5 pb-6 space-y-4 border border-border/40">
@@ -2463,7 +2463,7 @@ const NutritionDiary = forwardRef<HTMLDivElement, Props>(({ userId, lang, isTrai
                   }
                 }}
                   placeholder={lang === 'en' ? 'Food name (e.g. chicken)' : 'Название (напр. кальмары)'}
-                  className="w-full h-10 bg-secondary/50 border border-border/40 rounded-xl px-3 text-sm text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:ring-2 focus:ring-primary/50"
+                  className="w-full h-10 bg-background border border-input rounded-xl px-3 text-sm text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:ring-2 focus:ring-primary/50"
                 />
                 {suggestLoading && (
                   <div className="absolute right-3 top-1/2 -translate-y-1/2">
@@ -2490,9 +2490,9 @@ const NutritionDiary = forwardRef<HTMLDivElement, Props>(({ userId, lang, isTrai
                           <p className="text-[10px] text-muted-foreground">{s.portion_g}g • {s.calories}kcal</p>
                         </div>
                         <div className="text-[9px] text-muted-foreground text-right">
-                          <span className="text-blue-400">P{s.protein_g}</span>{' '}
-                          <span className="text-amber-400">C{s.carbs_g}</span>{' '}
-                          <span className="text-orange-400">F{s.fat_g}</span>
+                          <span className="text-info">P{s.protein_g}</span>{' '}
+                          <span className="text-warning">C{s.carbs_g}</span>{' '}
+                          <span className="text-caution">F{s.fat_g}</span>
                         </div>
                       </button>
                     ))}
@@ -2624,7 +2624,7 @@ const NutritionDiary = forwardRef<HTMLDivElement, Props>(({ userId, lang, isTrai
       <AnimatePresence>
         {showOverrideModal && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setShowOverrideModal(false)}
-            className="fixed inset-0 z-[200] bg-black/60 flex items-end justify-center p-4">
+            className="fixed inset-0 z-[200] bg-scrim/60 flex items-end justify-center p-4">
             <motion.div initial={{ y: 100 }} animate={{ y: 0 }} exit={{ y: 100 }}
               onClick={e => e.stopPropagation()}
               className="w-full max-w-md bg-card rounded-3xl p-5 space-y-4 border border-border/40">
@@ -2654,12 +2654,12 @@ const NutritionDiary = forwardRef<HTMLDivElement, Props>(({ userId, lang, isTrai
         {showCalcInfo && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
             onClick={() => setShowCalcInfo(false)}
-            className="fixed inset-0 z-[200] bg-black/50 flex items-end justify-center p-4 pb-[calc(env(safe-area-inset-bottom,0px)+72px)]">
+            className="fixed inset-0 z-[200] bg-scrim/50 flex items-end justify-center p-4 pb-[calc(env(safe-area-inset-bottom,0px)+72px)]">
             <motion.div initial={{ y: 100 }} animate={{ y: 0 }} exit={{ y: 100 }}
               onClick={e => e.stopPropagation()}
-              className="w-full max-w-md bg-card/95 backdrop-blur-md rounded-3xl border border-border/40 max-h-[70vh] flex flex-col overflow-hidden">
+              className="w-full max-w-md bg-card/95 rounded-3xl border border-border/40 max-h-[70vh] flex flex-col overflow-hidden">
               {/* Sticky header — close button stays visible while scrolling */}
-              <div className="sticky top-0 z-10 bg-card/95 backdrop-blur-md border-b border-border/30 px-5 pt-4 pb-3 flex items-center justify-between shrink-0">
+              <div className="sticky top-0 z-10 bg-card border-b border-border/30 px-5 pt-4 pb-3 flex items-center justify-between shrink-0">
                 <p className="text-sm font-bold text-foreground">
                   {lang === 'en' ? 'How we calculate' : 'Как мы считаем'}
                 </p>
@@ -2708,15 +2708,15 @@ const NutritionDiary = forwardRef<HTMLDivElement, Props>(({ userId, lang, isTrai
       <AnimatePresence>
         {selectedPhoto && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setSelectedPhoto(null)}
-            className="fixed inset-0 z-[200] bg-black/90 flex items-center justify-center p-4">
+            className="fixed inset-0 z-[200] bg-scrim/90 flex items-center justify-center p-4">
             <motion.div initial={{ scale: 0.9 }} animate={{ scale: 1 }} exit={{ scale: 0.9 }} onClick={e => e.stopPropagation()} className="relative max-w-full max-h-full">
               <img src={selectedPhoto.photo_url} alt="" className="max-w-full max-h-[80vh] rounded-2xl object-contain" />
               {(!isReadOnly || isTrainer) && (
                 <button onClick={() => handleDeletePhoto(selectedPhoto)} className="absolute top-3 right-3 w-10 h-10 bg-destructive/80 rounded-full flex items-center justify-center shadow-lg">
-                  <Trash2 className="w-4 h-4 text-white" />
+                  <Trash2 className="w-4 h-4 text-scrim-foreground" />
                 </button>
               )}
-              <p className="text-center text-xs text-white/60 mt-2">
+              <p className="text-center text-xs text-scrim-foreground/60 mt-2">
                 {MEAL_TYPES.find(m => m.key === selectedPhoto.meal_type)?.emoji}{' '}
                 {lang === 'en' ? MEAL_TYPES.find(m => m.key === selectedPhoto.meal_type)?.labelEn : MEAL_TYPES.find(m => m.key === selectedPhoto.meal_type)?.labelRu}
                 {' · '}{selectedPhoto.meal_time ? selectedPhoto.meal_time.slice(0, 5) : new Date(selectedPhoto.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}

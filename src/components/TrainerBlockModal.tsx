@@ -42,9 +42,9 @@ interface Props {
 
 const BLOCK_TYPES = [
   { type: 'session', icon: CalIcon, labelRu: 'Тренировка', labelEn: 'Session', color: 'bg-primary/15 text-primary' },
-  { type: 'reload', icon: CalIcon, labelRu: 'Reload (групповой)', labelEn: 'Reload (group)', color: 'bg-teal-500/15 text-teal-600' },
+  { type: 'reload', icon: CalIcon, labelRu: 'Reload (групповой)', labelEn: 'Reload (group)', color: 'bg-calendar-reload/15 text-calendar-reload' },
   { type: 'block', icon: Ban, labelRu: 'Закрыть слот', labelEn: 'Block slot', color: 'bg-destructive/15 text-destructive' },
-  { type: 'personal', icon: CalIcon, labelRu: 'Личное событие', labelEn: 'Personal event', color: 'bg-blue-500/15 text-blue-600' },
+  { type: 'personal', icon: CalIcon, labelRu: 'Личное событие', labelEn: 'Personal event', color: 'bg-info/15 text-info' },
 ];
 
 const TrainerBlockModal = ({ lang, hour, initialTime, date, dayOfWeek, clients, onClose, onSaveBlock, onAddSession, onCreateClient }: Props) => {
@@ -141,7 +141,7 @@ const TrainerBlockModal = ({ lang, hour, initialTime, date, dayOfWeek, clients, 
     : ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
 
   return createPortal(
-    <div className="fixed inset-0 z-[100] flex items-end justify-center bg-black/60 backdrop-blur-sm lg:items-center" onClick={onClose}>
+    <div className="fixed inset-0 z-[100] flex items-end justify-center bg-scrim/60 lg:items-center" onClick={onClose}>
       <div
         className="bg-card border border-border/50 rounded-t-2xl w-full max-w-md shadow-xl animate-slide-up pb-[calc(env(safe-area-inset-bottom,0px)+80px)] lg:rounded-2xl lg:pb-5"
         onClick={e => e.stopPropagation()}
@@ -192,7 +192,7 @@ const TrainerBlockModal = ({ lang, hour, initialTime, date, dayOfWeek, clients, 
                     value={clientSearch}
                     onChange={e => { setClientSearch(e.target.value); setSelectedClientId(''); }}
                     placeholder={lang === 'en' ? 'Search client…' : 'Поиск клиента…'}
-                    className="w-full bg-secondary/50 border border-border/50 rounded-lg pl-8 pr-3 py-2.5 text-sm focus:outline-none focus:border-primary/50"
+                    className="w-full bg-background border border-input rounded-lg pl-8 pr-3 py-2.5 text-sm focus:outline-none focus:border-foreground"
                   />
                 </div>
                 <div className="max-h-40 overflow-y-auto rounded-lg border border-border/40 divide-y divide-border/30" onTouchMove={e => e.stopPropagation()}>
@@ -229,7 +229,7 @@ const TrainerBlockModal = ({ lang, hour, initialTime, date, dayOfWeek, clients, 
                   onChange={e => setNewName(e.target.value)}
                   placeholder={lang === 'en' ? 'Client name *' : 'Имя клиента *'}
                   autoFocus
-                  className="w-full bg-background/60 border border-border/50 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-primary/50"
+                  className="w-full bg-background/60 border border-input rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-foreground"
                 />
                 <div className="flex gap-1.5">
                   {(['manual', 'account'] as const).map(m => (
@@ -255,14 +255,14 @@ const TrainerBlockModal = ({ lang, hour, initialTime, date, dayOfWeek, clients, 
                       value={newPhone}
                       onChange={e => setNewPhone(e.target.value)}
                       placeholder={lang === 'en' ? 'Phone (optional)' : 'Телефон (необязательно)'}
-                      className="w-full bg-background/60 border border-border/50 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-primary/50"
+                      className="w-full bg-background/60 border border-input rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-foreground"
                     />
                     <input
                       type="email"
                       value={newEmail}
                       onChange={e => setNewEmail(e.target.value)}
                       placeholder={lang === 'en' ? 'Email (optional)' : 'Email (необязательно)'}
-                      className="w-full bg-background/60 border border-border/50 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-primary/50"
+                      className="w-full bg-background/60 border border-input rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-foreground"
                     />
                     <p className="text-[10px] text-muted-foreground leading-snug">
                       {lang === 'en'
@@ -296,7 +296,7 @@ const TrainerBlockModal = ({ lang, hour, initialTime, date, dayOfWeek, clients, 
                 type="time"
                 value={sessionTime}
                 onChange={e => setSessionTime(e.target.value)}
-                className="w-full bg-secondary/50 border border-border/50 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-primary/50"
+                className="w-full bg-background border border-input rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-foreground"
               />
             </div>
 
@@ -317,7 +317,7 @@ const TrainerBlockModal = ({ lang, hour, initialTime, date, dayOfWeek, clients, 
                     onClick={() => setTravelMinutes(opt.value)}
                     className={`flex-1 text-xs font-medium py-2 rounded-lg transition-colors ${
                       travelMinutes === opt.value
-                        ? 'bg-amber-500/20 text-amber-500 border border-amber-500/30'
+                        ? 'bg-warning/20 text-warning border border-warning/30'
                         : 'bg-secondary/50 text-muted-foreground border border-transparent'
                     }`}
                   >
@@ -326,7 +326,7 @@ const TrainerBlockModal = ({ lang, hour, initialTime, date, dayOfWeek, clients, 
                 ))}
               </div>
               {travelMinutes > 0 && (
-                <p className="text-[10px] text-amber-500/80">
+                <p className="text-[10px] text-warning/80">
                   {lang === 'en'
                     ? `Slot at ${computeTravelTime(sessionTime, travelMinutes)} will be blocked for travel`
                     : `Слот в ${computeTravelTime(sessionTime, travelMinutes)} будет закрыт на дорогу`}
@@ -351,7 +351,7 @@ const TrainerBlockModal = ({ lang, hour, initialTime, date, dayOfWeek, clients, 
             <button
               onClick={handleSaveSession}
               disabled={!canSaveSession || saving}
-              className="w-full gradient-primary text-primary-foreground text-sm font-bold py-3 rounded-xl disabled:opacity-50 active:scale-[0.98] transition-transform"
+              className="w-full bg-primary text-primary-foreground text-sm font-bold py-3 rounded-xl disabled:opacity-50 active:scale-[0.98] transition-transform"
             >
               {saving
                 ? (lang === 'en' ? 'Creating…' : 'Создаём…')
@@ -381,7 +381,7 @@ const TrainerBlockModal = ({ lang, hour, initialTime, date, dayOfWeek, clients, 
                 value={title}
                 onChange={e => setTitle(e.target.value)}
                 autoFocus
-                className="w-full bg-secondary/50 border border-border/50 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-primary/50"
+                className="w-full bg-background border border-input rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-foreground"
               />
             )}
 
@@ -394,7 +394,7 @@ const TrainerBlockModal = ({ lang, hour, initialTime, date, dayOfWeek, clients, 
                   type="time"
                   value={startTime}
                   onChange={e => setStartTime(e.target.value)}
-                  className="w-full bg-secondary/50 border border-border/50 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-primary/50"
+                  className="w-full bg-background border border-input rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-foreground"
                 />
               </div>
               <div className="flex-1 space-y-1">
@@ -404,7 +404,7 @@ const TrainerBlockModal = ({ lang, hour, initialTime, date, dayOfWeek, clients, 
                 <select
                   value={duration}
                   onChange={e => setDuration(Number(e.target.value))}
-                  className="w-full bg-secondary/50 border border-border/50 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-primary/50"
+                  className="w-full bg-background border border-input rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-foreground"
                 >
                   <option value={30}>30 {lang === 'en' ? 'min' : 'мин'}</option>
                   <option value={60}>1 {lang === 'en' ? 'hour' : 'час'}</option>
@@ -432,7 +432,7 @@ const TrainerBlockModal = ({ lang, hour, initialTime, date, dayOfWeek, clients, 
             <button
               onClick={handleSaveBlock}
               disabled={blockType === 'personal' && !title.trim()}
-              className="w-full gradient-primary text-primary-foreground text-sm font-bold py-3 rounded-xl disabled:opacity-50 active:scale-[0.98] transition-transform"
+              className="w-full bg-primary text-primary-foreground text-sm font-bold py-3 rounded-xl disabled:opacity-50 active:scale-[0.98] transition-transform"
             >
               {lang === 'en' ? 'Save' : 'Сохранить'}
             </button>

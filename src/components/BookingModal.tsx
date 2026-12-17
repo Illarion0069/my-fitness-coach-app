@@ -534,7 +534,7 @@ const BookingModal = ({ open, onClose, onLoginRequest, onBooked, initialStep, fo
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        className="fixed inset-0 z-[210] bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center"
+        className="fixed inset-0 z-[210] bg-scrim/60 flex items-end sm:items-center justify-center"
         onClick={handleModalClose}
       >
         <motion.div
@@ -546,33 +546,33 @@ const BookingModal = ({ open, onClose, onLoginRequest, onBooked, initialStep, fo
           role="dialog"
           aria-modal="true"
           aria-label={lang === 'en' ? 'Booking' : 'Бронирование'}
-          className="bg-card w-full max-w-md md:max-w-2xl rounded-t-3xl sm:rounded-3xl md:rounded-lg max-h-[85vh] min-h-[60vh] md:min-h-0 overflow-y-auto border border-border/50 shadow-2xl flex flex-col"
+          className="bg-card w-full max-w-md md:max-w-2xl rounded-t-md sm:rounded-md max-h-[88dvh] min-h-[60dvh] md:min-h-0 overflow-y-auto overscroll-contain border border-foreground shadow-2xl flex flex-col"
         >
           {/* Header */}
-          <div className="sticky top-0 bg-card/95 backdrop-blur-md z-10 px-5 pt-5 pb-3 border-b border-border/30">
+          <div className="sticky top-0 bg-card z-10 px-5 pt-5 pb-3 border-b border-foreground">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 {step === 'time' && (
-                  <button onClick={() => setStep('date')} className="w-8 h-8 rounded-xl flex items-center justify-center hover:bg-secondary transition-colors">
+                  <button onClick={() => setStep('date')} className="w-11 h-11 -my-1.5 rounded-md flex items-center justify-center hover:bg-secondary transition-colors">
                     <ChevronLeft className="w-5 h-5" />
                   </button>
                 )}
                 {step === 'guest-info' && (
-                  <button onClick={() => setStep('time')} className="w-8 h-8 rounded-xl flex items-center justify-center hover:bg-secondary transition-colors">
+                  <button onClick={() => setStep('time')} className="w-11 h-11 -my-1.5 rounded-md flex items-center justify-center hover:bg-secondary transition-colors">
                     <ChevronLeft className="w-5 h-5" />
                   </button>
                 )}
                 {step === 'confirm' && (
-                  <button onClick={() => setStep(!user ? 'guest-info' : hasActivePackage === false ? 'payment' : 'time')} className="w-8 h-8 rounded-xl flex items-center justify-center hover:bg-secondary transition-colors">
+                  <button onClick={() => setStep(!user ? 'guest-info' : hasActivePackage === false ? 'payment' : 'time')} className="w-11 h-11 -my-1.5 rounded-md flex items-center justify-center hover:bg-secondary transition-colors">
                     <ChevronLeft className="w-5 h-5" />
                   </button>
                 )}
                 {step === 'payment' && (
-                  <button onClick={() => setStep('date')} className="w-8 h-8 rounded-xl flex items-center justify-center hover:bg-secondary transition-colors">
+                  <button onClick={() => setStep('date')} className="w-11 h-11 -my-1.5 rounded-md flex items-center justify-center hover:bg-secondary transition-colors">
                     <ChevronLeft className="w-5 h-5" />
                   </button>
                 )}
-                <h2 className="text-lg font-bold">
+                <h2 className="text-xl leading-tight">
                   {step === 'done'
                     ? (lang === 'en' ? 'Booked!' : 'Записано!')
                     : step === 'my-sessions'
@@ -585,7 +585,7 @@ const BookingModal = ({ open, onClose, onLoginRequest, onBooked, initialStep, fo
                   }
                 </h2>
               </div>
-              <button aria-label={lang === 'en' ? 'Close booking' : 'Закрыть запись'} onClick={handleModalClose} className="w-8 h-8 rounded-xl flex items-center justify-center hover:bg-secondary transition-colors">
+              <button aria-label={lang === 'en' ? 'Close booking' : 'Закрыть запись'} onClick={handleModalClose} className="w-11 h-11 -my-1.5 rounded-md flex items-center justify-center hover:bg-secondary transition-colors">
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -596,7 +596,7 @@ const BookingModal = ({ open, onClose, onLoginRequest, onBooked, initialStep, fo
                 {(hasActivePackage === false && user ? ['date', 'payment'] : ['date']).map((s, i, arr) => (
                   <div
                     key={s}
-                    className={`h-1 flex-1 rounded-full transition-colors ${
+                    className={`h-0.5 flex-1 transition-colors ${
                       arr.indexOf(step as string) >= i ? 'bg-primary' : 'bg-secondary'
                     }`}
                   />
@@ -605,7 +605,7 @@ const BookingModal = ({ open, onClose, onLoginRequest, onBooked, initialStep, fo
             )}
           </div>
 
-          <div className="p-5 md:p-8 flex-1 pb-40 md:pb-8">
+          <div className="p-5 md:p-8 flex-1 pb-[calc(6rem+env(safe-area-inset-bottom,0px))] md:pb-8">
             {/* === DATE STEP === */}
             {step === 'date' && (
               <div>
@@ -637,7 +637,7 @@ const BookingModal = ({ open, onClose, onLoginRequest, onBooked, initialStep, fo
                             <button
                               key={`${s.date}-${s.time}`}
                               onClick={() => handleQuickSlot(s.date, s.time)}
-                              className={`py-2.5 px-3 rounded-xl text-sm font-semibold text-left transition-all ${active ? 'bg-primary text-primary-foreground' : 'bg-primary/10 text-primary hover:bg-primary/20'}`}
+                              className={`min-h-[2.75rem] py-2.5 px-3 rounded-md border text-sm font-semibold text-left transition-colors ${active ? 'border-foreground bg-primary text-primary-foreground' : 'border-border hover:border-foreground'}`}
                             >
                               <span className="capitalize">{isToday(d) ? (lang === 'en' ? 'Today' : 'Сегодня') : format(d, 'EEE, d MMM', { locale })}</span> · {s.time}
                             </button>
@@ -655,7 +655,7 @@ const BookingModal = ({ open, onClose, onLoginRequest, onBooked, initialStep, fo
                 <div className="flex items-center justify-between mb-4">
                   <button
                     onClick={() => setCurrentMonth(addMonths(currentMonth, -1))}
-                    className="w-8 h-8 rounded-xl flex items-center justify-center hover:bg-secondary transition-colors"
+                    className="w-11 h-11 -my-1.5 rounded-md flex items-center justify-center hover:bg-secondary transition-colors"
                   >
                     <ChevronLeft className="w-5 h-5" />
                   </button>
@@ -664,7 +664,7 @@ const BookingModal = ({ open, onClose, onLoginRequest, onBooked, initialStep, fo
                   </h3>
                   <button
                     onClick={() => setCurrentMonth(addMonths(currentMonth, 1))}
-                    className="w-8 h-8 rounded-xl flex items-center justify-center hover:bg-secondary transition-colors"
+                    className="w-11 h-11 -my-1.5 rounded-md flex items-center justify-center hover:bg-secondary transition-colors"
                   >
                     <ChevronRight className="w-5 h-5" />
                   </button>
@@ -694,13 +694,13 @@ const BookingModal = ({ open, onClose, onLoginRequest, onBooked, initialStep, fo
                         key={day.toISOString()}
                         disabled={past || isDayOff || isBlocked}
                         onClick={() => handleDateSelect(day)}
-                        className={`aspect-square md:aspect-auto md:h-12 rounded-xl flex items-center justify-center text-sm font-medium transition-all ${
+                        className={`aspect-square md:aspect-auto md:h-12 rounded-md flex items-center justify-center text-sm font-medium transition-colors ${
                           selected
-                            ? 'bg-primary text-primary-foreground shadow-md'
+                            ? 'bg-primary text-primary-foreground'
                             : today && !isDayOff
-                              ? 'bg-primary/10 text-primary font-bold'
+                              ? 'ring-1 ring-inset ring-foreground font-extrabold'
                               : past || isDayOff || isBlocked
-                                ? 'text-muted-foreground/30 cursor-not-allowed'
+                                ? 'text-muted-foreground/45 cursor-not-allowed'
                                 : isWeekend && trainerOverride
                                   ? 'hover:bg-secondary text-foreground/70 ring-1 ring-dashed ring-border'
                                   : !inMonth
@@ -724,7 +724,7 @@ const BookingModal = ({ open, onClose, onLoginRequest, onBooked, initialStep, fo
 
             {/* === TIME (inline under calendar) === */}
             {(step === 'date' || step === 'time') && selectedDate && (
-              <div id="booking-times" className="mt-5 pt-4 border-t border-border/30">
+              <div id="booking-times" className="mt-5 pt-4 border-t border-foreground">
                 <p className="text-sm text-muted-foreground mb-2">
                   {format(selectedDate, 'EEEE, d MMMM', { locale })}
                 </p>
@@ -752,12 +752,12 @@ const BookingModal = ({ open, onClose, onLoginRequest, onBooked, initialStep, fo
                         key={slot.time}
                         disabled={!slot.available}
                         onClick={() => handleTimeSelect(slot.time)}
-                        className={`py-3 rounded-xl text-sm font-semibold transition-all relative ${
+                        className={`min-h-[2.75rem] py-3 rounded-md border text-sm font-semibold transition-colors relative ${
                           !slot.available
-                            ? 'bg-secondary/50 text-muted-foreground/40 cursor-not-allowed line-through'
+                            ? 'border-transparent bg-secondary/50 text-muted-foreground/60 cursor-not-allowed line-through'
                             : selectedTime === slot.time
-                              ? 'bg-primary text-primary-foreground shadow-md'
-                              : 'bg-secondary hover:bg-primary/10 hover:text-primary text-foreground'
+                              ? 'border-foreground bg-primary text-primary-foreground'
+                              : 'border-border hover:border-foreground text-foreground'
                         }`}
                       >
                         {slot.time}
@@ -789,8 +789,8 @@ const BookingModal = ({ open, onClose, onLoginRequest, onBooked, initialStep, fo
             {/* === INLINE CONFIRM for clients with a package === */}
             {step === 'date' && user && selectedDate && selectedTime && hasActivePackage === true && (
               <div id="booking-action" className="mt-5 space-y-3">
-                <div className="bg-secondary/50 rounded-2xl p-4 flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
+                <div className="border border-border rounded-md p-4 flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-md border border-border flex items-center justify-center">
                     <CalendarDays className="w-5 h-5 text-primary" />
                   </div>
                   <p className="text-sm font-bold capitalize">
@@ -805,7 +805,7 @@ const BookingModal = ({ open, onClose, onLoginRequest, onBooked, initialStep, fo
                 <button
                   onClick={(e) => { e.stopPropagation(); handleBook(); }}
                   disabled={loading}
-                  className="w-full gradient-primary text-primary-foreground font-bold py-4 rounded-2xl text-base glow-primary active:scale-[0.98] disabled:opacity-50 flex items-center justify-center gap-2"
+                  className="sticky bottom-[max(0.75rem,env(safe-area-inset-bottom,0px))] z-[1] w-full bg-primary text-primary-foreground font-bold py-4 rounded-md text-base active:scale-[0.98] disabled:opacity-50 flex items-center justify-center gap-2"
                 >
                   {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : (lang === 'en' ? 'Book' : 'Записаться')}
                 </button>
@@ -815,8 +815,8 @@ const BookingModal = ({ open, onClose, onLoginRequest, onBooked, initialStep, fo
             {/* === GUEST INFO (inline under time) === */}
             {(step === 'date' || step === 'guest-info') && !user && selectedDate && selectedTime && (
               <div id="booking-action" className="space-y-5 mt-5">
-                <div className="bg-secondary/50 rounded-2xl p-4 flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
+                <div className="border border-border rounded-md p-4 flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-md border border-border flex items-center justify-center">
                     <CalendarDays className="w-5 h-5 text-primary" />
                   </div>
                   <div>
@@ -846,7 +846,7 @@ const BookingModal = ({ open, onClose, onLoginRequest, onBooked, initialStep, fo
                         value={guestName}
                         onChange={(e) => setGuestName(e.target.value)}
                         placeholder={lang === 'en' ? 'John' : 'Иван'}
-                        className="w-full h-11 rounded-xl border border-input bg-background pl-9 pr-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                        className="w-full h-11 rounded-md border border-input bg-background pl-9 pr-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
                       />
                     </div>
                   </div>
@@ -875,7 +875,7 @@ const BookingModal = ({ open, onClose, onLoginRequest, onBooked, initialStep, fo
                       type="button"
                       data-track={`guest_kind_${o.id}`}
                       onClick={() => setGuestKind(o.id)}
-                      className={`rounded-xl border p-3 text-left transition-colors ${guestKind === o.id ? 'border-primary bg-primary/10' : 'border-border bg-background'}`}
+                      className={`rounded-xl border p-3 text-left transition-colors ${guestKind === o.id ? 'border-foreground bg-primary text-primary-foreground [&_p]:text-inherit' : 'border-border bg-background hover:border-foreground'}`}
                     >
                       <p className="text-sm font-bold">{lang === 'en' ? o.en : o.ru}</p>
                       <p className="text-xs text-muted-foreground">{lang === 'en' ? o.sub.en : o.sub.ru}</p>
@@ -895,7 +895,7 @@ const BookingModal = ({ open, onClose, onLoginRequest, onBooked, initialStep, fo
                     handleBook();
                   }}
                   disabled={loading || !guestName.trim() || !guestPhone.trim()}
-                  className="w-full gradient-primary text-primary-foreground font-bold py-4 rounded-2xl text-base glow-primary hover:scale-[1.02] transition-transform active:scale-[0.98] disabled:opacity-50 flex items-center justify-center gap-2"
+                  className="w-full bg-primary text-primary-foreground font-bold py-4 rounded-2xl text-base transition-transform active:scale-[0.98] disabled:opacity-50 flex items-center justify-center gap-2"
                 >
                   {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : (lang === 'en' ? 'Book' : 'Записаться')}
                 </button>
@@ -913,7 +913,7 @@ const BookingModal = ({ open, onClose, onLoginRequest, onBooked, initialStep, fo
                   target="_blank"
                   rel="noopener noreferrer"
                   data-track="booking_whatsapp"
-                  className="block w-full text-center border border-border rounded-2xl py-3 text-sm font-semibold"
+                  className="block w-full text-center border border-foreground rounded-md py-3 text-sm font-semibold hover:bg-foreground hover:text-background transition-colors"
                 >
                   {lang === 'en' ? '💬 Not sure yet? Ask on WhatsApp' : '💬 Есть вопросы? Напишите в WhatsApp'}
                 </a>
@@ -923,8 +923,8 @@ const BookingModal = ({ open, onClose, onLoginRequest, onBooked, initialStep, fo
             {step === 'payment' && selectedDate && selectedTime && (
               <div className="space-y-5">
                 {/* Selected slot summary */}
-                <div className="bg-secondary/50 rounded-2xl p-4 flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
+                <div className="border border-border rounded-md p-4 flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-md border border-border flex items-center justify-center">
                     <CalendarDays className="w-5 h-5 text-primary" />
                   </div>
                   <div>
@@ -949,10 +949,10 @@ const BookingModal = ({ open, onClose, onLoginRequest, onBooked, initialStep, fo
                     <button
                       key={pkg.id}
                       onClick={() => setSelectedPackage(pkg)}
-                      className={`w-full flex items-center justify-between p-4 rounded-2xl border-2 transition-all ${
+                      className={`w-full flex items-center justify-between p-4 rounded-md border transition-colors ${
                         selectedPackage?.id === pkg.id
-                          ? 'border-primary bg-primary/5 shadow-md'
-                          : 'border-border/50 bg-secondary/30 hover:border-primary/30'
+                          ? 'border-foreground bg-secondary'
+                          : 'border-border hover:border-foreground'
                       }`}
                     >
                       <div className="flex items-center gap-3">
@@ -987,7 +987,7 @@ const BookingModal = ({ open, onClose, onLoginRequest, onBooked, initialStep, fo
                     type="button"
                     onClick={() => handleBook({ goToPaymentDoneAfter: true })}
                     disabled={loading}
-                    className="w-full gradient-primary text-primary-foreground font-bold py-4 rounded-2xl text-base glow-primary hover:scale-[1.02] transition-transform active:scale-[0.98] flex items-center justify-center gap-2"
+                    className="sticky bottom-[max(0.75rem,env(safe-area-inset-bottom,0px))] z-[1] w-full bg-primary text-primary-foreground font-bold py-4 rounded-md text-base transition-transform active:scale-[0.98] flex items-center justify-center gap-2"
                   >
                     {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : <CreditCard className="w-5 h-5" />}
                     {lang === 'en' ? `Reserve ${selectedPackage.price}€` : `Записаться за ${selectedPackage.price}€`}
@@ -1004,9 +1004,9 @@ const BookingModal = ({ open, onClose, onLoginRequest, onBooked, initialStep, fo
 
             {step === 'confirm' && selectedDate && selectedTime && (
               <div className="space-y-6">
-                <div className="bg-secondary/50 rounded-2xl p-5 space-y-3">
+                <div className="border border-border rounded-md p-5 space-y-3">
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
+                    <div className="w-10 h-10 rounded-md border border-border flex items-center justify-center">
                       <CalendarDays className="w-5 h-5 text-primary" />
                     </div>
                     <div>
@@ -1015,7 +1015,7 @@ const BookingModal = ({ open, onClose, onLoginRequest, onBooked, initialStep, fo
                     </div>
                   </div>
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
+                    <div className="w-10 h-10 rounded-md border border-border flex items-center justify-center">
                       <Clock className="w-5 h-5 text-primary" />
                     </div>
                     <div>
@@ -1027,9 +1027,9 @@ const BookingModal = ({ open, onClose, onLoginRequest, onBooked, initialStep, fo
 
                 {/* Guest info summary */}
                 {!user && guestName && (
-                  <div className="bg-secondary/50 rounded-2xl p-5 space-y-3">
+                  <div className="border border-border rounded-md p-5 space-y-3">
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
+                      <div className="w-10 h-10 rounded-md border border-border flex items-center justify-center">
                         <User className="w-5 h-5 text-primary" />
                       </div>
                       <div>
@@ -1038,7 +1038,7 @@ const BookingModal = ({ open, onClose, onLoginRequest, onBooked, initialStep, fo
                       </div>
                     </div>
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
+                      <div className="w-10 h-10 rounded-md border border-border flex items-center justify-center">
                         <Phone className="w-5 h-5 text-primary" />
                       </div>
                       <div>
@@ -1051,14 +1051,14 @@ const BookingModal = ({ open, onClose, onLoginRequest, onBooked, initialStep, fo
 
                 {/* Guest price summary */}
                 {!user && (
-                  <div className="bg-primary/5 border border-primary/20 rounded-2xl p-4 space-y-2">
+                  <div className="border border-foreground rounded-md p-4 space-y-2">
                     <div className="flex items-center justify-between">
                       <p className="text-sm text-muted-foreground">
                         {lang === 'en' ? 'Single session' : 'Разовая тренировка'}
                       </p>
                       <p className="text-sm font-bold">100€</p>
                     </div>
-                    <div className="h-px bg-primary/10" />
+                    <div className="h-px bg-border" />
                     <div className="flex items-center justify-between">
                       <p className="text-base font-bold">{lang === 'en' ? 'Total' : 'Итого'}</p>
                       <p className="text-lg font-extrabold text-primary">100€</p>
@@ -1084,7 +1084,7 @@ const BookingModal = ({ open, onClose, onLoginRequest, onBooked, initialStep, fo
                 <button
                   onClick={(e) => { e.stopPropagation(); handleBook(); }}
                   disabled={loading}
-                  className="w-full gradient-primary text-primary-foreground font-bold py-4 rounded-2xl text-base glow-primary hover:scale-[1.02] transition-transform active:scale-[0.98] disabled:opacity-50 flex items-center justify-center gap-2"
+                  className="w-full bg-primary text-primary-foreground font-bold py-4 rounded-2xl text-base transition-transform active:scale-[0.98] disabled:opacity-50 flex items-center justify-center gap-2"
                 >
                   {loading ? (
                     <Loader2 className="w-5 h-5 animate-spin" />
@@ -1100,11 +1100,11 @@ const BookingModal = ({ open, onClose, onLoginRequest, onBooked, initialStep, fo
             {/* === DONE STEP === */}
             {step === 'done' && (
               <div className="text-center py-6 space-y-4">
-                <div className="w-16 h-16 rounded-full bg-primary/20 flex items-center justify-center mx-auto">
-                  <Check className="w-8 h-8 text-primary" />
+                <div className="w-16 h-16 rounded-full border-2 border-success flex items-center justify-center mx-auto">
+                  <Check className="w-8 h-8 text-success" />
                 </div>
                 <div>
-                  <p className="text-lg font-bold">{lang === 'en' ? 'You\'re booked!' : 'Вы записаны!'}</p>
+                  <p className="font-heading text-2xl">{lang === 'en' ? 'You\'re booked!' : 'Вы записаны!'}</p>
                   <p className="text-sm text-muted-foreground mt-1">
                     {selectedDate && format(selectedDate, 'EEEE, d MMMM', { locale })} {lang === 'en' ? 'at' : 'в'} {selectedTime}
                   </p>
@@ -1119,7 +1119,7 @@ const BookingModal = ({ open, onClose, onLoginRequest, onBooked, initialStep, fo
                 </div>
 
                 {completedPendingPayment && selectedPackage && (
-                  <div className="bg-primary/5 border border-primary/20 rounded-2xl p-4 space-y-3 text-left">
+                  <div className="border border-foreground rounded-md p-4 space-y-3 text-left">
                     <p className="text-sm font-bold text-center">
                       {lang === 'en' ? 'Complete your payment' : 'Осталось оплатить'}
                     </p>
@@ -1148,7 +1148,7 @@ const BookingModal = ({ open, onClose, onLoginRequest, onBooked, initialStep, fo
                         setInternalOpen(false);
                         onClose();
                       }}
-                      className="w-full gradient-primary text-primary-foreground font-bold py-3 rounded-2xl text-sm flex items-center justify-center gap-2 glow-primary"
+                      className="w-full bg-primary text-primary-foreground font-bold py-3 rounded-2xl text-sm flex items-center justify-center gap-2"
                     >
                       <CreditCard className="w-4 h-4" />
                       {lang === 'en' ? `Pay ${selectedPackage.price}€ in Revolut` : `Оплатить ${selectedPackage.price}€ в Revolut`}
@@ -1188,13 +1188,13 @@ const BookingModal = ({ open, onClose, onLoginRequest, onBooked, initialStep, fo
                       setHasActivePackage(null);
                       // Don't call onBooked — that would close the modal in parent
                     }}
-                    className="w-full bg-secondary text-foreground font-semibold py-3 rounded-2xl text-sm hover:bg-secondary/80 transition-colors"
+                    className="w-full border border-foreground text-foreground font-semibold py-3 rounded-md text-sm hover:bg-foreground hover:text-background transition-colors"
                   >
                     {lang === 'en' ? 'Book another session' : 'Записаться ещё'}
                   </button>
                   <button
                     onClick={() => { clearPendingPaymentState(); setInternalOpen(false); onClose(); onBooked?.(); }}
-                    className="w-full gradient-primary text-primary-foreground font-bold py-3 rounded-2xl text-sm"
+                    className="w-full bg-primary text-primary-foreground font-bold py-3 rounded-2xl text-sm"
                   >
                     {lang === 'en' ? 'Done' : 'Готово'}
                   </button>
@@ -1216,7 +1216,7 @@ const BookingModal = ({ open, onClose, onLoginRequest, onBooked, initialStep, fo
                     </p>
                     <button
                       onClick={() => setStep('date')}
-                      className="w-full gradient-primary text-primary-foreground font-bold py-4 rounded-2xl text-base glow-primary hover:scale-[1.02] transition-transform active:scale-[0.98] flex items-center justify-center gap-2"
+                      className="w-full bg-primary text-primary-foreground font-bold py-4 rounded-2xl text-base transition-transform active:scale-[0.98] flex items-center justify-center gap-2"
                     >
                       <CalendarDays className="w-5 h-5" />
                       {lang === 'en' ? 'Book a session' : 'Забронировать занятие'}
@@ -1228,7 +1228,7 @@ const BookingModal = ({ open, onClose, onLoginRequest, onBooked, initialStep, fo
                       const canCancel = hoursUntilCyprus(s.session_date, s.session_time || '00:00') >= 24;
 
                       return (
-                        <div key={s.id} className="flex items-center justify-between bg-secondary/50 rounded-xl px-4 py-3">
+                        <div key={s.id} className="flex items-center justify-between border-b border-border px-1 py-3">
                           <div>
                             <p className="text-sm font-semibold">
                               {new Date(s.session_date + 'T00:00:00').toLocaleDateString(lang === 'en' ? 'en-US' : 'ru-RU', { weekday: 'short', day: 'numeric', month: 'short' })}
@@ -1263,7 +1263,7 @@ const BookingModal = ({ open, onClose, onLoginRequest, onBooked, initialStep, fo
                     <div className="pt-4">
                       <button
                         onClick={() => setStep('date')}
-                        className="w-full gradient-primary text-primary-foreground font-bold py-4 rounded-2xl text-base glow-primary hover:scale-[1.02] transition-transform active:scale-[0.98] flex items-center justify-center gap-2"
+                        className="w-full bg-primary text-primary-foreground font-bold py-4 rounded-2xl text-base transition-transform active:scale-[0.98] flex items-center justify-center gap-2"
                       >
                         <CalendarDays className="w-5 h-5" />
                         {lang === 'en' ? 'Book another session' : 'Добавить занятие'}

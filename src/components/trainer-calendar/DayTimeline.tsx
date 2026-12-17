@@ -87,13 +87,13 @@ export const positionEntries = (entries: TimelineEntry[]) => {
 };
 
 const toneClasses: Record<TimelineEntry['tone'], string> = {
-  session: 'border-red-400/30 bg-red-500/15 text-foreground',
-  travel: 'border-orange-400/30 bg-orange-500/15 text-foreground',
+  session: 'border-destructive/30 bg-destructive/15 text-foreground',
+  travel: 'border-caution/30 bg-caution/15 text-foreground',
   blocked: 'border-destructive/20 bg-destructive/10 text-foreground',
   neutral: 'border-border bg-secondary text-foreground',
-  reload: 'border-teal-400/30 bg-teal-500/15 text-foreground',
-  personal: 'border-blue-400/30 bg-blue-500/15 text-foreground',
-  guest: 'border-amber-400/40 bg-amber-500/15 text-foreground',
+  reload: 'border-calendar-reload/30 bg-calendar-reload/15 text-foreground',
+  personal: 'border-info/30 bg-info/15 text-foreground',
+  guest: 'border-warning/40 bg-warning/15 text-foreground',
 };
 
 const DayTimeline = ({
@@ -394,7 +394,7 @@ const DayTimeline = ({
 
     {/* iPhone-style move confirmation modal for recurring entries */}
     {pendingMove && (
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm" onClick={() => setPendingMove(null)}>
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-scrim/50" onClick={() => setPendingMove(null)}>
         <div
           className="w-full max-w-sm mx-4 space-y-2 animate-in zoom-in-95 duration-200"
           onClick={(e) => e.stopPropagation()}

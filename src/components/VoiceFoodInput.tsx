@@ -258,7 +258,7 @@ export default function VoiceFoodInput({ open, lang, title, onClose, onConfirm }
         initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
         onClick={() => !recording && !processing && onClose()}
         data-app-sheet="true"
-        className="fixed inset-0 z-[220] bg-black/70 flex items-end justify-center"
+        className="fixed inset-0 z-[220] bg-scrim/70 flex items-end justify-center"
       >
         <motion.div
           initial={{ y: 260 }} animate={{ y: 0 }} exit={{ y: 260 }} transition={{ type: 'spring', damping: 26 }}
@@ -342,7 +342,7 @@ export default function VoiceFoodInput({ open, lang, title, onClose, onConfirm }
                     placeholder={t(lang,
                       'Three scrambled eggs, a slice of rye bread and a cappuccino',
                       'Омлет из трёх яиц, кусок ржаного хлеба и капучино')}
-                    className="w-full bg-secondary/50 border border-border/50 rounded-2xl p-3 text-sm text-foreground focus:outline-none focus:border-primary/50 resize-none"
+                    className="w-full bg-background border border-input rounded-2xl p-3 text-sm text-foreground focus:outline-none focus:border-foreground resize-none"
                   />
                   <button
                     disabled={processing || text.trim().length < 2}
@@ -407,7 +407,7 @@ export default function VoiceFoodInput({ open, lang, title, onClose, onConfirm }
                               if (field === 'portion_g') scalePortion(idx, v);
                               else patchItem(idx, { [field]: v } as Partial<VoiceFoodItem>);
                             }}
-                            className="w-full bg-background/60 border border-border/40 rounded-lg px-1 py-1.5 text-xs font-bold text-foreground text-center focus:outline-none focus:border-primary/50"
+                            className="w-full bg-background/60 border border-input rounded-lg px-1 py-1.5 text-xs font-bold text-foreground text-center focus:outline-none focus:border-foreground"
                           />
                           <span className="text-[9px] text-muted-foreground">{label}</span>
                         </div>
@@ -440,7 +440,7 @@ export default function VoiceFoodInput({ open, lang, title, onClose, onConfirm }
                       }
                     }}
                     placeholder={t(lang, 'e.g. a cappuccino and a banana', 'например: капучино и банан')}
-                    className="flex-1 bg-secondary/50 border border-border/50 rounded-2xl px-3 py-2.5 text-xs text-foreground focus:outline-none focus:border-primary/50"
+                    className="flex-1 bg-background border border-input rounded-2xl px-3 py-2.5 text-xs text-foreground focus:outline-none focus:border-foreground"
                   />
                   <button
                     onClick={() => {

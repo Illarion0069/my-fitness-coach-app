@@ -9,7 +9,7 @@ const LanguageSwitch = () => {
         onClick={() => setLang('en')}
         className={`px-3 py-1.5 rounded-lg text-[11px] font-bold tracking-wider transition-all duration-200 ${
           lang === 'en'
-            ? 'gradient-primary text-primary-foreground'
+            ? 'bg-primary text-primary-foreground'
             : 'text-muted-foreground hover:text-foreground'
         }`}
       >
@@ -19,7 +19,7 @@ const LanguageSwitch = () => {
         onClick={() => setLang('ru')}
         className={`px-3 py-1.5 rounded-lg text-[11px] font-bold tracking-wider transition-all duration-200 ${
           lang === 'ru'
-            ? 'gradient-primary text-primary-foreground'
+            ? 'bg-primary text-primary-foreground'
             : 'text-muted-foreground hover:text-foreground'
         }`}
       >

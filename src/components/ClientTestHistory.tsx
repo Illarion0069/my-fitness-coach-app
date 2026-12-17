@@ -70,7 +70,7 @@ const ClientTestHistory = ({ userId, lang, initialTest = null, onAllDone, traine
       <div className="-mx-4 -my-4">
         <button
           onClick={finish}
-          className="absolute top-3 right-4 z-[70] text-xs text-muted-foreground hover:text-foreground bg-card/80 backdrop-blur px-3 py-1.5 rounded-full"
+          className="absolute top-3 right-4 z-[70] text-xs text-muted-foreground hover:text-foreground bg-card px-3 py-1.5 rounded-sm"
         >
           {returnHomeOnDone
             ? (lang === 'en' ? 'Done' : 'Готово')
@@ -102,7 +102,7 @@ const ClientTestHistory = ({ userId, lang, initialTest = null, onAllDone, traine
     }
     return (
       <div className="flex flex-col items-center justify-center py-12 text-center px-4">
-        <div className="w-16 h-16 rounded-2xl gradient-primary flex items-center justify-center mb-4 glow-primary">
+        <div className="w-16 h-16 rounded-2xl bg-primary flex items-center justify-center mb-4">
           <ClipboardCheck className="w-8 h-8 text-primary-foreground" />
         </div>
         <h3 className="text-base font-extrabold mb-2">
@@ -115,7 +115,7 @@ const ClientTestHistory = ({ userId, lang, initialTest = null, onAllDone, traine
         </p>
         <button
           onClick={() => { setReturnHomeOnDone(false); setTakingTest('baseline'); }}
-          className="group flex items-center gap-2 gradient-primary text-primary-foreground font-bold px-8 py-3 rounded-2xl text-sm uppercase tracking-wider glow-primary hover:scale-105 transition-transform"
+          className="group flex items-center gap-2 bg-primary text-primary-foreground font-bold px-8 py-3 rounded-2xl text-sm uppercase tracking-wider transition-transform"
         >
           {lang === 'en' ? 'Take the test' : 'Пройти тест'}
           <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
@@ -129,8 +129,8 @@ const ClientTestHistory = ({ userId, lang, initialTest = null, onAllDone, traine
 
   const TrendIcon = ({ current, previous }: { current: number; previous?: number }) => {
     if (previous === undefined) return null;
-    if (current > previous) return <TrendingUp className="w-3 h-3 text-green-400" />;
-    if (current < previous) return <TrendingDown className="w-3 h-3 text-red-400" />;
+    if (current > previous) return <TrendingUp className="w-3 h-3 text-success" />;
+    if (current < previous) return <TrendingDown className="w-3 h-3 text-destructive" />;
     return <Minus className="w-3 h-3 text-muted-foreground" />;
   };
 
@@ -188,7 +188,7 @@ const ClientTestHistory = ({ userId, lang, initialTest = null, onAllDone, traine
             className="w-full bg-card border border-border/40 rounded-xl p-3 flex items-center gap-3 text-left hover:border-primary/40 transition-colors"
           >
             <div className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${
-              t.done ? 'bg-secondary' : 'gradient-primary glow-primary'
+              t.done ? 'bg-secondary' : 'bg-primary'
             }`}>
               <Sparkles className={`w-4 h-4 ${t.done ? 'text-muted-foreground' : 'text-primary-foreground'}`} />
             </div>
@@ -197,7 +197,7 @@ const ClientTestHistory = ({ userId, lang, initialTest = null, onAllDone, traine
               <p className="text-[11px] text-muted-foreground mt-0.5">{t.subtitle}</p>
             </div>
             {t.done && (
-              <span className="text-[9px] font-bold bg-green-500/15 text-green-400 px-1.5 py-0.5 rounded">
+              <span className="text-[9px] font-bold bg-success/15 text-success px-1.5 py-0.5 rounded">
                 ✓
               </span>
             )}
@@ -238,10 +238,10 @@ const ClientTestHistory = ({ userId, lang, initialTest = null, onAllDone, traine
               >
                 <div className="flex flex-col items-center min-w-[40px]">
                   <span className={`text-lg font-extrabold ${
-                    r.overall_percentage >= 80 ? 'text-green-400' :
-                    r.overall_percentage >= 60 ? 'text-yellow-400' :
-                    r.overall_percentage >= 40 ? 'text-orange-400' :
-                    'text-red-400'
+                    r.overall_percentage >= 80 ? 'text-success' :
+                    r.overall_percentage >= 60 ? 'text-warning' :
+                    r.overall_percentage >= 40 ? 'text-caution' :
+                    'text-destructive'
                   }`}>{r.overall_percentage}%</span>
                   <TrendIcon current={r.overall_percentage} previous={prev?.overall_percentage} />
                 </div>
@@ -254,7 +254,7 @@ const ClientTestHistory = ({ userId, lang, initialTest = null, onAllDone, traine
                     </span>
                   </div>
                   <div className="flex items-center gap-2 text-[11px]">
-                    <Apple className="w-3 h-3 text-green-400 shrink-0" />
+                    <Apple className="w-3 h-3 text-success shrink-0" />
                     <span className="text-muted-foreground">{sectionA} {nutritionPct}%</span>
                     <Heart className="w-3 h-3 text-primary shrink-0 ml-1" />
                     <span className="text-muted-foreground">{sectionB} {healthPct}%</span>
@@ -278,10 +278,10 @@ const ClientTestHistory = ({ userId, lang, initialTest = null, onAllDone, traine
                         <p className="text-foreground font-semibold pl-4 flex items-center gap-1.5">
                           → {text}
                           <span className={`text-[9px] font-bold px-1 py-0.5 rounded ${
-                            score >= 4 ? 'bg-green-500/20 text-green-400' :
-                            score >= 3 ? 'bg-yellow-500/20 text-yellow-400' :
-                            score >= 2 ? 'bg-orange-500/20 text-orange-400' :
-                            'bg-red-500/20 text-red-400'
+                            score >= 4 ? 'bg-success/20 text-success' :
+                            score >= 3 ? 'bg-warning/20 text-warning' :
+                            score >= 2 ? 'bg-caution/20 text-caution' :
+                            'bg-destructive/20 text-destructive'
                           }`}>{score}/4</span>
                         </p>
                       </div>
