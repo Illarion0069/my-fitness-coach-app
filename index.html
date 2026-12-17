@@ -129,17 +129,33 @@
       html.dark #splash { background: #131211; color: #ebe6da; }
       #splash.show { opacity: 1; pointer-events: auto; }
       .splash-inner { display: flex; flex-direction: column; align-items: center; gap: 1rem; }
-      .splash-logo { display: block; width: 64px; height: 64px; animation: splash-pulse 1.6s ease-in-out infinite; }
+      .splash-logo { display: block; width: 64px; height: 64px; }
+      /* Letters assemble piece by piece: L stem, L foot, F stem, F top arm, F middle arm; 2.4s loop. */
+      .splash-logo rect.p { transform-box: fill-box; }
+      .splash-l1 { transform-origin: 50% 0; }
+      .splash-f1 { transform-origin: 50% 100%; }
+      .splash-l2, .splash-f2, .splash-f3 { transform-origin: 0 50%; }
+      #splash.show .splash-letters { animation: splash-fade 2.4s linear infinite; }
+      #splash.show .splash-l1 { animation: splash-l1 2.4s linear infinite; }
+      #splash.show .splash-l2 { animation: splash-l2 2.4s linear infinite; }
+      #splash.show .splash-f1 { animation: splash-f1 2.4s linear infinite; }
+      #splash.show .splash-f2 { animation: splash-f2 2.4s linear infinite; }
+      #splash.show .splash-f3 { animation: splash-f3 2.4s linear infinite; }
       .splash-text { font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 14px; color: inherit; opacity: 0.7; margin: 0; text-align: center; max-width: 260px; line-height: 1.4; }
-      @keyframes splash-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
-      @media (prefers-reduced-motion: reduce) { .splash-logo { animation: none; } }
+      @keyframes splash-fade { 0%, 89% { opacity: 1; animation-timing-function: ease-in; } 98%, 100% { opacity: 0; } }
+      @keyframes splash-l1 { 0%, 6.25% { transform: scaleY(0); animation-timing-function: cubic-bezier(.34,1.4,.64,1); } 21.7%, 98.4% { transform: scaleY(1); } 98.5%, 100% { transform: scaleY(0); } }
+      @keyframes splash-l2 { 0%, 19.2% { transform: scaleX(0); animation-timing-function: cubic-bezier(.34,1.4,.64,1); } 34.2%, 98.4% { transform: scaleX(1); } 98.5%, 100% { transform: scaleX(0); } }
+      @keyframes splash-f1 { 0%, 33.3% { transform: scaleY(0); animation-timing-function: cubic-bezier(.34,1.4,.64,1); } 46.7%, 98.4% { transform: scaleY(1); } 98.5%, 100% { transform: scaleY(0); } }
+      @keyframes splash-f2 { 0%, 43.3% { transform: scaleX(0); animation-timing-function: cubic-bezier(.34,1.4,.64,1); } 55.8%, 98.4% { transform: scaleX(1); } 98.5%, 100% { transform: scaleX(0); } }
+      @keyframes splash-f3 { 0%, 51.7% { transform: scaleX(0); animation-timing-function: cubic-bezier(.34,1.4,.64,1); } 65%, 98.4% { transform: scaleX(1); } 98.5%, 100% { transform: scaleX(0); } }
+      @media (prefers-reduced-motion: reduce) { #splash.show .splash-letters, #splash.show .splash-logo rect.p { animation: none; } }
     </style>
   </head>
 
   <body>
     <div id="splash" class="splash">
       <div class="splash-inner">
-        <svg class="splash-logo" viewBox="0 0 320 320" role="img" aria-label="Limassol Fitness"><rect width="320" height="320" rx="56" fill="#131211"/><path fill="#F6F3EA" d="M66 79H110V198H227V242H66Z M135 79H234V110H169V125H224V156H169V181H135Z"/></svg>
+        <svg class="splash-logo" viewBox="0 0 320 320" role="img" aria-label="Limassol Fitness"><rect width="320" height="320" rx="56" fill="#131211"/><g class="splash-letters" fill="#F6F3EA"><rect class="p splash-l1" x="66" y="79" width="44" height="163"/><rect class="p splash-l2" x="104" y="198" width="123" height="44"/><rect class="p splash-f1" x="135" y="79" width="34" height="102"/><rect class="p splash-f2" x="163" y="79" width="71" height="31"/><rect class="p splash-f3" x="163" y="125" width="61" height="31"/></g></svg>
         <p id="splash-text" class="splash-text">Loading…</p>
       </div>
     </div>
