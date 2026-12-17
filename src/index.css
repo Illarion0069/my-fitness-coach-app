@@ -9,6 +9,9 @@
    only through the semantic status, calendar, chart and macro tokens below. */
 @layer base {
   :root {
+    /* Brand mark: black tile and cream letters stay identical in light and dark. */
+    --brand-mark-tile: #131211;
+    --brand-mark-letters: #F6F3EA;
     --background: 42 40% 94%;
     --foreground: 30 10% 7%;
     --card: 42 36% 96%;

@@ -3,6 +3,7 @@ import { Calendar, MessageCircle, Send, UserRound } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import ThemeToggle from '@/components/ThemeToggle';
+import BrandMark from '@/components/BrandMark';
 import LanguageSwitch from '@/components/LanguageSwitch';
 import { useLanguage } from '@/contexts/LanguageContext';
 
@@ -27,7 +28,7 @@ const DesktopHeader = ({ active, onNavigate, onBook, onSignIn, showShop, showAdm
   ];
   return (
     <header className="sticky top-0 z-50 hidden shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-foreground bg-background/95 text-foreground px-6 py-3 md:flex lg:flex-nowrap lg:px-8 lg:py-4 xl:px-14">
-      <Button variant="ghost" onClick={() => onNavigate('home')} className="shrink-0 px-0 font-heading text-lg uppercase hover:bg-transparent hover:opacity-70">Limassol Fitness</Button>
+      <Button variant="ghost" onClick={() => onNavigate('home')} className="shrink-0 gap-2.5 px-0 font-heading text-lg uppercase hover:bg-transparent hover:opacity-70 [&_svg]:size-7"><BrandMark />Limassol Fitness</Button>
       <nav aria-label={lang === 'en' ? 'Main navigation' : 'Основное меню'} className="order-3 flex w-full justify-center items-center gap-1 lg:order-none lg:w-auto">
         {links.map(link => (
           <Button key={link.id} variant="ghost" aria-current={active === link.id ? 'location' : undefined} onClick={() => onNavigate(link.id)} className={active === link.id ? 'text-foreground underline decoration-2 underline-offset-8' : 'text-muted-foreground'}>{link.label}</Button>

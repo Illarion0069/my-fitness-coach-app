@@ -11,9 +11,12 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="Limassol Fitness" />
-    <link rel="icon" href="/favicon.png" type="image/png" />
-    <link rel="apple-touch-icon" href="/logo-192.png" />
-    <link rel="manifest" href="/manifest.json" />
+    <link rel="icon" href="/favicon.ico?v=lf01" sizes="48x48" />
+    <link rel="icon" href="/favicon.svg?v=lf01" type="image/svg+xml" />
+    <link rel="icon" href="/favicon-32.png?v=lf01" type="image/png" sizes="32x32" />
+    <link rel="icon" href="/favicon-16.png?v=lf01" type="image/png" sizes="16x16" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=lf01" sizes="180x180" />
+    <link rel="manifest" href="/manifest.json?v=lf01" />
     
     <link rel="alternate" hreflang="en" href="https://limassol-fitness.com/" />
     <link rel="alternate" hreflang="ru" href="https://limassol-fitness.com/" />
@@ -23,9 +26,10 @@
     <meta property="og:description" content="Personal fitness training in Limassol, Cyprus. HIIT, TRX, Strength, Stretching & more. Book your session with certified trainer Illarion Ientin (EQF 3 & 4)." />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://limassol-fitness.com/" />
-    <meta property="og:image" content="https://limassol-fitness.com/og-image.jpg" />
+    <meta property="og:image" content="https://limassol-fitness.com/og-image.jpg?v=lf01" />
     <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="640" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Limassol Fitness — LF logo" />
     <meta property="og:locale" content="en_US" />
     <meta property="og:locale:alternate" content="ru_RU" />
     <meta property="og:site_name" content="Limassol Fitness" />
@@ -33,7 +37,8 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Limassol Fitness — Personal Trainer Illarion Ientin" />
     <meta name="twitter:description" content="Personal fitness training in Limassol, Cyprus. HIIT, TRX, Strength, Stretching & more. Book your session with certified trainer Illarion Ientin (EQF 3 & 4)." />
-    <meta name="twitter:image" content="https://limassol-fitness.com/og-image.jpg" />
+    <meta name="twitter:image" content="https://limassol-fitness.com/og-image.jpg?v=lf01" />
+    <meta name="twitter:image:alt" content="Limassol Fitness — LF logo" />
 
     <meta name="geo.region" content="CY-02" />
     <meta name="geo.placename" content="Limassol" />
@@ -124,16 +129,17 @@
       html.light #splash { background: #f6f2ea; color: #131211; }
       #splash.show { opacity: 1; pointer-events: auto; }
       .splash-inner { display: flex; flex-direction: column; align-items: center; gap: 1rem; }
-      .splash-logo { width: 64px; height: 64px; border-radius: 50%; animation: splash-spin 1.4s linear infinite; }
+      .splash-logo { display: block; width: 64px; height: 64px; animation: splash-pulse 1.6s ease-in-out infinite; }
       .splash-text { font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 14px; color: inherit; opacity: 0.7; margin: 0; text-align: center; max-width: 260px; line-height: 1.4; }
-      @keyframes splash-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+      @keyframes splash-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+      @media (prefers-reduced-motion: reduce) { .splash-logo { animation: none; } }
     </style>
   </head>
 
   <body>
     <div id="splash" class="splash">
       <div class="splash-inner">
-        <img src="data:image/png;base64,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" alt="Limassol Fitness" class="splash-logo">
+        <svg class="splash-logo" viewBox="0 0 320 320" role="img" aria-label="Limassol Fitness"><rect width="320" height="320" rx="56" fill="#131211"/><path fill="#F6F3EA" d="M66 79H110V198H227V242H66Z M135 79H234V110H169V125H224V156H169V181H135Z"/></svg>
         <p id="splash-text" class="splash-text">Loading…</p>
       </div>
     </div>

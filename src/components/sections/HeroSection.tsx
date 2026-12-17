@@ -8,6 +8,7 @@ import BookingModal from '@/components/BookingModal';
 import ClientDashboard from '@/components/ClientDashboard';
 import LanguageSwitch from '@/components/LanguageSwitch';
 import ThemeToggle from '@/components/ThemeToggle';
+import BrandMark from '@/components/BrandMark';
 import { supabase } from '@/integrations/supabase/client';
 
 interface HeroSectionProps {
@@ -73,7 +74,7 @@ const HeroSection = ({ onNavigate, onProfileClick, clientPreview, integrated = f
       <section className="relative bg-background">
         {/* Top bar */}
         <div className="flex md:hidden items-center justify-between border-b border-foreground px-5 py-3" style={{ paddingTop: 'max(env(safe-area-inset-top, 12px), 12px)' }}>
-          <span className="font-heading uppercase text-base tracking-[0.18em] text-foreground">Limassol Fitness</span>
+          <span className="flex min-w-0 items-center gap-2 font-heading uppercase text-base tracking-[0.18em] text-foreground"><BrandMark className="h-6 w-6" /><span className="truncate">Limassol Fitness</span></span>
           <div className="flex items-center gap-2">
             <ThemeToggle />
             <LanguageSwitch />
@@ -94,8 +95,8 @@ const HeroSection = ({ onNavigate, onProfileClick, clientPreview, integrated = f
     <>
     <section className={`relative ${integrated ? 'min-h-0' : 'min-h-screen'} md:min-h-0 flex flex-col bg-background text-foreground`}>
       {/* Top bar */}
-      <div className={`flex ${integrated ? 'md:hidden' : ''} items-center justify-between gap-3 border-b border-foreground px-5 pb-3`} style={{ paddingTop: 'max(env(safe-area-inset-top, 14px), 14px)' }}>
-        <span className="font-heading uppercase text-[15px] leading-none">Limassol Fitness</span>
+      <div className={`flex ${integrated ? 'md:hidden' : ''} items-center justify-between gap-2 min-[390px]:gap-3 border-b border-foreground px-5 pb-3`} style={{ paddingTop: 'max(env(safe-area-inset-top, 14px), 14px)' }}>
+        <span className="flex min-w-0 items-center gap-1.5 min-[390px]:gap-2 font-heading uppercase text-[13px] min-[390px]:text-[15px] leading-none"><BrandMark className="h-5 w-5 min-[390px]:h-6 min-[390px]:w-6" /><span className="whitespace-nowrap">Limassol Fitness</span></span>
         <div className="flex items-center gap-1.5">
           <ThemeToggle />
           <button
