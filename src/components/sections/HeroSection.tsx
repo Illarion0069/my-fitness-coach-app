@@ -146,7 +146,7 @@ const HeroSection = ({ onNavigate, onProfileClick, clientPreview, integrated = f
               alt={t(hero.trainer)}
               width={896}
               height={1200}
-              fetchPriority="high"
+              {...{ fetchpriority: 'high' }}
               className="block aspect-[3/4] w-full object-cover object-top"
             />
           </button>
