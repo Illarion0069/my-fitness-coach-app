@@ -26,7 +26,7 @@ const ClientNotification = ({ heading, lines = [], lang = 'ru' }: Props) => (
     <Body style={main}>
       <Container style={container}>
         <Img
-          src="https://limassol-fitness.com/logo-512.png"
+          src="https://limassol-fitness.com/__l5e/assets-v1/9d386c1f-bd9b-48a1-8730-80ec7cd44336/lf-email-logo-01.png"
           width="56"
           height="56"
           alt="Limassol Fitness"
