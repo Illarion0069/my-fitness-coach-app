@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useMemo } from 'react';
+import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   CalendarDays, LogOut, ClipboardCheck, Camera,
@@ -271,6 +271,27 @@ const ClientDashboard = ({ forceClientView = false, onNavigate }: ClientDashboar
   const fileInputRef = useRef<HTMLInputElement>(null);
   const dayNames = lang === 'en' ? DAY_NAMES_EN : DAY_NAMES_RU;
 
+  const fetchSessions = useCallback(async () => {
+    if (!user?.id) return;
+    // Counted rows are read too; buildAgenda keeps today's occurrences.
+    const today = cyprusNow().date;
+    const { data, error } = await supabase
+      .from('scheduled_sessions').select('*').eq('user_id', user.id)
+      .or(`is_recurring.eq.true,session_date.gte.${today}`)
+      .order('session_date', { ascending: true });
+    if (error) return;
+    setSessions((data as ScheduledSession[]) || []);
+    setSessionsLoaded(true);
+  }, [user?.id]);
+
+  const closeBooking = () => {
+    setBookingOpen(false);
+    setBookingStep('date');
+    // Refresh explicitly: a local booking must not depend on a realtime event.
+    // Closing also covers multiple bookings and cancellations inside the modal.
+    void fetchSessions();
+  };
+
   // ─── Data loading ───
   useEffect(() => {
     if (!user) return;
@@ -293,18 +314,6 @@ const ClientDashboard = ({ forceClientView = false, onNavigate }: ClientDashboar
         .order('created_at', { ascending: false }).limit(1).maybeSingle();
       setPkg(latest);
       setPkgLoaded(true);
-    };
-
-    const fetchSessions = async () => {
-      // Limassol calendar day. Today's one-off booking is counted in the morning of
-      // its own day, so counted rows are read too and buildAgenda keeps only today's.
-      const today = cyprusNow().date;
-      const { data } = await supabase
-        .from('scheduled_sessions').select('*').eq('user_id', user.id)
-        .or(`is_recurring.eq.true,session_date.gte.${today}`)
-        .order('session_date', { ascending: true });
-      setSessions((data as ScheduledSession[]) || []);
-      setSessionsLoaded(true);
     };
 
     const fetchPast = async () => {
@@ -376,7 +385,7 @@ const ClientDashboard = ({ forceClientView = false, onNavigate }: ClientDashboar
 
 
     return () => { supabase.removeChannel(channel); };
-  }, [user]);
+  }, [user, fetchSessions]);
 
   // Re-check tests after the test window closes so the banner hides once Test #1 is done
   useEffect(() => {
@@ -1389,10 +1398,7 @@ const ClientDashboard = ({ forceClientView = false, onNavigate }: ClientDashboar
       {/* Booking Modal */}
       <BookingModal
         open={bookingOpen}
-        onClose={() => {
-          setBookingOpen(false);
-          setBookingStep('date');
-        }}
+        onClose={closeBooking}
         initialStep={bookingStep}
         onBooked={() => {
           setBookingOpen(false);
