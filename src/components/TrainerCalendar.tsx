@@ -54,6 +54,7 @@ interface GuestBooking {
   id: string;
   guest_name: string;
   guest_phone: string;
+  guest_email?: string | null;
   session_date: string;
   session_time: string | null;
   status: string;
@@ -211,6 +212,35 @@ const TrainerCalendar = ({ lang, clients, onSessionChange }: Props) => {
     }
     await fetchGuestBookings();
     toast({ title: lang === 'en' ? 'Guest booking removed' : 'Гостевая запись удалена' });
+  };
+
+  // Confirm or decline a guest request; the server emails the guest the decision.
+  const decideGuestBooking = async (id: string, decision: 'confirm' | 'reject') => {
+    const { data, error } = await supabase.functions.invoke('book-session', {
+      body: { action: 'guestDecision', booking_id: id, decision },
+    });
+    await fetchGuestBookings();
+    if (error || data?.error) {
+      toast({
+        title: lang === 'en' ? 'Could not save the decision' : 'Не удалось сохранить решение',
+        description: data?.error === 'already_decided'
+          ? (lang === 'en' ? 'This request has already been decided.' : 'По этой заявке решение уже принято.')
+          : undefined,
+        variant: 'destructive',
+      });
+      return;
+    }
+    const done = decision === 'confirm'
+      ? (lang === 'en' ? 'Guest booking confirmed' : 'Гостевая запись подтверждена')
+      : (lang === 'en' ? 'Guest booking declined, the time is free again' : 'Гостевая запись отклонена, время снова свободно');
+    toast({
+      title: done,
+      description: data?.emailed
+        ? (lang === 'en' ? 'The guest was notified by email.' : 'Гостю отправлено письмо.')
+        : data?.has_email
+          ? (lang === 'en' ? 'The email could not be sent — contact the guest by phone.' : 'Письмо отправить не удалось — свяжитесь с гостем по телефону.')
+          : (lang === 'en' ? 'The guest left no email — contact them by phone.' : 'Гость не оставил почту — свяжитесь с ним по телефону.'),
+    });
   };
 
   const getClientName = (session: ScheduledSession) => {
@@ -553,7 +583,10 @@ const TrainerCalendar = ({ lang, clients, onSessionChange }: Props) => {
       id: `guest:${g.id}`,
       kind: 'session' as const,
       title: `👤 ${g.guest_name}`,
-      subtitle: `${lang === 'en' ? 'Guest' : 'Гость'} · ${g.guest_phone}`,
+      subtitle: `${lang === 'en' ? 'Guest' : 'Гость'} · ${g.status === 'confirmed'
+        ? (lang === 'en' ? 'confirmed' : 'подтверждено')
+        : (lang === 'en' ? 'awaiting your confirmation' : 'ждёт подтверждения')} · ${g.guest_phone}${g.guest_email ? ` · ${g.guest_email}` : ''}`,
+      awaitingDecision: g.status === 'pending',
       time: (g.session_time || '09:00').slice(0, 5),
       durationMinutes: 60,
       isRecurring: false,
@@ -713,6 +746,9 @@ const TrainerCalendar = ({ lang, clients, onSessionChange }: Props) => {
           slots={slots}
           entries={timelineEntries}
           isToday={selectedDateStr === format(new Date(), 'yyyy-MM-dd')}
+          onDecideEntry={(entry, decision) => {
+            if (entry.id.startsWith('guest:')) decideGuestBooking(entry.id.slice(6), decision);
+          }}
           onDeleteEntry={(entry) => {
             if (entry.id.startsWith('guest:')) {
               deleteGuestBooking(entry.id.slice(6));

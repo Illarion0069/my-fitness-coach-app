@@ -1,11 +1,13 @@
 import * as React from 'npm:react@18.3.1'
-import { Body, Container, Head, Heading, Html, Img, Link, Preview, Text } from 'npm:@react-email/components@0.0.22'
+import { Body, Button, Container, Head, Heading, Html, Img, Link, Preview, Text } from 'npm:@react-email/components@0.0.22'
 import type { TemplateEntry } from './registry.ts'
 
 interface Props {
   heading?: string
   lines?: string[]
   lang?: 'ru' | 'en'
+  /** Optional single button under the text, e.g. the payment link. */
+  action?: { url?: string; label?: string }
 }
 
 // The gym every client trains in. One place to change the address or the map link.
@@ -19,7 +21,7 @@ const GYM = {
     'https://www.google.com/maps/search/?api=1&query=Reload+Fitness+Studio+Eleftherias+119+Limassol',
 }
 
-const ClientNotification = ({ heading, lines = [], lang = 'ru' }: Props) => (
+const ClientNotification = ({ heading, lines = [], lang = 'ru', action }: Props) => (
   <Html lang={lang} dir="ltr">
     <Head />
     <Preview>{heading || 'Limassol Fitness'}</Preview>
@@ -37,6 +39,9 @@ const ClientNotification = ({ heading, lines = [], lang = 'ru' }: Props) => (
         {lines.filter((l) => l.trim()).map((line, i) => (
           <Text key={i} style={text}>{line}</Text>
         ))}
+        {action?.url && action?.label && (
+          <Button href={action.url} style={button}>{action.label}</Button>
+        )}
         <Text style={address}>
           {GYM.pin} {GYM.name} — {GYM.address}
         </Text>
@@ -72,6 +77,7 @@ const container = { padding: '24px 28px', maxWidth: '520px' }
 const brand = { fontSize: '13px', letterSpacing: '3px', fontWeight: 'bold' as const, color: '#e8453c', margin: '0 0 16px' }
 const h1 = { fontSize: '22px', fontWeight: 'bold' as const, color: '#111111', margin: '0 0 18px' }
 const text = { fontSize: '15px', color: '#333333', lineHeight: '1.5', margin: '0 0 10px' }
+const button = { backgroundColor: '#131211', color: '#F6F3EA', fontSize: '15px', fontWeight: 'bold' as const, borderRadius: '10px', padding: '13px 22px', margin: '8px 0 6px', textDecoration: 'none' }
 const address = { fontSize: '14px', color: '#333333', lineHeight: '1.5', margin: '18px 0 4px' }
 const mapsLine = { fontSize: '14px', margin: '0 0 10px' }
 const footer = { fontSize: '12px', color: '#999999', margin: '28px 0 0' }

@@ -64,6 +64,13 @@
       "when": 1797227973137,
       "tag": "0008_fix_new_client_profile_crypto_reference",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797574863443,
+      "tag": "0009_guest_booking_email",
+      "breakpoints": true
     }
   ]
 }

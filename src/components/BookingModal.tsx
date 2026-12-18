@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, ChevronLeft, ChevronRight, CalendarDays, Clock, Check, Loader2, CreditCard, Package, User, Phone } from 'lucide-react';
+import { X, ChevronLeft, ChevronRight, CalendarDays, Clock, Check, Loader2, CreditCard, Package, User, Phone, Mail } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
@@ -132,6 +132,8 @@ const BookingModal = ({ open, onClose, onLoginRequest, onBooked, initialStep, fo
   const [internalOpen, setInternalOpen] = useState(false);
   const [guestName, setGuestName] = useState('');
   const [guestPhone, setGuestPhone] = useState('');
+  const [guestEmail, setGuestEmail] = useState('');
+  const guestEmailValid = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(guestEmail.trim());
   const [guestKind, setGuestKind] = useState<'consultation' | 'session'>('consultation');
   const leadSentRef = useRef(false);
   const sendGuestLead = () => {
@@ -218,6 +220,7 @@ const BookingModal = ({ open, onClose, onLoginRequest, onBooked, initialStep, fo
       setCompletedPendingPayment(false);
       setGuestName('');
       setGuestPhone('');
+      setGuestEmail('');
       if (startStep === 'my-sessions') {
         fetchMySessions();
       }
@@ -385,7 +388,7 @@ const BookingModal = ({ open, onClose, onLoginRequest, onBooked, initialStep, fo
 
     // Guest booking (no auth)
     if (!user) {
-      if (!guestName.trim() || !guestPhone.trim()) {
+      if (!guestName.trim() || !guestPhone.trim() || !guestEmailValid) {
         toast({
           title: lang === 'en' ? 'Fill in all fields' : 'Заполните все поля',
           variant: 'destructive',
@@ -402,12 +405,19 @@ const BookingModal = ({ open, onClose, onLoginRequest, onBooked, initialStep, fo
             guest_name: guestName.trim(),
             guest_phone: `${guestCountryCode}${guestPhone.trim()}`,
             kind: guestKind,
+            guest_email: guestEmail.trim(),
+            lang: lang === 'en' ? 'en' : 'ru',
           },
         });
         if (error || data?.error) {
           const err = data?.error;
           trackFunnel('booking_error', { reason: `guest_submit:${err || error?.message || 'unknown'}`.slice(0, 80) });
-          if (err === 'duplicate_slot' || err === 'duplicate_pending') {
+          if (err === 'invalid_email') {
+            toast({
+              title: lang === 'en' ? 'Check your email address' : 'Проверьте адрес почты',
+              variant: 'destructive',
+            });
+          } else if (err === 'duplicate_slot' || err === 'duplicate_pending') {
             const ex = data?.existing;
             const dateStr = ex ? new Date(`${ex.date}T12:00:00`).toLocaleDateString(lang === 'en' ? 'en-US' : 'ru-RU', { weekday: 'long', day: 'numeric', month: 'long' }) : '';
             toast({
@@ -574,7 +584,7 @@ const BookingModal = ({ open, onClose, onLoginRequest, onBooked, initialStep, fo
                 )}
                 <h2 className="text-xl leading-tight">
                   {step === 'done'
-                    ? (lang === 'en' ? 'Booked!' : 'Записано!')
+                    ? (!user ? (lang === 'en' ? 'Request sent' : 'Заявка отправлена') : (lang === 'en' ? 'Booked!' : 'Записано!'))
                     : step === 'my-sessions'
                       ? (lang === 'en' ? 'My Sessions' : 'Мои записи')
                       : step === 'payment'
@@ -863,6 +873,30 @@ const BookingModal = ({ open, onClose, onLoginRequest, onBooked, initialStep, fo
                       countryCodes={COUNTRY_CODES}
                     />
                   </div>
+
+                  <div>
+                    <label htmlFor="guest-email" className="text-xs font-medium text-muted-foreground mb-1.5 block">
+                      Email
+                    </label>
+                    <div className="relative">
+                      <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                      <input
+                        id="guest-email"
+                        type="email"
+                        inputMode="email"
+                        autoComplete="email"
+                        value={guestEmail}
+                        onChange={(e) => setGuestEmail(e.target.value)}
+                        placeholder="name@example.com"
+                        className="w-full h-11 rounded-md border border-input bg-background pl-9 pr-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                      />
+                    </div>
+                    <p className="text-[11px] text-muted-foreground mt-1.5">
+                      {lang === 'en'
+                        ? 'We will email your booking details, the payment link and the trainer\'s confirmation.'
+                        : 'Пришлём на почту детали записи, ссылку на оплату и подтверждение тренера.'}
+                    </p>
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-2">
@@ -885,7 +919,7 @@ const BookingModal = ({ open, onClose, onLoginRequest, onBooked, initialStep, fo
 
                 <button
                   onClick={() => {
-                    if (!guestName.trim() || !guestPhone.trim()) {
+                    if (!guestName.trim() || !guestPhone.trim() || !guestEmailValid) {
                       toast({
                         title: lang === 'en' ? 'Fill in all fields' : 'Заполните все поля',
                         variant: 'destructive',
@@ -894,7 +928,7 @@ const BookingModal = ({ open, onClose, onLoginRequest, onBooked, initialStep, fo
                     }
                     handleBook();
                   }}
-                  disabled={loading || !guestName.trim() || !guestPhone.trim()}
+                  disabled={loading || !guestName.trim() || !guestPhone.trim() || !guestEmailValid}
                   className="w-full bg-primary text-primary-foreground font-bold py-4 rounded-2xl text-base transition-transform active:scale-[0.98] disabled:opacity-50 flex items-center justify-center gap-2"
                 >
                   {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : (lang === 'en' ? 'Book' : 'Записаться')}
@@ -1104,7 +1138,9 @@ const BookingModal = ({ open, onClose, onLoginRequest, onBooked, initialStep, fo
                   <Check className="w-8 h-8 text-success" />
                 </div>
                 <div>
-                  <p className="font-heading text-2xl">{lang === 'en' ? 'You\'re booked!' : 'Вы записаны!'}</p>
+                  <p className="font-heading text-2xl">{!user
+                    ? (lang === 'en' ? 'Request sent!' : 'Заявка отправлена!')
+                    : (lang === 'en' ? 'You\'re booked!' : 'Вы записаны!')}</p>
                   <p className="text-sm text-muted-foreground mt-1">
                     {selectedDate && format(selectedDate, 'EEEE, d MMMM', { locale })} {lang === 'en' ? 'at' : 'в'} {selectedTime}
                   </p>
@@ -1117,6 +1153,14 @@ const BookingModal = ({ open, onClose, onLoginRequest, onBooked, initialStep, fo
                     />
                   )}
                 </div>
+
+                {!user && guestEmail && (
+                  <p className="text-sm text-muted-foreground" data-testid="guest-booking-email-note">
+                    {lang === 'en'
+                      ? `We sent the details and the payment link to ${guestEmail.trim()}. The trainer will confirm your booking — you will get another email.`
+                      : `Детали и ссылку на оплату отправили на ${guestEmail.trim()}. Тренер подтвердит запись — вы получите ещё одно письмо.`}
+                  </p>
+                )}
 
                 {completedPendingPayment && selectedPackage && (
                   <div className="border border-foreground rounded-md p-4 space-y-3 text-left">

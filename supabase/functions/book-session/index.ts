@@ -2,6 +2,8 @@ import { notifyClient } from "../_shared/clientNotify.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { blockedResponse } from "../_shared/ipBlock.ts";
 import { isAssignedClient } from "../_shared/clientAccess.ts";
+import { sendTemplateEmail } from "../_shared/transactional-email-templates/send-email.ts";
+import { buildGuestMail, guestKindFromNotes, guestLang, nextGuestStatus, normalizeGuestEmail, type GuestMailEvent } from "../_shared/guestBookingMail.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -685,6 +687,76 @@ Deno.serve(async (req) => {
       });
     }
 
+    const sendGuestMail = async (event: GuestMailEvent, row: any): Promise<boolean> => {
+      const to = normalizeGuestEmail(row.guest_email);
+      if (!to) return false;
+      try {
+        const mail = buildGuestMail(event, {
+          guest_name: row.guest_name,
+          session_date: row.session_date,
+          session_time: row.session_time,
+          kind: guestKindFromNotes(row.notes),
+        }, guestLang(row.guest_lang));
+        const result = await sendTemplateEmail('client-notification', to, {
+          templateData: { subject: mail.subject, heading: mail.heading, lines: mail.lines, lang: mail.lang, action: mail.action },
+          idempotencyKey: `guest-booking-${event}-${row.id}`,
+        });
+        return result.sent === true;
+      } catch (e) {
+        console.error(`[guest mail ${event}] failed:`, e);
+        return false;
+      }
+    };
+
+    // Trainer confirms or declines a guest request; the guest gets a letter.
+    if (action === 'guestDecision') {
+      const user = await getAuthUser();
+      if (!user || !(await isTrainer(user.id))) {
+        return new Response(JSON.stringify({ error: 'Forbidden: trainer only' }), {
+          status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+      const bookingId = typeof body.booking_id === 'string' ? body.booking_id : '';
+      if (!/^[0-9a-f-]{36}$/i.test(bookingId) || !['confirm', 'reject'].includes(body.decision)) {
+        return new Response(JSON.stringify({ error: 'Invalid payload' }), {
+          status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+      const { data: row } = await supabase
+        .from('guest_bookings')
+        .select('id, guest_name, guest_email, guest_lang, session_date, session_time, notes, status')
+        .eq('id', bookingId)
+        .eq('trainer_user_id', user.id)
+        .maybeSingle();
+      if (!row) {
+        return new Response(JSON.stringify({ error: 'not_found' }), {
+          status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+      const next = nextGuestStatus(row.status, body.decision);
+      if (!next) {
+        return new Response(JSON.stringify({ error: 'already_decided', status: row.status }), {
+          status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+      const { data: updated, error: updateError } = await supabase
+        .from('guest_bookings')
+        .update({ status: next })
+        .eq('id', row.id)
+        .eq('status', 'pending')
+        .select('id')
+        .maybeSingle();
+      if (updateError || !updated) {
+        return new Response(JSON.stringify({ error: 'already_decided' }), {
+          status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+      const emailed = await sendGuestMail(next === 'confirmed' ? 'confirmed' : 'declined', row);
+      return new Response(JSON.stringify({ success: true, status: next, emailed, has_email: !!normalizeGuestEmail(row.guest_email) }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
     if (action === 'guestBook') {
       const { date, time, guest_name, guest_phone } = body;
       const kindLabel = body.kind === 'session' ? 'Тренировка 100€' : 'Знакомство-консультация 50€';
@@ -698,6 +770,15 @@ Deno.serve(async (req) => {
           status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         });
       }
+      // Email is optional on the server so an older open page can still book;
+      // the current form always sends it. A malformed address is refused.
+      const guestEmail = normalizeGuestEmail(body.guest_email);
+      if (body.guest_email && !guestEmail) {
+        return new Response(JSON.stringify({ error: 'invalid_email' }), {
+          status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+      const mailLang = guestLang(body.lang);
 
       const trainer = await getTrainerInfo();
       if (!trainer) {
@@ -762,8 +843,10 @@ Deno.serve(async (req) => {
       const { data: guestRow, error: insertError } = await supabase
         .from('guest_bookings')
         .insert({
-          guest_name: guest_name.trim(),
-          guest_phone: guest_phone.trim(),
+          guest_name: String(guest_name).trim().slice(0, 80),
+          guest_phone: String(guest_phone).trim().slice(0, 30),
+          guest_email: guestEmail,
+          guest_lang: mailLang,
           session_date: date,
           session_time: time,
           trainer_user_id: trainer.trainerId,
@@ -780,13 +863,22 @@ Deno.serve(async (req) => {
         });
       }
 
+      // Letter to the guest: request received, payment link, waits for the trainer.
+      let emailed = false;
+      if (guestEmail && guestRow?.id) {
+        emailed = await sendGuestMail('received', {
+          id: guestRow.id, guest_name: String(guest_name), guest_email: guestEmail, guest_lang: mailLang,
+          session_date: date, session_time: time, notes: kindLabel,
+        });
+      }
+
       // Send Telegram notification to trainer
       try {
         const telegramToken = Deno.env.get('TELEGRAM_BOT_TOKEN');
         const chatId = Deno.env.get('TELEGRAM_CHAT_ID');
         if (telegramToken && chatId) {
           const dateFormatted = new Date(`${date}T12:00:00`).toLocaleDateString('ru-RU', { weekday: 'short', day: 'numeric', month: 'short' });
-          const msg = `🆕 *Новая гостевая запись!*\n\n👤 ${guest_name.trim()}\n📞 ${guest_phone.trim()}\n📅 ${dateFormatted}\n🕐 ${time}\n💶 ${kindLabel}\n\n⚠️ Клиент не зарегистрирован`;
+          const msg = `🆕 *Новая гостевая запись!*\n\n👤 ${guest_name.trim()}\n📞 ${guest_phone.trim()}${guestEmail ? `\n✉️ ${guestEmail}` : ''}\n📅 ${dateFormatted}\n🕐 ${time}\n💶 ${kindLabel}\n\n⚠️ Клиент не зарегистрирован. Подтвердите или отклоните запись в календаре.`;
           await fetch(`https://api.telegram.org/bot${telegramToken}/sendMessage`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -797,7 +889,7 @@ Deno.serve(async (req) => {
         console.error('Telegram notification failed:', e);
       }
 
-      return new Response(JSON.stringify({ success: true, booking_id: guestRow?.id }), {
+      return new Response(JSON.stringify({ success: true, booking_id: guestRow?.id, emailed }), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
     }

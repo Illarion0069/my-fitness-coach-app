@@ -9,6 +9,8 @@ export interface TimelineEntry {
   kind: 'session' | 'block';
   title: string;
   subtitle?: string;
+  /** Guest request still waiting for the trainer's decision. */
+  awaitingDecision?: boolean;
   time: string;
   durationMinutes: number;
   isRecurring: boolean;
@@ -34,6 +36,7 @@ interface Props {
   onSelectTime: (time: string) => void;
   onMoveEntry?: (entry: TimelineEntry, newTime: string) => void;
   onMoveEntryDay?: (entry: TimelineEntry, newTime: string) => void;
+  onDecideEntry?: (entry: TimelineEntry, decision: 'confirm' | 'reject') => void;
 }
 
 const SNAP_MINUTES = 30;
@@ -98,7 +101,7 @@ const toneClasses: Record<TimelineEntry['tone'], string> = {
 
 const DayTimeline = ({
   lang, slots, entries, isToday, initialExpandedId,
-  onDeleteEntry, onDeleteEntryDay, onDeleteEntrySeries, onSelectTime, onMoveEntry, onMoveEntryDay,
+  onDeleteEntry, onDeleteEntryDay, onDeleteEntrySeries, onSelectTime, onMoveEntry, onMoveEntryDay, onDecideEntry,
 }: Props) => {
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [editingTime, setEditingTime] = useState<string | null>(null);
@@ -348,6 +351,25 @@ const DayTimeline = ({
                             <Check className="h-3 w-3" />
                           </button>
                         )}
+                      </div>
+                    )}
+
+                    {entry.awaitingDecision && onDecideEntry && (
+                      <div className="flex flex-wrap gap-1.5">
+                        <button
+                          onClick={() => { onDecideEntry(entry, 'confirm'); setExpandedId(null); setEditingTime(null); }}
+                          className="inline-flex items-center gap-1 rounded-lg bg-primary px-2 py-1 text-[10px] font-medium text-primary-foreground"
+                        >
+                          <Check className="h-3 w-3" />
+                          {lang === 'en' ? 'Confirm' : 'Подтвердить'}
+                        </button>
+                        <button
+                          onClick={() => { onDecideEntry(entry, 'reject'); setExpandedId(null); setEditingTime(null); }}
+                          className="inline-flex items-center gap-1 rounded-lg border border-border bg-card px-2 py-1 text-[10px] font-medium"
+                        >
+                          <X className="h-3 w-3" />
+                          {lang === 'en' ? 'Decline' : 'Отклонить'}
+                        </button>
                       </div>
                     )}
 

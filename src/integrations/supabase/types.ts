@@ -506,6 +506,8 @@ export type Database = {
       guest_bookings: {
         Row: {
           created_at: string
+          guest_email: string | null
+          guest_lang: string | null
           guest_name: string
           guest_phone: string
           id: string
@@ -519,6 +521,8 @@ export type Database = {
         ComputedFields: never
         Insert: {
           created_at?: string
+          guest_email?: string | null
+          guest_lang?: string | null
           guest_name: string
           guest_phone: string
           id?: string
@@ -531,6 +535,8 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          guest_email?: string | null
+          guest_lang?: string | null
           guest_name?: string
           guest_phone?: string
           id?: string
