@@ -94,8 +94,11 @@ Deno.serve(async (req) => {
       .select('id,package_type,activated_at,is_active')
       .eq('user_id', userId)
       .eq('package_type', 'unlimited');
-    if ((unlimitedEntry || []).length > 0 ||
-        (!session.is_recurring && findUnlimitedFor(memberships || [], session.session_date))) {
+    // Decide by what the session was actually charged to; the date test applies only
+    // while nothing has been charged yet.
+    const linkedToMembership = (memberships || []).some((m: { id: string }) => m.id === session.package_id);
+    if ((unlimitedEntry || []).length > 0 || linkedToMembership ||
+        (!session.is_recurring && !session.is_deducted && findUnlimitedFor(memberships || [], session.session_date))) {
       return new Response(JSON.stringify({ success: true, restored: false, reason: 'unlimited membership' }), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });

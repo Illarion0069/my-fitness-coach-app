@@ -328,7 +328,7 @@ const BookingModal = ({ open, onClose, onLoginRequest, onBooked, initialStep, fo
     setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 150);
   };
 
-  const handleTimeSelect = async (time: string) => {
+  const handleTimeSelect = async (time: string, dateStr?: string) => {
     trackFunnel('booking_time');
     setSelectedTime(time);
     if (!user) {
@@ -338,7 +338,7 @@ const BookingModal = ({ open, onClose, onLoginRequest, onBooked, initialStep, fo
       return;
     }
     setLoading(true);
-    const has = await checkActivePackage(selectedDateStr ?? undefined);
+    const has = await checkActivePackage(dateStr ?? selectedDateStr ?? undefined);
     setLoading(false);
     if (has) {
       scrollToAction('booking-action');
@@ -365,7 +365,8 @@ const BookingModal = ({ open, onClose, onLoginRequest, onBooked, initialStep, fo
     setSelectedDate(day);
     setCurrentMonth(day);
     fetchSlots(day);
-    handleTimeSelect(time);
+    // The date state is not applied yet in this tick: pass the quick slot's own date.
+    handleTimeSelect(time, dateStr);
   };
 
   // Nearest free slots (up to 4, next 14 days)
