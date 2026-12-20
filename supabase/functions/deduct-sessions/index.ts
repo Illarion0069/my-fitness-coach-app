@@ -1,4 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { findUnlimitedFor, UNLIMITED_LEDGER_REASON, UNLIMITED_TYPE } from "../_shared/unlimitedMembership.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -111,6 +112,7 @@ async function getLatestValidPackage(supabase: any, userId: string): Promise<Cli
     .select('id,user_id,is_active,used_sessions,total_sessions,expires_at')
     .eq('user_id', userId)
     .eq('is_active', true)
+    .eq('package_type', 'sessions')
     .order('created_at', { ascending: false });
 
   if (error) throw error;
@@ -141,12 +143,26 @@ async function getLatestPackageForDebt(supabase: any, userId: string): Promise<C
     .from('client_packages')
     .select('id,user_id,is_active,used_sessions,total_sessions,expires_at')
     .eq('user_id', userId)
+    .eq('package_type', 'sessions')
     .order('created_at', { ascending: false })
     .limit(1)
     .maybeSingle();
 
   if (error) throw error;
   return (data as ClientPackage) || null;
+}
+
+/** Unlimited membership that covers this Cyprus date, assessed on the session day itself. */
+async function getUnlimitedFor(supabase: any, userId: string, date: string): Promise<{ id: string } | null> {
+  const { data, error } = await supabase
+    .from('client_packages')
+    .select('id,package_type,activated_at,is_active,created_at')
+    .eq('user_id', userId)
+    .eq('package_type', UNLIMITED_TYPE)
+    .order('created_at', { ascending: false });
+
+  if (error) throw error;
+  return findUnlimitedFor(data || [], date);
 }
 
 Deno.serve(async (req) => {
@@ -244,6 +260,7 @@ Deno.serve(async (req) => {
     console.log(`[deduct-sessions] Total sessions with pending deductions: ${candidates.length}`);
 
     let deductedSessions = 0;
+    let unlimitedSessions = 0;
     let skipped = 0;
     const errors: string[] = [];
 
@@ -258,6 +275,45 @@ Deno.serve(async (req) => {
       const slotTime = (session.is_recurring ? session.recurrence_time : session.session_time) || 'no-time';
 
       try {
+        // Unlimited membership valid today: the session is recorded for history with
+        // delta 0. No balance exists, so nothing is debited, and no session package
+        // of the same client is touched.
+        const membership = await getUnlimitedFor(supabase, session.user_id, todayStr);
+        if (membership) {
+          const key = `cron_session_${session.id}_${todayStr}`;
+          const slot = `${session.user_id}_${todayStr}_${slotTime}`;
+          const { data: done } = await supabase.from('session_ledger').select('id').eq('idempotency_key', key).limit(1);
+          if ((done || []).length > 0 || reservedKeys.has(key) || reservedSlots.has(slot)) {
+            console.log(`  Session ${session.id} — already recorded today, skip`);
+            continue;
+          }
+          const { error: unlimitedLedgerError } = await supabase.from('session_ledger').insert({
+            user_id: session.user_id,
+            package_id: membership.id,
+            delta: 0,
+            reason: UNLIMITED_LEDGER_REASON,
+            session_id: session.id,
+            used_before: 0,
+            used_after: 0,
+            idempotency_key: key,
+          });
+          if (unlimitedLedgerError) {
+            errors.push(`session ${session.id}: unlimited record failed (${unlimitedLedgerError.message})`);
+            continue;
+          }
+          reservedKeys.add(key);
+          reservedSlots.add(slot);
+          await supabase
+            .from('scheduled_sessions')
+            .update(session.is_recurring
+              ? { deducted_at: `${todayStr}T12:00:00.000Z`, package_id: membership.id }
+              : { is_deducted: true, deducted_at: new Date().toISOString(), package_id: membership.id })
+            .eq('id', session.id);
+          unlimitedSessions += 1;
+          console.log(`  ✓ Unlimited session recorded user=${session.user_id}, membership=${membership.id}, no deduction`);
+          continue;
+        }
+
         let pkg = await getLatestValidPackage(supabase, session.user_id);
         let isDebtMode = false;
 
@@ -442,6 +498,7 @@ Deno.serve(async (req) => {
       date: todayStr,
       candidates: candidates.length,
       deducted: deductedSessions,
+      unlimited: unlimitedSessions,
       skipped,
       errors,
     };

@@ -8,5 +8,11 @@ export const perSessionPrice = (price: number, sessions: number): number =>
 export const formatEuro = (value: number, lang: Language): string =>
   `${new Intl.NumberFormat(lang === 'ru' ? 'ru-RU' : 'en-GB', { maximumFractionDigits: 2 }).format(value)} €`;
 
-/** One-visit offers are the way to try; multi-session packages are regular training. */
-export const offerKind = (sessions: number): 'trial' | 'regular' => (sessions <= 1 ? 'trial' : 'regular');
+export type OfferKind = 'trial' | 'regular' | 'membership';
+
+/**
+ * One-visit offers are the way to try; multi-session packages are regular training;
+ * the unlimited membership is a period, not a number of sessions.
+ */
+export const offerKind = (sessions: number, unlimited = false): OfferKind =>
+  unlimited ? 'membership' : sessions <= 1 ? 'trial' : 'regular';

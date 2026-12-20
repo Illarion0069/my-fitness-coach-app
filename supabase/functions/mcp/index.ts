@@ -309,7 +309,7 @@ var list_body_measurements_default = defineTool5({
 // src/lib/mcp/tools/get-available-slots.ts
 import { defineTool as defineTool6 } from "npm:@lovable.dev/mcp-js@0.22.2";
 import { z as z6 } from "npm:zod@^4.4.3";
-var projectRef = "yzzgkjwyhnvlyqldvzxf";
+var projectRef = "";
 var get_available_slots_default = defineTool6({
   name: "get_available_slots",
   title: "Get available training slots",
@@ -336,7 +336,7 @@ var get_available_slots_default = defineTool6({
 // src/lib/mcp/tools/book-client-session.ts
 import { defineTool as defineTool7 } from "npm:@lovable.dev/mcp-js@0.22.2";
 import { z as z7 } from "npm:zod@^4.4.3";
-var projectRef2 = "yzzgkjwyhnvlyqldvzxf";
+var projectRef2 = "";
 var book_client_session_default = defineTool7({
   name: "book_client_session",
   title: "Book a session for a client",
@@ -367,7 +367,7 @@ var book_client_session_default = defineTool7({
 // src/lib/mcp/tools/cancel-session.ts
 import { defineTool as defineTool8 } from "npm:@lovable.dev/mcp-js@0.22.2";
 import { z as z8 } from "npm:zod@^4.4.3";
-var projectRef3 = "yzzgkjwyhnvlyqldvzxf";
+var projectRef3 = "";
 var cancel_session_default = defineTool8({
   name: "cancel_session",
   title: "Cancel a session",
@@ -393,7 +393,7 @@ var cancel_session_default = defineTool8({
 });
 
 // src/lib/mcp/index.ts
-var projectRef4 = "yzzgkjwyhnvlyqldvzxf";
+var projectRef4 = "";
 var mcp_default = defineMcp({
   name: "limassol-fitness-mcp",
   title: "Limassol Fitness",

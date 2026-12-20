@@ -3,6 +3,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { blockedResponse } from "../_shared/ipBlock.ts";
 import { isAssignedClient } from "../_shared/clientAccess.ts";
 import { sendTemplateEmail } from "../_shared/transactional-email-templates/send-email.ts";
+import { findUnlimitedFor, isUnlimited, UNLIMITED_LEDGER_REASON, UNLIMITED_TYPE } from "../_shared/unlimitedMembership.ts";
 import { buildGuestMail, guestKindFromNotes, guestLang, nextGuestStatus, normalizeGuestEmail, type GuestMailEvent } from "../_shared/guestBookingMail.ts";
 
 const corsHeaders = {
@@ -20,6 +21,8 @@ type PackageRow = {
   used_sessions: number;
   is_active: boolean;
   expires_at: string | null;
+  package_type?: string | null;
+  activated_at?: string | null;
 };
 
 type SessionRow = {
@@ -139,6 +142,7 @@ Deno.serve(async (req) => {
         .select('*')
         .eq('user_id', userId)
         .eq('is_active', true)
+        .eq('package_type', 'sessions')
         .order('created_at', { ascending: false });
 
       if (!packages) return null;
@@ -158,6 +162,24 @@ Deno.serve(async (req) => {
 
       return null;
     };
+
+    /** Unlimited membership that covers the session's own date; null when none does. */
+    const getUnlimitedFor = async (userId: string, sessionDate: string): Promise<PackageRow | null> => {
+      const { data } = await supabase
+        .from('client_packages')
+        .select('*')
+        .eq('user_id', userId)
+        .eq('package_type', UNLIMITED_TYPE)
+        .order('created_at', { ascending: false });
+      return findUnlimitedFor((data || []) as PackageRow[], sessionDate);
+    };
+
+    /**
+     * What pays for a session on this date: an Unlimited membership valid on that
+     * date first, otherwise the newest session package with a balance.
+     */
+    const resolveEntitlement = async (userId: string, sessionDate: string): Promise<PackageRow | null> =>
+      (await getUnlimitedFor(userId, sessionDate)) ?? (await getLatestValidPackage(userId));
 
     const getBookedSessions = async (date: string, dayOfWeek: number) => {
       const { data: oneOff } = await supabase
@@ -364,8 +386,8 @@ Deno.serve(async (req) => {
         }
       }
 
-      const pkg = await getLatestValidPackage(client_user_id);
-      console.log('[trainerBook] package for', client_user_id, pkg ? `id=${pkg.id} used=${pkg.used_sessions}/${pkg.total_sessions}` : 'NONE (no-package session)');
+      const pkg = await resolveEntitlement(client_user_id, date);
+      console.log('[trainerBook] package for', client_user_id, pkg ? (isUnlimited(pkg) ? `id=${pkg.id} UNLIMITED` : `id=${pkg.id} used=${pkg.used_sessions}/${pkg.total_sessions}`) : 'NONE (no-package session)');
 
       const { data: createdSession, error: insertError } = await supabase
         .from('scheduled_sessions')
@@ -390,7 +412,7 @@ Deno.serve(async (req) => {
       // One-off sessions are NOT deducted at booking time.
       // The cron job (deduct-sessions) will deduct on the session day.
 
-      return new Response(JSON.stringify({ success: true, session_id: createdSession.id, hasPackage: !!pkg }), {
+      return new Response(JSON.stringify({ success: true, session_id: createdSession.id, hasPackage: !!pkg, unlimited: isUnlimited(pkg) }), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
     }
@@ -405,6 +427,9 @@ Deno.serve(async (req) => {
       }
 
       const { date, time, pendingPayment, selectedPackageSessions, selectedPackagePrice } = body;
+      const pendingLabel = body.selectedPackageUnlimited === true
+        ? 'Unlimited Personal Training, 30 days'
+        : `${selectedPackageSessions || '?'} sessions`;
       if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !time || !/^\d{2}:\d{2}$/.test(time)) {
         return new Response(JSON.stringify({ error: 'Invalid booking payload' }), {
           status: 400,
@@ -493,7 +518,8 @@ Deno.serve(async (req) => {
         });
       }
 
-      const pkg = await getLatestValidPackage(user.id);
+      const pkg = await resolveEntitlement(user.id, date);
+      const underUnlimited = isUnlimited(pkg);
       if (!pkg && !pendingPayment) {
         return new Response(JSON.stringify({ error: 'No active package with remaining sessions', requiresPayment: true }), {
           status: 200,
@@ -514,7 +540,7 @@ Deno.serve(async (req) => {
           // daily Cyprus-time cron on the actual session date, not in advance.
           is_deducted: false,
           deducted_at: null,
-          notes: pendingPayment ? `⏳ PENDING PAYMENT: ${selectedPackageSessions || '?'} sessions (${selectedPackagePrice || '?'}€)` : null,
+          notes: pendingPayment && !underUnlimited ? `⏳ PENDING PAYMENT: ${pendingLabel} (${selectedPackagePrice || '?'}€)` : null,
         })
         .select('*')
         .single();
@@ -533,7 +559,9 @@ Deno.serve(async (req) => {
         const { data: profile } = await supabase.from('profiles').select('full_name').eq('user_id', user.id).maybeSingle();
         const clientName = profile?.full_name || 'Unknown';
         const dateFormatted = new Date(`${date}T12:00:00`).toLocaleDateString('ru-RU', { weekday: 'short', day: 'numeric', month: 'short' });
-        const paymentNote = pendingPayment ? `\n💳 Ожидает оплату: ${selectedPackageSessions || '?'} сессий (${selectedPackagePrice || '?'}€)` : '';
+        const paymentNote = underUnlimited
+          ? '\n♾ Безлимитный абонемент'
+          : pendingPayment ? `\n💳 Ожидает оплату: ${pendingLabel} (${selectedPackagePrice || '?'}€)` : '';
 
         if (telegramToken && chatId) {
           const trainerMsg = `📋 *Новая запись от клиента*\n\n👤 ${clientName}\n📅 ${dateFormatted}\n🕐 ${time}${paymentNote}`;
@@ -544,7 +572,9 @@ Deno.serve(async (req) => {
           });
         }
 
-        const clientMsg = `✅ *Запись подтверждена!*\n\n📅 ${dateFormatted}\n🕐 ${time}\n📍 Eleftherias 119, Limassol\n\nЖду тебя на тренировке 💪\n\nЕсли нужно отменить — сделай это минимум за 24 часа в личном кабинете.`;
+        const clientMsg = `✅ *Запись подтверждена!*\n\n📅 ${dateFormatted}\n🕐 ${time}\n📍 Eleftherias 119, Limassol\n\nЖду тебя на тренировке 💪\n\n${underUnlimited
+          ? 'У тебя безлимитный абонемент: отменить запись можно в любой момент до начала, без штрафов и списаний.'
+          : 'Если нужно отменить — сделай это минимум за 24 часа в личном кабинете.'}`;
         const via = await notifyClient(supabase, user.id, { message: clientMsg, idempotencyKey: `booking-confirm-${session?.id}` });
         console.log('[book] client confirmation via', via ?? 'no confirmed email');
       } catch (e) {
@@ -552,7 +582,7 @@ Deno.serve(async (req) => {
       }
 
 
-      return new Response(JSON.stringify({ success: true, session_id: session.id, pendingPayment: !!pendingPayment }), {
+      return new Response(JSON.stringify({ success: true, session_id: session.id, pendingPayment: !!pendingPayment && !underUnlimited, unlimited: underUnlimited }), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
     }
@@ -594,7 +624,17 @@ Deno.serve(async (req) => {
 
       // Refund only if this session was actually deducted (cron ran on training day).
       // Future / not-yet-deducted sessions must NOT refund — nothing was charged.
-      if (!session.is_recurring && !isPendingPayment && session.is_deducted === true) {
+      // A session held under an Unlimited membership was never charged: nothing to
+      // return, and no other package may be credited for it.
+      const { data: unlimitedEntry } = await supabase
+        .from('session_ledger')
+        .select('id')
+        .eq('session_id', session_id)
+        .eq('reason', UNLIMITED_LEDGER_REASON)
+        .limit(1);
+      const wasUnlimited = (unlimitedEntry || []).length > 0;
+
+      if (!wasUnlimited && !session.is_recurring && !isPendingPayment && session.is_deducted === true) {
         const refundKey = `client_cancel_${session_id}`;
 
         // Idempotency: skip if a refund for this session was already written.
@@ -619,11 +659,11 @@ Deno.serve(async (req) => {
           if (packageId) {
             const { data: pkg } = await supabase
               .from('client_packages')
-              .select('id,used_sessions,total_sessions,is_active')
+              .select('id,used_sessions,total_sessions,is_active,package_type')
               .eq('id', packageId)
               .maybeSingle();
 
-            if (pkg && pkg.used_sessions > 0) {
+            if (pkg && !isUnlimited(pkg) && pkg.used_sessions > 0) {
               const newUsed = pkg.used_sessions - 1;
               const updates: Record<string, unknown> = { used_sessions: newUsed };
               if (!pkg.is_active && newUsed < pkg.total_sessions) updates.is_active = true;

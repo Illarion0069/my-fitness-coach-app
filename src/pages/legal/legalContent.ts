@@ -171,6 +171,7 @@ export const terms: Record<LegalLang, LegalDoc> = {
       { title: '5. Cancellation and freezing', todo: true, body: [
         'Free cancellation no later than 24 hours before the session starts. A later cancellation is deducted from the package.',
         'Each of these packages can be frozen for up to 14 calendar days in total per package. The end date is extended by the number of days actually frozen. Freezing is not available in the app yet.',
+        'Unlimited Personal Training membership (1,490 €): valid for 30 calendar days from the day the trainer activates it and ends automatically. It gives unlimited individual personal training sessions within the trainer\'s available schedule, has no session balance, is renewed only manually (no automatic charges) and cannot be frozen or extended. Cancellations, late cancellations and missed sessions carry no penalty and do not change the membership period.',
         'If the trainer cancels a session, it is not deducted from the package.',
         `Illness, no-show, and what happens to future bookings and remaining sessions when an account is deleted: ${T.en}`,
       ]},
@@ -210,6 +211,7 @@ export const terms: Record<LegalLang, LegalDoc> = {
       { title: '5. Отмена и заморозка', todo: true, body: [
         'Бесплатная отмена — не позднее чем за 24 часа до начала занятия. При более поздней отмене занятие списывается с пакета.',
         'Каждый из этих абонементов можно заморозить суммарно до 14 календарных дней на каждый пакет. Срок окончания продлевается на число фактически замороженных дней. Заморозка в приложении пока недоступна.',
+        'Безлимитный абонемент Unlimited Personal Training (1 490 €): действует 30 календарных дней со дня активации тренером и заканчивается автоматически. Даёт неограниченное число индивидуальных персональных тренировок в пределах свободного расписания тренера, не имеет остатка занятий, продлевается только вручную (без автосписаний), не замораживается и не продлевается. Отмена, поздняя отмена и пропуск занятия не штрафуются и не меняют срок абонемента.',
         'При отмене занятия тренером занятие не списывается с пакета.',
         `Болезнь, неявка, а также судьба будущих записей и остатков при удалении аккаунта: ${T.ru}`,
       ]},

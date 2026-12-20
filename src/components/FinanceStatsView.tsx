@@ -1,3 +1,4 @@
+import { unlimitedState } from '../../supabase/functions/_shared/unlimitedMembership';
 import { useEffect, useState, useMemo } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { DollarSign, TrendingUp, Users, Calendar, ChevronLeft, ChevronRight, Activity, Receipt, Plus, Trash2 } from 'lucide-react';
@@ -200,7 +201,7 @@ const FinanceStatsView = ({ lang }: FinanceStatsViewProps) => {
   const sessionsDelivered = useMemo(() => {
     const ledgerSessions = ledger.filter(e => {
       const d = new Date(e.created_at);
-      return d >= monthStart && d <= monthEnd && e.delta > 0;
+      return d >= monthStart && d <= monthEnd && (e.delta > 0 || e.reason === 'unlimited_session');
     }).length;
 
     const noPackageTotal = Object.values(noPackageSessionCounts).reduce((s, c) => s + c, 0);
@@ -309,7 +310,7 @@ const FinanceStatsView = ({ lang }: FinanceStatsViewProps) => {
     // From ledger (package clients)
     ledger.filter(e => {
       const d = new Date(e.created_at);
-      return d >= monthStart && d <= monthEnd && e.delta > 0;
+      return d >= monthStart && d <= monthEnd && (e.delta > 0 || e.reason === 'unlimited_session');
     }).forEach(e => {
       perClient[e.user_id] = (perClient[e.user_id] || 0) + 1;
     });
@@ -608,7 +609,9 @@ const FinanceStatsView = ({ lang }: FinanceStatsViewProps) => {
         {clientFrequency.entries.length > 0 ? (
           <div className="space-y-1.5">
             {clientFrequency.entries.map(e => {
-              const activePkg = packages.find(p => p.user_id === e.userId && p.is_active);
+              const unlimited = packages.some(p => p.user_id === e.userId && p.package_type === 'unlimited'
+                && unlimitedState(p) === 'active');
+              const activePkg = packages.find(p => p.user_id === e.userId && p.is_active && p.package_type !== 'unlimited');
               const hasPackage = !!activePkg;
               const remaining = activePkg ? activePkg.total_sessions - activePkg.used_sessions : null;
               const total = activePkg ? activePkg.total_sessions : null;
@@ -626,7 +629,9 @@ const FinanceStatsView = ({ lang }: FinanceStatsViewProps) => {
                     )}
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
-                    {hasPackage ? (
+                    {unlimited ? (
+                      <span className="w-14 text-right font-medium text-muted-foreground" title={lang === 'en' ? 'Unlimited membership' : 'Безлимитный абонемент'}>∞</span>
+                    ) : hasPackage ? (
                       <>
                         <div className="w-16 h-1.5 bg-secondary rounded-full overflow-hidden">
                           <div

@@ -3,7 +3,7 @@ import * as RadioGroup from '@radix-ui/react-radio-group';
 import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { translations } from '@/i18n/translations';
-import { formatEuro, offerKind, perSessionPrice } from '@/lib/pricingOffers';
+import { formatEuro, offerKind, perSessionPrice, type OfferKind } from '@/lib/pricingOffers';
 
 const REVOLUT_URL = 'https://revolut.me/illarion';
 
@@ -22,24 +22,28 @@ const PricingSection = ({ integrated = false, onBookClick }: PricingSectionProps
   );
 
   const offers = pricing.packages.map(pkg => {
-    const kind = offerKind(pkg.sessions);
+    const unlimited = 'unlimited' in pkg;
+    const kind = offerKind(pkg.sessions, unlimited);
     return {
       id: pkg.id,
       kind,
       popular: pkg.popular,
-      sessions: pkg.sessions,
+      headline: 'headline' in pkg ? pkg.headline[lang] : null,
+      sessions: unlimited ? (en ? 'Unlimited' : 'Без лимита') : String(pkg.sessions),
       name: 'label' in pkg ? pkg.label[lang] : `${pkg.sessions} ${en ? 'sessions' : 'тренировок'}`,
       total: formatEuro(pkg.price, lang),
-      perSession: formatEuro(perSessionPrice(pkg.price, pkg.sessions), lang),
+      perSession: unlimited ? '—' : formatEuro(perSessionPrice(pkg.price, pkg.sessions), lang),
       validity: t(pkg.period) || (en ? 'One visit' : 'Один визит'),
       features: pkg.features[lang],
     };
   });
   const selected = offers.find(o => o.id === selectedId) ?? offers[0];
 
-  const kindLabel = (kind: 'trial' | 'regular') =>
-    kind === 'trial' ? (en ? 'Trial — one visit' : 'Пробный формат — один визит') : (en ? 'Regular — packages' : 'Регулярно — пакеты');
-  const perUnit = (kind: 'trial' | 'regular') =>
+  const kindLabel = (kind: OfferKind) =>
+    kind === 'trial' ? (en ? 'Trial — one visit' : 'Пробный формат — один визит')
+      : kind === 'regular' ? (en ? 'Regular — packages' : 'Регулярно — пакеты')
+        : (en ? 'Premium — unlimited membership' : 'Премиум — безлимитный абонемент');
+  const perUnit = (kind: OfferKind) =>
     kind === 'trial' ? (en ? 'per visit' : 'за визит') : (en ? 'per session' : 'за тренировку');
 
   return (
@@ -66,10 +70,10 @@ const PricingSection = ({ integrated = false, onBookClick }: PricingSectionProps
             <span className="text-right">{en ? 'Per session' : 'За тренировку'}</span>
             <span className="text-right">{en ? 'Total' : 'Итого'}</span>
           </div>
-          {(['trial', 'regular'] as const).map(kind => (
+          {(['trial', 'regular', 'membership'] as const).map(kind => (
             <div key={kind} role="group" aria-label={kindLabel(kind)}>
               <p className="flex items-center gap-2 border-t border-foreground px-3 py-2 text-[10px] font-bold uppercase tracking-[0.14em]">
-                <span aria-hidden="true" className={`h-2 w-2 ${kind === 'trial' ? 'border border-foreground' : 'bg-foreground'}`} />
+                <span aria-hidden="true" className={`h-2 w-2 ${kind === 'trial' ? 'border border-foreground' : kind === 'regular' ? 'bg-foreground' : 'rotate-45 bg-foreground'}`} />
                 {kindLabel(kind)}
               </p>
               {offers.filter(o => o.kind === kind).map(offer => (
@@ -91,8 +95,13 @@ const PricingSection = ({ integrated = false, onBookClick }: PricingSectionProps
                         </span>
                       )}
                     </span>
+                    {offer.headline && (
+                      <span className="mt-1 block text-xs font-semibold opacity-80">{offer.headline}</span>
+                    )}
                     <span className="mt-1 block text-xs opacity-70 md:hidden">
-                      {offer.validity} · {offer.perSession} {perUnit(offer.kind)}
+                      {offer.kind === 'membership'
+                        ? `${offer.validity} · ${en ? 'unlimited sessions' : 'тренировки без лимита'}`
+                        : `${offer.validity} · ${offer.perSession} ${perUnit(offer.kind)}`}
                     </span>
                   </span>
                   <span className="hidden text-sm md:block">{offer.validity}</span>
@@ -110,6 +119,9 @@ const PricingSection = ({ integrated = false, onBookClick }: PricingSectionProps
             {en ? 'Selected' : 'Выбрано'} · {kindLabel(selected.kind)}
           </p>
           <h3 className="mt-2 font-heading text-2xl leading-tight md:text-3xl">{selected.name}</h3>
+          {selected.headline && (
+            <p className="mt-1 text-sm font-semibold" data-testid="offer-headline">{selected.headline}</p>
+          )}
           <p className="mt-3 font-heading text-6xl leading-none md:text-7xl">{selected.total}</p>
 
           <dl className="mt-6 grid grid-cols-3 gap-x-4 border-y border-border py-3 text-sm">
@@ -122,8 +134,12 @@ const PricingSection = ({ integrated = false, onBookClick }: PricingSectionProps
               <dd className="mt-1 font-bold">{selected.validity}</dd>
             </div>
             <div>
-              <dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">{en ? 'Per session' : 'За занятие'}</dt>
-              <dd className="mt-1 font-bold tabular-nums">{selected.perSession}</dd>
+              <dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
+                {selected.kind === 'membership' ? (en ? 'Renewal' : 'Продление') : (en ? 'Per session' : 'За занятие')}
+              </dt>
+              <dd className="mt-1 font-bold tabular-nums">
+                {selected.kind === 'membership' ? (en ? 'Manual' : 'Вручную') : selected.perSession}
+              </dd>
             </div>
           </dl>
 

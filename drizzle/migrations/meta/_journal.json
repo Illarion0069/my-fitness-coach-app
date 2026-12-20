@@ -71,6 +71,13 @@
       "when": 1797574863443,
       "tag": "0009_guest_booking_email",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797747881433,
+      "tag": "0010_unlimited_membership",
+      "breakpoints": true
     }
   ]
 }

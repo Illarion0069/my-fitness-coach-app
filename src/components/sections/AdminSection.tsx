@@ -1,3 +1,4 @@
+import { isUnlimited, unlimitedDaysLeft, unlimitedPeriod, unlimitedState } from '../../../supabase/functions/_shared/unlimitedMembership';
 import { useEffect, useState, useCallback, useMemo } from 'react';
 import { motion, Reorder } from 'framer-motion';
 import { Users, Send, UserPlus, LogOut, GripVertical, CalendarDays, Search, X, BarChart3, Download } from 'lucide-react';
@@ -38,6 +39,9 @@ interface ClientPackage {
   used_sessions: number;
   is_active: boolean;
   price_paid: number | null;
+  package_type?: string | null;
+  activated_at?: string | null;
+  created_at?: string | null;
 }
 
 const AdminSection = () => {
@@ -47,6 +51,7 @@ const AdminSection = () => {
   const [clients, setClients] = useState<Profile[]>([]);
   const [clientOrder, setClientOrder] = useState<string[]>([]);
   const [packages, setPackages] = useState<Record<string, ClientPackage[]>>({});
+  const [memberships, setMemberships] = useState<Record<string, ClientPackage[]>>({});
   const [selectedClient, setSelectedClient] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [showAddClient, setShowAddClient] = useState(false);
@@ -68,11 +73,16 @@ const AdminSection = () => {
       supabase.from('client_achievements').select('user_id, achievement_key').like('achievement_key', 'nutrition_quality_week_%'),
     ]);
 
+    // Session packages and Unlimited memberships are kept apart: every balance
+    // calculation below sees session packages only.
     const grouped: Record<string, ClientPackage[]> = {};
+    const groupedMemberships: Record<string, ClientPackage[]> = {};
     ((pkgData || []) as ClientPackage[]).forEach((p) => {
-      if (!grouped[p.user_id]) grouped[p.user_id] = [];
-      grouped[p.user_id].push(p);
+      const target = isUnlimited(p) ? groupedMemberships : grouped;
+      if (!target[p.user_id]) target[p.user_id] = [];
+      target[p.user_id].push(p);
     });
+    setMemberships(groupedMemberships);
 
     const keysByUser: Record<string, string[]> = {};
     ((achData || []) as { user_id: string; achievement_key: string }[]).forEach((a) => {
@@ -277,14 +287,15 @@ const AdminSection = () => {
       // Active package filter (only relevant for non-archived view)
       if (archiveView === 'active' && filterActive !== 'all') {
         const clientPkgs = packages[userId] || [];
-        const hasActive = clientPkgs.some(p => p.is_active);
+        const hasActive = clientPkgs.some(p => p.is_active)
+          || (memberships[userId] || []).some(m => unlimitedState(m) === 'active');
         if (filterActive === 'active' && !hasActive) return false;
         if (filterActive === 'inactive' && hasActive) return false;
       }
 
       return true;
     });
-  }, [clientOrder, clients, packages, searchQuery, filterActive, archiveView]);
+  }, [clientOrder, clients, packages, memberships, searchQuery, filterActive, archiveView]);
 
   const archivedCount = useMemo(
     () => clients.filter(c => !!c.archived_at).length,
@@ -297,13 +308,14 @@ const AdminSection = () => {
       const pkgs = packages[userId] || [];
       const active = pkgs.find(p => p.is_active);
       const remaining = active ? active.total_sessions - active.used_sessions : 0;
+      const unlimited = (memberships[userId] || []).find(m => unlimitedState(m) === 'active');
       return {
         name: c.full_name || '',
         email: c.email || '',
         phone: c.phone || '',
         status: c.archived_at ? 'archived' : 'active',
-        package: active ? active.package_name : '',
-        remaining: active ? String(remaining) : '',
+        package: unlimited ? `Unlimited (until ${unlimitedPeriod(unlimited)?.lastDay})` : active ? active.package_name : '',
+        remaining: unlimited ? 'unlimited' : active ? String(remaining) : '',
       };
     });
 
@@ -351,8 +363,8 @@ const AdminSection = () => {
   const sendRenewalNotification = (client: Profile) => {
     const clientLang = ((client as any).preferred_language === 'en' ? 'en' : 'ru') as 'en' | 'ru';
     const message = clientLang === 'en'
-      ? `🔄 <b>Limassol Fitness</b>\n\n${client.full_name}, time to renew:\n\n📦 Training: 8 — 750€ · 12 — 1030€ · 20 — 1599€\n🏋️ Gym membership: 150€/month\n\n💳 <a href="https://revolut.me/illarion">Pay via Revolut</a>`
-      : `🔄 <b>Limassol Fitness</b>\n\n${client.full_name}, пора продлить:\n\n📦 Тренировки: 8 — 750€ · 12 — 1030€ · 20 — 1599€\n🏋️ Абонемент в зал: 150€/мес\n\n💳 <a href="https://revolut.me/illarion">Оплатить в Revolut</a>`;
+      ? `🔄 <b>Limassol Fitness</b>\n\n${client.full_name}, time to renew:\n\n📦 Training: 8 — 750€ · 12 — 1030€ · 20 — 1599€\n♾ Unlimited Personal Training: 1490€ / 30 days\n🏋️ Gym membership: 150€/month\n\n💳 <a href="https://revolut.me/illarion">Pay via Revolut</a>`
+      : `🔄 <b>Limassol Fitness</b>\n\n${client.full_name}, пора продлить:\n\n📦 Тренировки: 8 — 750€ · 12 — 1030€ · 20 — 1599€\n♾ Безлимит персональных тренировок: 1490€ / 30 дней\n🏋️ Абонемент в зал: 150€/мес\n\n💳 <a href="https://revolut.me/illarion">Оплатить в Revolut</a>`;
     return sendNotification(client, message);
   };
 
@@ -655,6 +667,17 @@ const AdminSection = () => {
                             </span>
                           )}
                           {(() => {
+                            const unlimited = (memberships[client.user_id] || []).find(m => unlimitedState(m) === 'active');
+                            if (unlimited) {
+                              return (
+                                <span
+                                  className="text-xs bg-primary/20 text-primary px-2 py-1 rounded-lg font-semibold"
+                                  title={lang === 'en' ? 'Unlimited membership — days left' : 'Безлимитный абонемент — осталось дней'}
+                                >
+                                  ∞ {unlimitedDaysLeft(unlimited)}{lang === 'en' ? 'd' : 'д'}
+                                </span>
+                              );
+                            }
                             const activePkg = clientPkgs.find((p) => p.is_active);
                             const latestPkg = clientPkgs[0]; // already sorted by created_at desc
                             const debt = latestPkg
@@ -714,6 +737,7 @@ const AdminSection = () => {
                     <ClientDetailAccordion
                       client={client}
                       clientPkgs={clientPkgs}
+                      memberships={memberships[client.user_id] || []}
                       lang={lang}
                       onSessionChange={fetchData}
                       onAddSession={addSession}

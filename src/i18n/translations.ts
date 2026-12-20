@@ -169,6 +169,32 @@ export const translations = {
           ru: ['Персональный ассистент', 'Вода и полотенце', 'Поддержка на каникулах'],
         },
       },
+      {
+        id: 'unlimited',
+        sessions: 0,
+        unlimited: true,
+        period: { en: '30 days from activation', ru: '30 дней с активации' },
+        price: 1490,
+        popular: false,
+        label: { en: 'Unlimited Personal Training', ru: 'Безлимит персональных тренировок' },
+        headline: { en: 'Stop counting workouts.', ru: 'Перестаньте считать тренировки.' },
+        features: {
+          en: [
+            'Unlimited individual personal training sessions, booked within the trainer\'s available schedule',
+            '30 calendar days from the day the trainer activates it; ends automatically',
+            'No penalties for cancellations, late cancellations or missed sessions',
+            'Manual renewal only — no automatic charges',
+            'No freezes or extensions',
+          ],
+          ru: [
+            'Сколько угодно индивидуальных персональных тренировок — в пределах свободного расписания тренера',
+            '30 календарных дней со дня активации тренером; заканчивается автоматически',
+            'Без штрафов за отмену, позднюю отмену или пропуск',
+            'Продление только вручную — никаких автосписаний',
+            'Без заморозок и продлений срока',
+          ],
+        },
+      },
     ],
   },
   about: {

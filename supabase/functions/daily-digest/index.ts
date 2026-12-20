@@ -75,7 +75,8 @@ serve(async (req) => {
         .gte("created_at", dayStartUtc).lte("created_at", dayEndUtc),
       supabase.from("client_packages")
         .select("user_id, total_sessions, used_sessions, is_active")
-        .eq("is_active", true),
+        .eq("is_active", true)
+        .eq("package_type", "sessions"),
     ]);
 
     const newProfiles = newProfilesRes.data ?? [];

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import { ArrowDownRight, ArrowUpLeft, Repeat, CalendarDays, SlidersHorizontal, Loader2 } from 'lucide-react';
+import { ArrowDownRight, ArrowUpLeft, Repeat, CalendarDays, SlidersHorizontal, Loader2, Infinity as InfinityIcon } from 'lucide-react';
 
 type Lang = 'en' | 'ru';
 
@@ -23,6 +23,7 @@ interface Props {
 
 const REASON_LABEL: Record<string, { en: string; ru: string }> = {
   cron_deduct: { en: 'Session held', ru: 'Тренировка проведена' },
+  unlimited_session: { en: 'Session held — Unlimited, no deduction', ru: 'Тренировка проведена — безлимит, без списания' },
   debt_deduct: { en: 'Session held (on credit)', ru: 'Тренировка в долг' },
   client_book: { en: 'Booked by client', ru: 'Записался клиент' },
   trainer_book: { en: 'Booked by trainer', ru: 'Запись от тренера' },
@@ -100,6 +101,7 @@ const SessionLedgerHistory = ({ userId, lang, limit }: Props) => {
     <div className="space-y-1.5">
       {visible.map((row) => {
         const isRefund = row.delta < 0;
+        const isUnlimitedRow = row.reason === 'unlimited_session';
         const isManual = row.reason.startsWith('manual') || row.reason.startsWith('trainer_adjust') || row.reason.startsWith('correction');
         const label = REASON_LABEL[row.reason]?.[lang] || row.reason;
         const date = new Date(row.created_at).toLocaleDateString(lang === 'en' ? 'en-GB' : 'ru-RU', {
@@ -116,10 +118,12 @@ const SessionLedgerHistory = ({ userId, lang, limit }: Props) => {
           <div key={row.id} className="flex items-center gap-2.5 rounded-lg bg-secondary/50 px-2.5 py-2">
             <div
               className={`w-6 h-6 rounded-md flex items-center justify-center shrink-0 ${
-                isManual ? 'bg-muted text-muted-foreground' : isRefund ? 'bg-primary/15 text-primary' : 'bg-destructive/15 text-destructive'
+                isManual || isUnlimitedRow ? 'bg-muted text-muted-foreground' : isRefund ? 'bg-primary/15 text-primary' : 'bg-destructive/15 text-destructive'
               }`}
             >
-              {isManual ? (
+              {isUnlimitedRow ? (
+                <InfinityIcon className="w-3 h-3" />
+              ) : isManual ? (
                 <SlidersHorizontal className="w-3 h-3" />
               ) : isRefund ? (
                 <ArrowUpLeft className="w-3 h-3" />
@@ -144,10 +148,10 @@ const SessionLedgerHistory = ({ userId, lang, limit }: Props) => {
             </div>
 
             <div className="text-right shrink-0">
-              <p className={`text-[11px] font-bold ${isRefund ? 'text-primary' : 'text-destructive'}`}>
-                {isRefund ? `+${-row.delta}` : `−${row.delta}`}
+              <p className={`text-[11px] font-bold ${isUnlimitedRow ? 'text-muted-foreground' : isRefund ? 'text-primary' : 'text-destructive'}`}>
+                {isUnlimitedRow ? '∞' : isRefund ? `+${-row.delta}` : `−${row.delta}`}
               </p>
-              {left != null && (
+              {left != null && !isUnlimitedRow && (
                 <p className="text-[9px] text-muted-foreground">
                   {lang === 'en' ? `${left} left` : `остаток ${left}`}
                 </p>

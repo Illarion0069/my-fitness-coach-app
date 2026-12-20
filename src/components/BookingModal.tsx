@@ -14,6 +14,7 @@ import LocalTimeLine from './LocalTimeLine';
 import AddEmailCard from './AddEmailCard';
 import { hoursUntilCyprus } from '@/lib/cyprusTime';
 import { shouldOfferClientEmailAfterBooking } from '@/lib/clientEmail';
+import { findUnlimitedFor, isUnlimited, pickDisplayMembership, unlimitedPeriod, type MembershipLike } from '../../supabase/functions/_shared/unlimitedMembership';
 
 interface BookingModalProps {
   open: boolean;
@@ -89,6 +90,7 @@ const PACKAGES = [
   { id: 'pack8', sessions: 8, price: 750, label: { en: '8 Sessions', ru: '8 занятий' } },
   { id: 'pack12', sessions: 12, price: 1030, label: { en: '12 Sessions', ru: '12 занятий' } },
   { id: 'pack20', sessions: 20, price: 1599, label: { en: '20 Sessions', ru: '20 занятий' } },
+  { id: 'unlimited', sessions: 0, price: 1490, label: { en: 'Unlimited Personal Training', ru: 'Безлимит персональных тренировок' }, isUnlimited: true },
 ];
 
 const BookingModal = ({ open, onClose, onLoginRequest, onBooked, initialStep, forceClientView = false, restorePendingPayment = false, openSource = 'click' }: BookingModalProps) => {
@@ -126,6 +128,8 @@ const BookingModal = ({ open, onClose, onLoginRequest, onBooked, initialStep, fo
   const trainerDaysOff = [0, 6]; // weekends always off
   const [trainerBlockedDates, setTrainerBlockedDates] = useState<string[]>([]);
   const [hasActivePackage, setHasActivePackage] = useState<boolean | null>(null);
+  // Unlimited memberships of the signed-in client; each one authorises only dates inside its own 30 days.
+  const [memberships, setMemberships] = useState<MembershipLike[]>([]);
   const [selectedPackage, setSelectedPackage] = useState<typeof PACKAGES[0] | null>(null);
   const [paymentOpened, setPaymentOpened] = useState(false);
   const [completedPendingPayment, setCompletedPendingPayment] = useState(false);
@@ -286,23 +290,39 @@ const BookingModal = ({ open, onClose, onLoginRequest, onBooked, initialStep, fo
     setLoading(false);
   };
 
-  const checkActivePackage = useCallback(async () => {
+  const checkActivePackage = useCallback(async (sessionDate?: string) => {
     if (!user) return false;
     const { data } = await supabase
       .from('client_packages')
-      .select('id, total_sessions, used_sessions, expires_at')
+      .select('id, total_sessions, used_sessions, expires_at, package_type, activated_at, is_active, created_at')
       .eq('user_id', user.id)
       .eq('is_active', true)
       .order('created_at', { ascending: true });
+    const rows = (data || []) as any[];
+    const unlimited = rows.filter(isUnlimited);
+    setMemberships(unlimited);
     // Check if any active package has remaining sessions AND is not expired
     const now = new Date();
-    const hasRemaining = (data || []).some(p => 
+    const hasRemaining = rows.some(p =>
+      !isUnlimited(p) &&
       p.used_sessions < p.total_sessions && 
       (!p.expires_at || new Date(p.expires_at) > now)
     );
-    setHasActivePackage(hasRemaining);
-    return hasRemaining;
+    // An Unlimited membership counts only for a session date inside its period.
+    const covered = !!sessionDate && !!findUnlimitedFor(unlimited, sessionDate);
+    setHasActivePackage(hasRemaining || covered);
+    return hasRemaining || covered;
   }, [user]);
+
+  useEffect(() => {
+    if (open && user?.id) void checkActivePackage();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, user?.id]);
+
+  const selectedDateStr = selectedDate ? format(selectedDate, 'yyyy-MM-dd') : null;
+  const underUnlimited = !!user && !!selectedDateStr && !!findUnlimitedFor(memberships, selectedDateStr);
+  const shownMembership = pickDisplayMembership(memberships as any);
+  const membershipLastDay = unlimitedPeriod(shownMembership)?.lastDay ?? null;
 
   const scrollToAction = (id: string) => {
     setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 150);
@@ -318,7 +338,7 @@ const BookingModal = ({ open, onClose, onLoginRequest, onBooked, initialStep, fo
       return;
     }
     setLoading(true);
-    const has = await checkActivePackage();
+    const has = await checkActivePackage(selectedDateStr ?? undefined);
     setLoading(false);
     if (has) {
       scrollToAction('booking-action');
@@ -460,6 +480,7 @@ const BookingModal = ({ open, onClose, onLoginRequest, onBooked, initialStep, fo
         bookBody.pendingPayment = true;
         bookBody.selectedPackageSessions = selectedPackage.sessions;
         bookBody.selectedPackagePrice = selectedPackage.price;
+        if ((selectedPackage as any).isUnlimited) bookBody.selectedPackageUnlimited = true;
       }
       const { data, error } = await supabase.functions.invoke('book-session', {
         body: bookBody,
@@ -807,11 +828,19 @@ const BookingModal = ({ open, onClose, onLoginRequest, onBooked, initialStep, fo
                     {format(selectedDate, 'EEEE, d MMMM', { locale })} · {selectedTime}
                   </p>
                 </div>
-                <p className="text-[11px] text-muted-foreground">
-                  ⚠️ {lang === 'en'
-                    ? 'Free cancellation up to 24 hours before the session.'
-                    : 'Бесплатная отмена за 24 часа до тренировки.'}
-                </p>
+                {underUnlimited ? (
+                  <p className="text-[11px] text-muted-foreground" data-testid="booking-unlimited-note">
+                    {lang === 'en'
+                      ? 'Unlimited membership: nothing is deducted. Cancel any time before the session — no penalties.'
+                      : 'Безлимитный абонемент: ничего не списывается. Отменить можно в любой момент до начала — без штрафов.'}
+                  </p>
+                ) : (
+                  <p className="text-[11px] text-muted-foreground">
+                    ⚠️ {lang === 'en'
+                      ? 'Free cancellation up to 24 hours before the session.'
+                      : 'Бесплатная отмена за 24 часа до тренировки.'}
+                  </p>
+                )}
                 <button
                   onClick={(e) => { e.stopPropagation(); handleBook(); }}
                   disabled={loading}
@@ -976,6 +1005,13 @@ const BookingModal = ({ open, onClose, onLoginRequest, onBooked, initialStep, fo
                       ? 'You need to purchase a session or package to book a training.'
                       : 'Для записи на тренировку необходимо оплатить занятие или пакет.'}
                   </p>
+                  {membershipLastDay && selectedDateStr && selectedDateStr > membershipLastDay && (
+                    <p className="text-xs font-semibold mb-4" data-testid="booking-outside-membership">
+                      {lang === 'en'
+                        ? `Your Unlimited membership is valid through ${new Date(membershipLastDay + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })} — this date is outside it.`
+                        : `Ваш безлимитный абонемент действует по ${new Date(membershipLastDay + 'T12:00:00').toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })} — эта дата в него не входит.`}
+                    </p>
+                  )}
                 </div>
 
                 <div className="space-y-2">
@@ -1000,7 +1036,13 @@ const BookingModal = ({ open, onClose, onLoginRequest, onBooked, initialStep, fo
                         </div>
                         <div className="text-left">
                           <p className="text-sm font-bold">{pkg.label[lang]}</p>
-                          {(pkg as any).isConsultation ? (
+                          {(pkg as any).isUnlimited ? (
+                            <p className="text-[10px] text-muted-foreground">
+                              {lang === 'en'
+                                ? '30 days from activation · Stop counting workouts.'
+                                : '30 дней с активации · Перестаньте считать тренировки.'}
+                            </p>
+                          ) : (pkg as any).isConsultation ? (
                             <p className="text-[10px] text-muted-foreground">
                               {lang === 'en' ? 'Measurements, health check & plan' : 'Замеры, здоровье и план'}
                             </p>
@@ -1105,7 +1147,16 @@ const BookingModal = ({ open, onClose, onLoginRequest, onBooked, initialStep, fo
                   </div>
                 )}
 
-                {user && (
+                {user && underUnlimited && (
+                  <div className="border border-border rounded-xl p-3">
+                    <p className="text-xs font-medium">
+                      {lang === 'en'
+                        ? 'Unlimited membership: nothing is deducted. Cancel any time before the session — no penalties.'
+                        : 'Безлимитный абонемент: ничего не списывается. Отменить можно в любой момент до начала — без штрафов.'}
+                    </p>
+                  </div>
+                )}
+                {user && !underUnlimited && (
                   <div className="bg-destructive/10 border border-destructive/20 rounded-xl p-3">
                     <p className="text-xs text-destructive font-medium">
                       ⚠️ {lang === 'en'
@@ -1269,7 +1320,9 @@ const BookingModal = ({ open, onClose, onLoginRequest, onBooked, initialStep, fo
                 ) : (
                   <div className="space-y-2">
                     {mySessions.map(s => {
-                      const canCancel = hoursUntilCyprus(s.session_date, s.session_time || '00:00') >= 24;
+                      // Unlimited members are not bound by the 24-hour rule: any time before the start.
+                      const hoursLeft = hoursUntilCyprus(s.session_date, s.session_time || '00:00');
+                      const canCancel = findUnlimitedFor(memberships, s.session_date) ? hoursLeft > 0 : hoursLeft >= 24;
 
                       return (
                         <div key={s.id} className="flex items-center justify-between border-b border-border px-1 py-3">

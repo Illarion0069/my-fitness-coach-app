@@ -11,6 +11,7 @@ import StoredAvatarImg from '@/components/StoredAvatarImg';
 import { computeNutritionTotals, FIBER_GOAL_G } from '@/lib/nutritionTotals';
 import { localizeName } from '@/lib/nameTransliterate';
 import LocalTimeLine from './LocalTimeLine';
+import { findUnlimitedFor, pickDisplayMembership, unlimitedDaysLeft, unlimitedPeriod, unlimitedState } from '../../supabase/functions/_shared/unlimitedMembership';
 import { hoursUntilCyprus } from '@/lib/cyprusTime';
 import { buildAgenda, cyprusNow, daysBetween, packageStatus, packageDaysLeft, pluralRu } from '@/lib/clientAgenda';
 
@@ -160,6 +161,9 @@ interface ClientPackage {
   used_sessions: number;
   is_active: boolean;
   expires_at: string | null;
+  package_type?: string | null;
+  activated_at?: string | null;
+  created_at?: string | null;
 }
 
 const DAY_NAMES_RU = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
@@ -229,6 +233,7 @@ const ClientDashboard = ({ forceClientView = false, onNavigate }: ClientDashboar
   });
   const [pkg, setPkg] = useState<ClientPackage | null>(null);
   const [pkgLoaded, setPkgLoaded] = useState(false);
+  const [memberships, setMemberships] = useState<ClientPackage[]>([]);
   const [sessionsLoaded, setSessionsLoaded] = useState(false);
   const [measurementsLoaded, setMeasurementsLoaded] = useState(false);
   const [nutritionLoaded, setNutritionLoaded] = useState(false);
@@ -305,12 +310,17 @@ const ClientDashboard = ({ forceClientView = false, onNavigate }: ClientDashboar
     };
 
     const fetchPkg = async () => {
+      // Unlimited memberships are a period, not a balance — kept apart from session packages.
+      const { data: unlimited } = await supabase
+        .from('client_packages').select('*').eq('user_id', user.id).eq('package_type', 'unlimited')
+        .order('created_at', { ascending: false });
+      setMemberships((unlimited || []) as ClientPackage[]);
       const { data: active } = await supabase
-        .from('client_packages').select('*').eq('user_id', user.id).eq('is_active', true)
+        .from('client_packages').select('*').eq('user_id', user.id).eq('is_active', true).eq('package_type', 'sessions')
         .order('created_at', { ascending: false }).limit(1).maybeSingle();
       if (active) { setPkg(active); setPkgLoaded(true); return; }
       const { data: latest } = await supabase
-        .from('client_packages').select('*').eq('user_id', user.id)
+        .from('client_packages').select('*').eq('user_id', user.id).eq('package_type', 'sessions')
         .order('created_at', { ascending: false }).limit(1).maybeSingle();
       setPkg(latest);
       setPkgLoaded(true);
@@ -323,7 +333,8 @@ const ClientDashboard = ({ forceClientView = false, onNavigate }: ClientDashboar
         .from('session_ledger')
         .select('id, session_id, delta, reason, created_at')
         .eq('user_id', user.id)
-        .gt('delta', 0)
+        // Charged sessions plus sessions held under an Unlimited membership (recorded with no charge).
+        .or('delta.gt.0,reason.eq.unlimited_session')
         .order('created_at', { ascending: false })
         .limit(500);
 
@@ -457,6 +468,8 @@ const ClientDashboard = ({ forceClientView = false, onNavigate }: ClientDashboar
     if (s.is_deducted) return false;
     if (s.is_recurring) return true;
     if (!s.session_time) return true;
+    // Unlimited members are not bound by the 24-hour rule: any time before the start, no penalty.
+    if (findUnlimitedFor(memberships, s.session_date)) return hoursUntilCyprus(s.session_date, s.session_time) > 0;
     return hoursUntilCyprus(s.session_date, s.session_time) > 24;
   };
 
@@ -591,6 +604,12 @@ const ClientDashboard = ({ forceClientView = false, onNavigate }: ClientDashboar
   const expiryLabel = pkg?.expires_at
     ? new Date(pkg.expires_at).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Nicosia' })
     : '';
+  const membership = pickDisplayMembership(memberships, now.date);
+  const membershipState = membership ? unlimitedState(membership, now.date) : null;
+  const membershipPeriod = unlimitedPeriod(membership);
+  const membershipDaysLeft = membership ? unlimitedDaysLeft(membership, now.date) : 0;
+  // An ended membership stays visible only while no session package has taken over.
+  const showMembership = !!membership && (membershipState !== 'expired' || pkgState !== 'active');
   const currentWeight = weightTrend ? weightTrend.current : (weightSparkData[0] ?? null);
 
   const openAchievements = () => {
@@ -785,6 +804,85 @@ const ClientDashboard = ({ forceClientView = false, onNavigate }: ClientDashboar
               )}
             </div>
 
+            {/* Unlimited membership — a period with dates, never a number of sessions */}
+            {pkgLoaded && showMembership && membership && (
+              <div className="mt-4 border-t border-foreground py-3" data-testid="membership" data-state={membershipState}>
+                <div className="flex items-center justify-between gap-3">
+                  <p className={`${label} truncate`}>{en ? 'Membership' : 'Абонемент'} · Unlimited Personal Training</p>
+                  <span className="shrink-0 border border-current px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-[0.12em]">
+                    {membershipState === 'active' ? (en ? 'Active' : 'Активен')
+                      : membershipState === 'pending' ? (en ? 'Not activated' : 'Не активирован')
+                        : (en ? 'Ended' : 'Завершён')}
+                  </span>
+                </div>
+                {membershipState === 'pending' ? (
+                  <p className="mt-2 text-sm text-foreground">
+                    {en
+                      ? 'Waiting for the trainer to activate it. The 30 days start on the activation day.'
+                      : 'Ждёт активации тренером. 30 дней начнутся в день активации.'}
+                  </p>
+                ) : membershipPeriod && (
+                  <>
+                    <div className="mt-1 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5">
+                      <p className="flex items-baseline gap-1.5">
+                        <span className={`font-heading text-[28px] leading-none tabular-nums ${membershipState === 'expired' ? 'text-destructive' : 'text-foreground'}`}>{membershipDaysLeft}</span>
+                        <span className="text-sm text-muted-foreground">
+                          {en
+                            ? `day${membershipDaysLeft !== 1 ? 's' : ''} left of 30`
+                            : `${pluralRu(membershipDaysLeft, ['день', 'дня', 'дней'])} из 30 ${pluralRu(membershipDaysLeft, ['остался', 'осталось', 'осталось'])}`}
+                        </span>
+                      </p>
+                      <p className="text-xs text-muted-foreground tabular-nums">
+                        {fmtDate(membershipPeriod.firstDay, { day: 'numeric', month: 'short', year: 'numeric' })} – {fmtDate(membershipPeriod.lastDay, { day: 'numeric', month: 'short', year: 'numeric' })}
+                      </p>
+                    </div>
+                    <div className="mt-2 h-[3px] bg-border" aria-hidden>
+                      <div className={`h-full ${membershipState === 'expired' ? 'bg-destructive' : 'bg-foreground'}`} style={{ width: `${Math.round((membershipDaysLeft / 30) * 100)}%` }} />
+                    </div>
+                    <p className="mt-2 text-xs text-muted-foreground">
+                      {membershipState === 'active'
+                        ? (en
+                          ? 'Stop counting workouts: book as often as the schedule allows. Nothing is deducted, and cancelling or missing a session costs nothing.'
+                          : 'Перестаньте считать тренировки: записывайтесь так часто, как позволяет расписание. Ничего не списывается, отмена и пропуск — без штрафов.')
+                        : (en
+                          ? 'The membership has ended. New bookings are no longer covered by it.'
+                          : 'Абонемент закончился. Новые записи им больше не покрываются.')}
+                    </p>
+                  </>
+                )}
+                <p className="mt-2 text-xs text-muted-foreground">
+                  {en
+                    ? 'Renewal is manual: pay for a new 30 days and the trainer activates them. No automatic charges.'
+                    : 'Продление — вручную: оплатите новые 30 дней, и тренер их активирует. Автосписаний нет.'}
+                </p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {onNavigate && (
+                    <button
+                      type="button"
+                      onClick={() => onNavigate('pricing')}
+                      data-testid="membership-renew"
+                      className={`min-h-11 flex-1 px-3 text-xs font-bold transition-colors ${
+                        membershipState === 'expired' || (membershipState === 'active' && membershipDaysLeft <= 7)
+                          ? 'bg-foreground text-background'
+                          : 'border border-foreground text-foreground hover:bg-foreground hover:text-background'
+                      } ${focusRing}`}
+                    >
+                      {en ? 'Renew membership' : 'Продлить абонемент'}
+                    </button>
+                  )}
+                  {!pkg && pastSessions.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setHistoryOpen(true)}
+                      className={`min-h-11 flex-1 px-3 border border-border text-xs font-bold text-foreground hover:border-foreground transition-colors ${focusRing}`}
+                    >
+                      {en ? `Session history (${pastSessions.length})` : `История тренировок (${pastSessions.length})`}
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+
             {/* Balance */}
             <div className="relative mt-4 border-t border-border" data-testid="balance">
               {!pkgLoaded ? (
@@ -908,7 +1006,7 @@ const ClientDashboard = ({ forceClientView = false, onNavigate }: ClientDashboar
                     )}
                   </AnimatePresence>
                 </>
-              ) : (
+              ) : showMembership ? null : (
                 <div className="py-3 flex items-center justify-between gap-3" data-testid="balance-none">
                   <div className="min-w-0">
                     <p className={label}>{en ? 'Balance' : 'Остаток'}</p>

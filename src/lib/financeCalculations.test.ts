@@ -135,3 +135,35 @@ describe('next-month forecast visibility', () => {
     expect(shouldShowExpectedRevenue(new Date(2027, 1, 1), cyprusNewYear)).toBe(true);
   });
 });
+
+describe('Unlimited membership in finance totals', () => {
+  const membership: FinancePackageRecord = {
+    id: 'pkg-unlimited',
+    user_id: 'client-1',
+    total_sessions: 0,
+    used_sessions: 0,
+    is_active: true,
+    purchased_at: '2026-12-05T10:00:00Z',
+    package_name: 'Unlimited Personal Training',
+    price_paid: null,
+    package_type: 'unlimited',
+    activated_at: '2026-12-06T08:00:00Z',
+  };
+  const input = { packages: [membership], noPackageSessionCounts: {}, profiles, monthStart, monthEnd };
+
+  it('counts the membership once at €1490, however many sessions were held under it', () => {
+    const ledger: FinanceLedgerEntry[] = [1, 2, 3].map(i => ({
+      id: `u-${i}`, user_id: 'client-1', delta: 0, reason: 'unlimited_session',
+      created_at: `2026-12-1${i}T10:00:00Z`, package_id: 'pkg-unlimited',
+    }));
+    expect(calculateMonthlyPersonalRevenue(input)).toBe(1490);
+    expect(calculateEarnedPersonalRevenue({ ...input, ledger })).toBe(1490);
+  });
+
+  it('adds nothing per session to the forecast', () => {
+    const sessions: FinanceSessionRecord[] = [
+      { id: 's-1', user_id: 'client-1', session_date: '2026-12-15', is_recurring: false, is_deducted: false, notes: null },
+    ];
+    expect(calculateExpectedPersonalRevenue({ ...input, sessions })).toBe(0);
+  });
+});

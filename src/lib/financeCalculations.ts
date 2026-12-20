@@ -9,7 +9,13 @@ export interface FinancePackageRecord {
   purchased_at: string;
   package_name: string;
   price_paid: number | null;
+  package_type?: string | null;
+  activated_at?: string | null;
 }
+
+/** Unlimited membership: one fixed price for a period, never a price per session. */
+export const UNLIMITED_MEMBERSHIP_PRICE = 1490;
+const isUnlimitedPackage = (pkg: FinancePackageRecord) => pkg.package_type === 'unlimited';
 
 export interface FinanceLedgerEntry {
   id: string;
@@ -71,10 +77,13 @@ export function isFreeClient(name: string): boolean {
 
 export function getPackagePrice(pkg: FinancePackageRecord): number {
   if (pkg.price_paid != null) return pkg.price_paid;
+  if (isUnlimitedPackage(pkg)) return UNLIMITED_MEMBERSHIP_PRICE;
   return PRICE_MAP[pkg.total_sessions] || pkg.total_sessions * 85;
 }
 
 export function getPerSessionPrice(pkg: FinancePackageRecord): number {
+  // A membership has no session count: its income is recognised once, on activation.
+  if (isUnlimitedPackage(pkg) || pkg.total_sessions <= 0) return 0;
   const price = getPackagePrice(pkg);
   return Math.round(price / pkg.total_sessions);
 }
@@ -126,7 +135,16 @@ export function calculateEarnedPersonalRevenue({
       return pkg ? total + getPerSessionPrice(pkg) : total;
     }, 0);
 
-  return packageRevenue + getNoPackageRevenue(noPackageSessionCounts, profiles);
+  // Unlimited memberships: the whole price in the month the trainer activated them.
+  const membershipRevenue = packages
+    .filter(p => {
+      if (!isUnlimitedPackage(p) || !p.activated_at) return false;
+      const d = new Date(p.activated_at);
+      return d >= monthStart && d <= monthEnd;
+    })
+    .reduce((sum, p) => sum + getPackagePrice(p), 0);
+
+  return packageRevenue + membershipRevenue + getNoPackageRevenue(noPackageSessionCounts, profiles);
 }
 
 /** Expected personal-training income for the selected month, without group classes. */
@@ -150,7 +168,7 @@ export function calculateExpectedPersonalRevenue({
       return s.user_id === userId && d >= monthStart && d <= monthEnd;
     });
     const sessionCount = recurring.length * weeksInMonth + oneOff.length;
-    const userPkg = packages.find(p => p.user_id === userId && p.is_active);
+    const userPkg = packages.find(p => p.user_id === userId && p.is_active && !isUnlimitedPackage(p));
     if (userPkg) total += sessionCount * getPerSessionPrice(userPkg);
   });
 

@@ -11,6 +11,7 @@ import NutritionDiary from './NutritionDiary';
 import TrainerClientAchievements from './TrainerClientAchievements';
 import SessionLedgerHistory from './SessionLedgerHistory';
 import { Button } from '@/components/ui/button';
+import UnlimitedMembershipPanel, { type MembershipRow } from './UnlimitedMembershipPanel';
 
 interface ClientPackage {
   id: string;
@@ -36,6 +37,8 @@ interface Profile {
 interface Props {
   client: Profile;
   clientPkgs: ClientPackage[];
+  /** Unlimited memberships of this client; clientPkgs holds session packages only. */
+  memberships?: MembershipRow[];
   lang: string;
   onSessionChange: () => void;
   onAddSession: (pkgId: string, delta: number) => void;
@@ -69,6 +72,7 @@ const moreTabs: { id: TabId; icon: React.ReactNode; labelEn: string; labelRu: st
 const ClientDetailAccordion = ({
   client,
   clientPkgs,
+  memberships = [],
   lang,
   onSessionChange,
   onAddSession,
@@ -484,6 +488,13 @@ const ClientDetailAccordion = ({
               {realClientEmail && <span className="flex items-center gap-1"><Mail className="w-3 h-3" />{realClientEmail}</span>}
               {client.phone && <span className="flex items-center gap-1"><Phone className="w-3 h-3" />{client.phone}</span>}
             </div>
+
+            <UnlimitedMembershipPanel
+              userId={client.user_id}
+              memberships={memberships}
+              lang={lang}
+              onChange={onSessionChange}
+            />
 
             {/* PACKAGE — primary action zone */}
             <div className="space-y-2">

@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { format } from 'date-fns';
 import BookingModal from './BookingModal';
 
 const mocks = vi.hoisted(() => ({
@@ -72,8 +71,8 @@ describe('BookingModal email offer', () => {
     expect(screen.queryByRole('textbox', { name: 'Почта' })).toBeNull();
     fireEvent.click(await screen.findByRole('button', { name: 'Забронировать занятие' }));
 
-    const today = format(new Date(), 'd');
-    const todayButton = screen.getAllByRole('button', { name: today })
+    // The first bookable day: today itself is disabled on weekends.
+    const todayButton = screen.getAllByRole('button', { name: /^\d{1,2}$/ })
       .find((button) => !button.hasAttribute('disabled'));
     expect(todayButton).toBeDefined();
     fireEvent.click(todayButton!);

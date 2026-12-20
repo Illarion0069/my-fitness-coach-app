@@ -1,4 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { findUnlimitedFor } from "../_shared/unlimitedMembership.ts";
 import { blockedResponse } from "../_shared/ipBlock.ts";
 import { isAssignedClient } from "../_shared/clientAccess.ts";
 
@@ -80,6 +81,26 @@ Deno.serve(async (req) => {
       return new Response(JSON.stringify({ error: deleteErr.message }), { status: 500, headers: corsHeaders });
     }
 
+    // A session held under an Unlimited membership was never charged — there is no
+    // balance to restore, and no other package of this client may be credited for it.
+    const { data: unlimitedEntry } = await supabase
+      .from('session_ledger')
+      .select('id')
+      .eq('session_id', sessionId)
+      .eq('reason', 'unlimited_session')
+      .limit(1);
+    const { data: memberships } = await supabase
+      .from('client_packages')
+      .select('id,package_type,activated_at,is_active')
+      .eq('user_id', userId)
+      .eq('package_type', 'unlimited');
+    if ((unlimitedEntry || []).length > 0 ||
+        (!session.is_recurring && findUnlimitedFor(memberships || [], session.session_date))) {
+      return new Response(JSON.stringify({ success: true, restored: false, reason: 'unlimited membership' }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
     // Restore balance only for one-off sessions (recurring don't immediately deduct)
     if (session && !session.is_recurring) {
       let pkg = null;
@@ -90,6 +111,7 @@ Deno.serve(async (req) => {
           .from('client_packages')
           .select('*')
           .eq('id', session.package_id)
+          .eq('package_type', 'sessions')
           .maybeSingle();
 
         if (linkedPkg && linkedPkg.used_sessions > 0) {
@@ -105,6 +127,7 @@ Deno.serve(async (req) => {
           .from('client_packages')
           .select('*')
           .eq('user_id', userId)
+          .eq('package_type', 'sessions')
           .gt('used_sessions', 0)
           .order('created_at', { ascending: false })
           .limit(1);

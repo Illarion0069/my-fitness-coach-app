@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button';
 import { sessionAdded, sessionCancelled, sessionMoved, type BiText } from '@/lib/scheduleNotifications';
 import ScheduleNotifyPrompt, { type ScheduleNotice } from './ScheduleNotifyPrompt';
 import { useWideTrainerCalendar } from '@/hooks/useWideTrainerCalendar';
+import { findUnlimitedFor, isUnlimited, type MembershipLike } from '../../supabase/functions/_shared/unlimitedMembership';
 
 interface Profile {
   id: string;
@@ -86,6 +87,7 @@ const TrainerCalendar = ({ lang, clients, onSessionChange }: Props) => {
   const [blocks, setBlocks] = useState<TrainerBlock[]>([]);
   const [guestBookings, setGuestBookings] = useState<GuestBooking[]>([]);
   const [clientRemaining, setClientRemaining] = useState<Record<string, { remaining: number; total: number }>>({});
+  const [clientMemberships, setClientMemberships] = useState<Record<string, MembershipLike[]>>({});
   const [showBlockModal, setShowBlockModal] = useState<string | null>(null);
   const [blockedDates, setBlockedDates] = useState<string[]>([]);
   const [notifyPrompt, setNotifyPrompt] = useState<ScheduleNotice | null>(null);
@@ -125,18 +127,24 @@ const TrainerCalendar = ({ lang, clients, onSessionChange }: Props) => {
   const fetchClientPackages = async () => {
     const { data } = await supabase
       .from('client_packages')
-      .select('user_id, total_sessions, used_sessions, is_active, created_at')
+      .select('user_id, total_sessions, used_sessions, is_active, created_at, package_type, activated_at')
       .eq('is_active', true)
       .order('created_at', { ascending: false });
 
     const nextMap: Record<string, { remaining: number; total: number }> = {};
+    const nextMemberships: Record<string, MembershipLike[]> = {};
     (data || []).forEach((pkg) => {
+      if (isUnlimited(pkg)) {
+        (nextMemberships[pkg.user_id] ||= []).push(pkg);
+        return;
+      }
       const remaining = pkg.total_sessions - pkg.used_sessions;
       if (remaining > 0 && !nextMap[pkg.user_id]) {
         nextMap[pkg.user_id] = { remaining, total: pkg.total_sessions };
       }
     });
     setClientRemaining(nextMap);
+    setClientMemberships(nextMemberships);
   };
 
   const fetchBlockedDates = async () => {
@@ -546,12 +554,14 @@ const TrainerCalendar = ({ lang, clients, onSessionChange }: Props) => {
     const sessionEntries = daySessions.map((session) => {
       const time = session.is_recurring ? session.recurrence_time : session.session_time;
       const remaining = clientRemaining[session.user_id];
+      // Covered by an Unlimited membership on this very day: no balance to show.
+      const unlimitedToday = !!findUnlimitedFor(clientMemberships[session.user_id], selectedDateStr);
 
       return {
         id: session.id,
         kind: 'session' as const,
         title: getClientName(session),
-        subtitle: remaining ? `${lang === 'en' ? 'Left' : 'Осталось'}: ${remaining.remaining}/${remaining.total}` : session.notes || undefined,
+        subtitle: unlimitedToday ? (lang === 'en' ? '∞ Unlimited' : '∞ Безлимит') : remaining ? `${lang === 'en' ? 'Left' : 'Осталось'}: ${remaining.remaining}/${remaining.total}` : session.notes || undefined,
         time: time || '09:00',
         durationMinutes: session.duration_minutes || 60,
         isRecurring: session.is_recurring,
@@ -594,7 +604,7 @@ const TrainerCalendar = ({ lang, clients, onSessionChange }: Props) => {
     }));
 
     return [...sessionEntries, ...blockEntries, ...guestEntries].sort((a, b) => a.time.localeCompare(b.time));
-  }, [clientRemaining, dayBlocks, daySessions, dayGuests, lang]);
+  }, [clientRemaining, clientMemberships, selectedDateStr, dayBlocks, daySessions, dayGuests, lang]);
 
   // Read-only week projection: the same recurrence/start/end/exception rules as the day view.
   const weekCalendarDays = weekDays.map(date => {
