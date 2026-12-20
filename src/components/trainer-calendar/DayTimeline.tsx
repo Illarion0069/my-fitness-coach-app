@@ -1,8 +1,11 @@
-import { useState, useRef, useCallback, useEffect } from 'react';
+import { useState, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { Clock3, RotateCw, Trash2, X, GripVertical, Check, ChevronUp, ChevronDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { useWideTrainerCalendar } from '@/hooks/useWideTrainerCalendar';
+import { Input } from '@/components/ui/input';
+import { dragTime, edgeScroll } from './moveEntry';
 
 export interface TimelineEntry {
   id: string;
@@ -34,8 +37,8 @@ interface Props {
   onDeleteEntryDay: (entry: TimelineEntry) => void;
   onDeleteEntrySeries: (entry: TimelineEntry) => void;
   onSelectTime: (time: string) => void;
-  onMoveEntry?: (entry: TimelineEntry, newTime: string) => void;
-  onMoveEntryDay?: (entry: TimelineEntry, newTime: string) => void;
+  onMoveEntry?: (entry: TimelineEntry, newTime: string) => void | Promise<void>;
+  onMoveEntryDay?: (entry: TimelineEntry, newTime: string) => void | Promise<void>;
   onDecideEntry?: (entry: TimelineEntry, decision: 'confirm' | 'reject') => void;
 }
 
@@ -118,6 +121,11 @@ const DayTimeline = ({
   const [dragId, setDragId] = useState<string | null>(null);
   const [dragOffsetY, setDragOffsetY] = useState(0);
   const dragStartY = useRef(0);
+  const dragPointerY = useRef(0);
+  const dragContainerTop = useRef(0);
+  const dragDelta = useRef(0);
+  const [saving, setSaving] = useState(false);
+  const [moveError, setMoveError] = useState<string | null>(null);
   const dragStartTop = useRef(0);
   const dragEntryRef = useRef<TimelineEntry | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -132,47 +140,80 @@ const DayTimeline = ({
   const nowMinutes = now.getHours() * 60 + now.getMinutes();
   const showNowLine = isToday && nowMinutes >= startMinutes && nowMinutes <= startMinutes + slots.length * 30;
 
-  // Touch drag handlers
-  const handleTouchStart = useCallback((e: React.TouchEvent, entry: TimelineEntry, currentTop: number) => {
-    if (!onMoveEntry) return;
-    // Need a long press feel — we'll start immediately but require 8px movement to activate
-    dragStartY.current = e.touches[0].clientY;
+  const saveMove = async (entry: TimelineEntry, time: string, dayOnly: boolean) => {
+    if (saving) return;
+    setSaving(true);
+    setMoveError(null);
+    try {
+      await (dayOnly ? onMoveEntryDay?.(entry, time) : onMoveEntry?.(entry, time));
+      setPendingMove(null);
+      setEditingTime(null);
+      setExpandedId(null);
+    } catch {
+      setMoveError(lang === 'en' ? 'Could not move the event. Please retry.' : 'Не удалось перенести запись. Попробуйте ещё раз.');
+    } finally { setSaving(false); }
+  };
+
+  const handlePointerStart = (e: React.PointerEvent, entry: TimelineEntry, currentTop: number) => {
+    if (!onMoveEntry || saving || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    e.stopPropagation();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    dragStartY.current = dragPointerY.current = e.clientY;
     dragStartTop.current = currentTop;
+    dragContainerTop.current = containerRef.current?.getBoundingClientRect().top ?? 0;
     dragEntryRef.current = entry;
+    dragDelta.current = 0;
     setDragId(entry.id);
     setDragOffsetY(0);
-  }, [onMoveEntry]);
+    setMoveError(null);
+  };
 
-  const handleTouchMove = useCallback((e: React.TouchEvent) => {
+  useEffect(() => {
     if (!dragId) return;
-    e.preventDefault();
-    const deltaY = e.touches[0].clientY - dragStartY.current;
-    setDragOffsetY(deltaY);
-  }, [dragId]);
-
-  const handleTouchEnd = useCallback(() => {
-    if (!dragId || !dragEntryRef.current || !onMoveEntry) {
-      setDragId(null);
-      return;
+    let scrollParent: HTMLElement | null = containerRef.current?.parentElement ?? null;
+    while (scrollParent && !(scrollParent.scrollHeight > scrollParent.clientHeight && /auto|scroll/.test(getComputedStyle(scrollParent).overflowY))) {
+      scrollParent = scrollParent.parentElement;
     }
-
-    const newTop = dragStartTop.current + dragOffsetY;
-    const newMinutes = snapToSlot(startMinutes + (newTop / SLOT_HEIGHT) * 30);
-    const newTime = minutesToTime(Math.max(newMinutes, startMinutes));
-    const oldTime = dragEntryRef.current.time.slice(0, 5);
-
-    if (newTime !== oldTime && Math.abs(dragOffsetY) > 8) {
-      if (dragEntryRef.current.isRecurring && onMoveEntryDay) {
-        setPendingMove({ entry: dragEntryRef.current, newTime });
-      } else {
-        onMoveEntry(dragEntryRef.current, newTime);
+    const scroller = scrollParent ?? document.scrollingElement as HTMLElement;
+    let frame = 0;
+    let previous = 0;
+    const update = () => {
+      dragDelta.current = dragPointerY.current - dragStartY.current + dragContainerTop.current - (containerRef.current?.getBoundingClientRect().top ?? dragContainerTop.current);
+      setDragOffsetY(dragDelta.current);
+    };
+    const tick = (stamp: number) => {
+      const rect = scroller.getBoundingClientRect();
+      const top = scrollParent ? Math.max(0, rect.top) : 0;
+      const bottom = scrollParent ? Math.min(window.innerHeight, rect.bottom) : window.innerHeight;
+      const speed = edgeScroll(dragPointerY.current, top, bottom);
+      if (speed) scroller.scrollTop += speed * (previous ? Math.min(32, stamp - previous) / 16.67 : 1);
+      previous = stamp;
+      update();
+      frame = requestAnimationFrame(tick);
+    };
+    const move = (e: PointerEvent) => { e.preventDefault(); dragPointerY.current = e.clientY; update(); };
+    const finish = () => {
+      update();
+      const entry = dragEntryRef.current;
+      const time = dragTime(dragStartTop.current + dragDelta.current, SLOT_HEIGHT, startMinutes, endMinutes - 30);
+      if (entry && Math.abs(dragDelta.current) > 8 && time !== entry.time.slice(0, 5)) {
+        if (entry.isRecurring && onMoveEntryDay) setPendingMove({ entry, newTime: time });
+        else void saveMove(entry, time, false);
       }
-    }
-
-    setDragId(null);
-    setDragOffsetY(0);
-    dragEntryRef.current = null;
-  }, [dragId, dragOffsetY, onMoveEntry, onMoveEntryDay, startMinutes, SLOT_HEIGHT]);
+      setDragId(null); setDragOffsetY(0); dragEntryRef.current = null;
+    };
+    const cancel = () => { setDragId(null); setDragOffsetY(0); dragEntryRef.current = null; };
+    window.addEventListener('pointermove', move, { passive: false });
+    window.addEventListener('pointerup', finish);
+    window.addEventListener('pointercancel', cancel);
+    frame = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', finish);
+      window.removeEventListener('pointercancel', cancel);
+    };
+  }, [dragId, SLOT_HEIGHT, startMinutes, endMinutes, onMoveEntry, onMoveEntryDay]);
 
   // Time editor helpers
   const adjustTime = (currentTime: string, delta: number) => {
@@ -186,20 +227,18 @@ const DayTimeline = ({
   };
 
   const confirmTimeEdit = (entry: TimelineEntry) => {
-    if (editingTime && onMoveEntry && editingTime !== entry.time.slice(0, 5)) {
-      if (entry.isRecurring && onMoveEntryDay) {
-        setPendingMove({ entry, newTime: editingTime });
-      } else {
-        onMoveEntry(entry, editingTime);
-      }
+    if (editingTime && /^\d{2}:\d{2}$/.test(editingTime) && onMoveEntry && editingTime !== entry.time.slice(0, 5)) {
+      setMoveError(null);
+      if (entry.isRecurring && onMoveEntryDay) setPendingMove({ entry, newTime: editingTime });
+      else void saveMove(entry, editingTime, false);
     }
-    setEditingTime(null);
-    setExpandedId(null);
   };
 
   return (
     <>
-    <div className="rounded-lg border border-border bg-card pt-2 pb-20 lg:pb-2">
+    {moveError && <p role="alert" className="text-sm text-destructive">{moveError}</p>}
+    <p className="mb-2 text-xs text-muted-foreground">{lang === 'en' ? 'Tap an event, enter its time and Save. Drag by the grip; hold near the screen edge to scroll.' : 'Нажмите запись, введите время и сохраните. Тяните за ручку; удерживайте у края экрана для прокрутки.'}</p>
+    <div data-no-swipe className="rounded-lg border border-border bg-card pt-2 pb-20 lg:pb-2">
       <div className="grid grid-cols-[58px_minmax(0,1fr)]">
         <div className="border-r border-border/60 bg-secondary/20">
           {slots.map((slot) => (
@@ -213,8 +252,6 @@ const DayTimeline = ({
           ref={containerRef}
           className="relative"
           style={{ height: totalHeight }}
-          onTouchMove={handleTouchMove}
-          onTouchEnd={handleTouchEnd}
         >
           {slots.map((slot, index) => (
             <Button variant="ghost"
@@ -258,7 +295,7 @@ const DayTimeline = ({
             const snapPreviewMinutes = isDragging
               ? snapToSlot(startMinutes + (top / SLOT_HEIGHT) * 30)
               : null;
-            const snapPreviewTime = snapPreviewMinutes !== null ? minutesToTime(Math.max(snapPreviewMinutes, startMinutes)) : null;
+            const snapPreviewTime = snapPreviewMinutes !== null ? dragTime(top, SLOT_HEIGHT, startMinutes, endMinutes - 30) : null;
 
             return (
               <div
@@ -276,18 +313,21 @@ const DayTimeline = ({
                   width,
                   height: isExpanded ? 'auto' : baseHeight,
                   minHeight: baseHeight,
-                  touchAction: 'none',
                   transition: isDragging ? 'box-shadow 0.15s, transform 0.1s' : undefined,
                 }}
               >
                 <div className="flex items-start">
                   {onMoveEntry && (
-                    <div
-                      className="flex items-center justify-center w-6 h-full min-h-[36px] shrink-0 cursor-grab active:cursor-grabbing text-muted-foreground/40"
-                      onTouchStart={(e) => handleTouchStart(e, entry, baseTop)}
+                    <button
+                      type="button"
+                      aria-label={lang === 'en' ? `Drag ${entry.title}` : `Перетащить ${entry.title}`}
+                      style={{ touchAction: 'none' }}
+                      className="flex items-center justify-center w-8 h-full min-h-[36px] shrink-0 cursor-grab active:cursor-grabbing text-muted-foreground/40"
+                      onPointerDown={(e) => handlePointerStart(e, entry, baseTop)}
+                      onClick={(e) => e.stopPropagation()}
                     >
                       <GripVertical className="w-3.5 h-3.5" />
-                    </div>
+                    </button>
                   )}
                   <button
                     type="button"
@@ -331,13 +371,17 @@ const DayTimeline = ({
                       <div className="flex items-center gap-1.5 bg-secondary/50 rounded-lg px-2 py-1.5">
                         <Clock3 className="h-3 w-3 text-muted-foreground shrink-0" />
                         <button
+                          aria-label={lang === 'en' ? 'Earlier by 30 minutes' : 'Раньше на 30 минут'}
                           onClick={() => setEditingTime(adjustTime(editingTime, -30))}
                           className="h-6 w-6 flex items-center justify-center rounded-md bg-card border border-border text-xs"
                         >
                           <ChevronDown className="h-3 w-3" />
                         </button>
-                        <span className="text-sm font-bold tabular-nums min-w-[3rem] text-center">{editingTime}</span>
+                        <Input type="time" step={1800} value={editingTime} disabled={saving}
+                          aria-label={lang === 'en' ? 'New event time' : 'Новое время записи'}
+                          onChange={(e) => setEditingTime(e.target.value)} className="h-10 min-w-0 flex-1 px-1 text-sm" />
                         <button
+                          aria-label={lang === 'en' ? 'Later by 30 minutes' : 'Позже на 30 минут'}
                           onClick={() => setEditingTime(adjustTime(editingTime, 30))}
                           className="h-6 w-6 flex items-center justify-center rounded-md bg-card border border-border text-xs"
                         >
@@ -345,10 +389,11 @@ const DayTimeline = ({
                         </button>
                         {editingTime !== entry.time.slice(0, 5) && (
                           <button
+                            disabled={saving || !editingTime}
                             onClick={() => confirmTimeEdit(entry)}
-                            className="ml-auto h-6 w-6 flex items-center justify-center rounded-md bg-primary text-primary-foreground"
+                            className="ml-auto h-10 px-2 flex items-center gap-1 justify-center rounded-md bg-primary text-primary-foreground"
                           >
-                            <Check className="h-3 w-3" />
+                            <Check className="h-3 w-3" />{lang === 'en' ? 'Save' : 'Сохранить'}
                           </button>
                         )}
                       </div>
@@ -388,14 +433,14 @@ const DayTimeline = ({
                             onClick={() => { onDeleteEntryDay(entry); setExpandedId(null); setEditingTime(null); }}
                             className="rounded-lg border border-border bg-card px-2 py-1 text-[10px] font-medium"
                           >
-                            {lang === 'en' ? 'This day' : 'Этот день'}
+                            {lang === 'en' ? 'Delete this day' : 'Удалить этот день'}
                           </button>
                           <button
                             onClick={() => { onDeleteEntrySeries(entry); setExpandedId(null); setEditingTime(null); }}
                             className="inline-flex items-center gap-1 rounded-lg border border-destructive/30 bg-destructive/10 px-2 py-1 text-[10px] font-medium text-destructive"
                           >
                             <Trash2 className="h-3 w-3" />
-                            {lang === 'en' ? 'Series' : 'Серию'}
+                            {lang === 'en' ? 'Delete series' : 'Удалить серию'}
                           </button>
                         </>
                       )}
@@ -415,13 +460,14 @@ const DayTimeline = ({
     </div>
 
     {/* iPhone-style move confirmation modal for recurring entries */}
-    {pendingMove && (
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-scrim/50" onClick={() => setPendingMove(null)}>
+    {pendingMove && createPortal(
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-scrim/50" onClick={() => { if (!saving) setPendingMove(null); }}>
         <div
           className="w-full max-w-sm mx-4 space-y-2 animate-in zoom-in-95 duration-200"
           onClick={(e) => e.stopPropagation()}
         >
           <div className="rounded-2xl bg-card border border-border overflow-hidden">
+            {moveError && <p role="alert" className="p-3 text-sm text-destructive">{moveError}</p>}
             <div className="px-4 py-3 text-center border-b border-border">
               <p className="text-xs text-muted-foreground">
                 {lang === 'en'
@@ -431,31 +477,27 @@ const DayTimeline = ({
             </div>
             <button
               className="w-full px-4 py-3 text-sm font-medium text-primary border-b border-border hover:bg-secondary/50 transition-colors"
-              onClick={() => {
-                onMoveEntryDay?.(pendingMove.entry, pendingMove.newTime);
-                setPendingMove(null);
-              }}
+              disabled={saving}
+              onClick={() => void saveMove(pendingMove.entry, pendingMove.newTime, true)}
             >
               {lang === 'en' ? 'Move this day only' : 'Перенести только этот день'}
             </button>
             <button
               className="w-full px-4 py-3 text-sm font-medium text-primary hover:bg-secondary/50 transition-colors"
-              onClick={() => {
-                onMoveEntry?.(pendingMove.entry, pendingMove.newTime);
-                setPendingMove(null);
-              }}
+              disabled={saving}
+              onClick={() => void saveMove(pendingMove.entry, pendingMove.newTime, false)}
             >
               {lang === 'en' ? 'Move entire series' : 'Перенести всю серию'}
             </button>
           </div>
           <button
             className="w-full rounded-2xl bg-card border border-border px-4 py-3 text-sm font-semibold text-primary hover:bg-secondary/50 transition-colors"
-            onClick={() => setPendingMove(null)}
+            onClick={() => { if (!saving) setPendingMove(null); }}
           >
             {lang === 'en' ? 'Cancel' : 'Отмена'}
           </button>
         </div>
-      </div>
+      </div>, document.body
     )}
   </>
   );

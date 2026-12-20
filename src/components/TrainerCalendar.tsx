@@ -8,6 +8,7 @@ import TrainerBlockModal from './TrainerBlockModal';
 import DayTimeline, { type TimelineEntry } from './trainer-calendar/DayTimeline';
 import { trainerDaySlots } from './trainer-calendar/daySlots';
 import WeekCalendar from './trainer-calendar/WeekCalendar';
+import { moveRecurringDay } from './trainer-calendar/moveEntry';
 import { Button } from '@/components/ui/button';
 import { sessionAdded, sessionCancelled, sessionMoved, type BiText } from '@/lib/scheduleNotifications';
 import ScheduleNotifyPrompt, { type ScheduleNotice } from './ScheduleNotifyPrompt';
@@ -794,7 +795,8 @@ const TrainerCalendar = ({ lang, clients, onSessionChange }: Props) => {
           }}
           onMoveEntryDay={async (entry, newTime) => {
             if (entry.id.startsWith('guest:')) {
-              await supabase.from('guest_bookings').update({ session_time: newTime }).eq('id', entry.id.slice(6));
+              const { error } = await supabase.from('guest_bookings').update({ session_time: newTime }).eq('id', entry.id.slice(6)).select('id').single();
+              if (error) throw error;
               await fetchGuestBookings();
               toast({ title: lang === 'en' ? 'Time updated' : 'Время обновлено' });
               return;
@@ -803,36 +805,52 @@ const TrainerCalendar = ({ lang, clients, onSessionChange }: Props) => {
             const block = dayBlocks.find((b) => b.id === entry.id);
 
             if (session && session.is_recurring) {
-              // Add exception for this date
-              const exceptions = [...(session.recurring_exceptions || []), selectedDateStr];
-              await supabase.from('scheduled_sessions').update({ recurring_exceptions: exceptions }).eq('id', session.id);
-              // Create one-off session for this date with new time
-              await supabase.from('scheduled_sessions').insert({
-                user_id: session.user_id,
-                trainer_user_id: session.trainer_user_id,
-                session_date: selectedDateStr,
-                session_time: newTime,
-                is_recurring: false,
-                duration_minutes: session.duration_minutes,
-                notes: session.notes,
-                package_id: session.package_id,
-              });
+              await moveRecurringDay(
+                async () => {
+                  const { data, error } = await supabase.from('scheduled_sessions').insert({
+                    user_id: session.user_id, trainer_user_id: session.trainer_user_id,
+                    session_date: selectedDateStr, session_time: newTime, is_recurring: false,
+                    duration_minutes: session.duration_minutes, notes: session.notes, package_id: session.package_id,
+                  }).select('id').single();
+                  if (error) throw error;
+                  return data.id;
+                },
+                async () => {
+                  const { error } = await supabase.from('scheduled_sessions').update({
+                    recurring_exceptions: [...new Set([...(session.recurring_exceptions || []), selectedDateStr])],
+                  }).eq('id', session.id).select('id').single();
+                  if (error) throw error;
+                },
+                async (id) => {
+                  const { error } = await supabase.from('scheduled_sessions').delete().eq('id', id).select('id').single();
+                  if (error) throw error;
+                },
+              );
               await fetchSessions();
               onSessionChange?.();
             } else if (block && block.is_recurring) {
-              const exceptions = [...(block.recurring_exceptions || []), selectedDateStr];
-              await supabase.from('trainer_blocks').update({ recurring_exceptions: exceptions }).eq('id', block.id);
-              await supabase.from('trainer_blocks').insert({
-                trainer_user_id: block.trainer_user_id,
-                block_type: block.block_type,
-                title: block.title,
-                block_date: selectedDateStr,
-                block_time: newTime,
-                duration_minutes: block.duration_minutes,
-                is_recurring: false,
-              });
+              await moveRecurringDay(
+                async () => {
+                  const { data, error } = await supabase.from('trainer_blocks').insert({
+                    trainer_user_id: block.trainer_user_id, block_type: block.block_type, title: block.title,
+                    block_date: selectedDateStr, block_time: newTime, duration_minutes: block.duration_minutes, is_recurring: false,
+                  }).select('id').single();
+                  if (error) throw error;
+                  return data.id;
+                },
+                async () => {
+                  const { error } = await supabase.from('trainer_blocks').update({
+                    recurring_exceptions: [...new Set([...(block.recurring_exceptions || []), selectedDateStr])],
+                  }).eq('id', block.id).select('id').single();
+                  if (error) throw error;
+                },
+                async (id) => {
+                  const { error } = await supabase.from('trainer_blocks').delete().eq('id', id).select('id').single();
+                  if (error) throw error;
+                },
+              );
               await fetchBlocks();
-            }
+            } else { throw new Error('Event no longer exists'); }
 
             toast({ title: lang === 'en' ? 'Time updated for this day' : 'Время обновлено на этот день' });
             if (session) {
@@ -841,7 +859,8 @@ const TrainerCalendar = ({ lang, clients, onSessionChange }: Props) => {
           }}
           onMoveEntry={async (entry, newTime) => {
             if (entry.id.startsWith('guest:')) {
-              await supabase.from('guest_bookings').update({ session_time: newTime }).eq('id', entry.id.slice(6));
+              const { error } = await supabase.from('guest_bookings').update({ session_time: newTime }).eq('id', entry.id.slice(6)).select('id').single();
+              if (error) throw error;
               await fetchGuestBookings();
               toast({ title: lang === 'en' ? 'Time updated' : 'Время обновлено' });
               return;
@@ -850,17 +869,17 @@ const TrainerCalendar = ({ lang, clients, onSessionChange }: Props) => {
             const block = dayBlocks.find((b) => b.id === entry.id);
 
             if (session) {
-              if (session.is_recurring) {
-                await supabase.from('scheduled_sessions').update({ recurrence_time: newTime }).eq('id', session.id);
-              } else {
-                await supabase.from('scheduled_sessions').update({ session_time: newTime }).eq('id', session.id);
-              }
+              const { error } = await supabase.from('scheduled_sessions').update(
+                session.is_recurring ? { recurrence_time: newTime } : { session_time: newTime },
+              ).eq('id', session.id).select('id').single();
+              if (error) throw error;
               await fetchSessions();
               onSessionChange?.();
             } else if (block) {
-              await supabase.from('trainer_blocks').update({ block_time: newTime }).eq('id', block.id);
+              const { error } = await supabase.from('trainer_blocks').update({ block_time: newTime }).eq('id', block.id).select('id').single();
+              if (error) throw error;
               await fetchBlocks();
-            }
+            } else { throw new Error('Event no longer exists'); }
 
             toast({ title: lang === 'en' ? 'Time updated' : 'Время обновлено' });
             if (session) {
