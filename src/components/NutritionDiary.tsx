@@ -11,6 +11,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import NutritionCalcInfo from './NutritionCalcInfo';
 import { useNutritionTargets } from '@/hooks/useNutritionTargets';
 import HintDot from './HintDot';
+import RecommendationsNotice, { type RecsNoticeState } from './RecommendationsNotice';
 import { compressImage } from '@/lib/imageCompress';
 import { withSignedFoodPhotos, signFoodPhotoPath, foodPhotoPath } from '@/lib/foodPhotoUrl';
 import VoiceFoodInput, { VoiceFoodItem } from './VoiceFoodInput';
@@ -309,6 +310,17 @@ const NutritionDiary = forwardRef<HTMLDivElement, Props>(({ userId, lang, isTrai
   const [showLiquids, setShowLiquids] = useState(false);
   const [showFeedback, setShowFeedback] = useState(false);
   const [showFeedbackHint, setShowFeedbackHint] = useState(false);
+  // Плашка «подождите → прочитайте рекомендации» после добавления еды.
+  const [recsNotice, setRecsNotice] = useState<RecsNoticeState>('idle');
+  const recsCardRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => { setRecsNotice('idle'); }, [date, effectiveUserId]);
+  const readRecommendations = useCallback(() => {
+    setRecsNotice('idle');
+    setShowFeedback(true);
+    localStorage.setItem('nutrition_feedback_hint_seen', '1');
+    setShowFeedbackHint(false);
+    window.setTimeout(() => recsCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+  }, []);
   const [showCalcInfo, setShowCalcInfo] = useState(false);
   const [showCalcInfoButton, setShowCalcInfoButton] = useState(false);
   const calcInfoScrollRef = useRef<HTMLDivElement>(null);
@@ -735,6 +747,7 @@ const NutritionDiary = forwardRef<HTMLDivElement, Props>(({ userId, lang, isTrai
     if (!effectiveUserId) return;
     awaitingResultRef.current = true;
     setAnalyzing(true);
+    setRecsNotice('waiting');
     const startedAt = Date.now();
 
     const check = async () => {
@@ -744,6 +757,7 @@ const NutritionDiary = forwardRef<HTMLDivElement, Props>(({ userId, lang, isTrai
       if (Date.now() - startedAt > 5 * 60 * 1000) {
         stopPolling();
         setAnalyzing(false);
+        setRecsNotice('idle');
         return;
       }
       const { data } = await supabase
@@ -757,6 +771,7 @@ const NutritionDiary = forwardRef<HTMLDivElement, Props>(({ userId, lang, isTrai
         stopPolling();
         setAnalysisCount(count);
         setAnalyzing(false);
+        setRecsNotice('ready');
         fetchData();
       }
     };
@@ -791,6 +806,7 @@ const NutritionDiary = forwardRef<HTMLDivElement, Props>(({ userId, lang, isTrai
     }
     const baselineCount = analysisCount;
     setAnalyzing(true);
+    setRecsNotice('waiting');
     try {
       // keepalive: запрос остаётся в сетевом стеке браузера даже если экран
       // заблокировали или вкладку заморозили — сервер доводит анализ до конца.
@@ -811,6 +827,7 @@ const NutritionDiary = forwardRef<HTMLDivElement, Props>(({ userId, lang, isTrai
       const isCredits = data?.code === 'credits' || /credit|402|403/i.test(errMsg);
       if (isCredits) {
         setAnalyzing(false);
+        setRecsNotice('idle');
         return;
       }
       if (errMsg) {
@@ -822,6 +839,7 @@ const NutritionDiary = forwardRef<HTMLDivElement, Props>(({ userId, lang, isTrai
       if (!opts?.silent) toast({ title: lang === 'en' ? `Score: ${data.score}%` : `Оценка: ${data.score}%` });
       setAnalysisCount(prev => prev + 1);
       setAnalyzing(false);
+      setRecsNotice('ready');
       fetchData();
     } catch {
       // Связь оборвалась (блокировка экрана, слабый Wi-Fi) — расчёт уже идёт
@@ -1609,7 +1627,7 @@ const NutritionDiary = forwardRef<HTMLDivElement, Props>(({ userId, lang, isTrai
 
       {/* AI Feedback — collapsible */}
       {displayScore != null && (
-        <div className={`rounded-2xl border border-border/30 overflow-hidden ${
+        <div ref={recsCardRef} data-testid="recs-card" className={`scroll-mt-24 rounded-2xl border overflow-hidden ${recsNotice === 'ready' ? 'border-primary ring-2 ring-primary/30' : 'border-border/30'} ${
           displayScore >= 75 ? 'bg-success/5' : displayScore >= 50 ? 'bg-warning/5' : 'bg-destructive/5'
         }`}>
           <div
@@ -1619,6 +1637,7 @@ const NutritionDiary = forwardRef<HTMLDivElement, Props>(({ userId, lang, isTrai
               setShowFeedback(!showFeedback);
               localStorage.setItem('nutrition_feedback_hint_seen', '1');
               setShowFeedbackHint(false);
+              setRecsNotice(n => (n === 'ready' ? 'idle' : n));
             }}
             className="w-full flex items-center justify-between p-3.5 text-left active:bg-secondary/30 transition-colors cursor-pointer"
           >
@@ -1627,7 +1646,12 @@ const NutritionDiary = forwardRef<HTMLDivElement, Props>(({ userId, lang, isTrai
               <span className="text-sm font-bold text-foreground">
                 {lang === 'en' ? 'Recommendations' : 'Рекомендации'}
               </span>
-              {showFeedbackHint && (
+              {recsNotice === 'ready' && (
+                <span className="text-[10px] font-bold bg-primary text-primary-foreground px-2 py-0.5 rounded-full">
+                  {lang === 'en' ? 'New' : 'Новые'}
+                </span>
+              )}
+              {showFeedbackHint && recsNotice !== 'ready' && (
                 <span className="text-[10px] bg-primary/20 text-primary px-2 py-0.5 rounded-full animate-pulse">
                   {lang === 'en' ? 'Tap to expand' : 'Нажмите, чтобы развернуть'}
                 </span>
@@ -2230,6 +2254,15 @@ const NutritionDiary = forwardRef<HTMLDivElement, Props>(({ userId, lang, isTrai
           </motion.div>
         )}
       </AnimatePresence>
+
+      {!isReadOnly && !userId && (
+        <RecommendationsNotice
+          state={voiceOpen ? 'idle' : recsNotice}
+          lang={lang === 'en' ? 'en' : 'ru'}
+          onRead={readRecommendations}
+          onDismiss={() => setRecsNotice('idle')}
+        />
+      )}
 
       {/* FAB - Add meal */}
       {!isReadOnly && !userId && (
