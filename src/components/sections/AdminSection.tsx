@@ -1,13 +1,12 @@
-import { isUnlimited, unlimitedDaysLeft, unlimitedPeriod, unlimitedState } from '../../../supabase/functions/_shared/unlimitedMembership';
+import { isUnlimited, unlimitedDaysLeft, unlimitedState } from '../../../supabase/functions/_shared/unlimitedMembership';
 import { useEffect, useState, useCallback, useMemo } from 'react';
 import { motion, Reorder } from 'framer-motion';
-import { UserPlus, LogOut, GripVertical, Search, X, ChevronDown } from 'lucide-react';
+import { UserPlus, LogOut, GripVertical, ChevronDown } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import StoredAvatarImg from '@/components/StoredAvatarImg';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
-import { escapeCsvCell } from '@/lib/csv';
 import { isUnlimitedPrice, packageAssignment } from '@/lib/packageAssignment';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -64,7 +63,6 @@ const AdminSection = () => {
   const [inviting, setInviting] = useState(false);
   const [viewMode, setViewMode] = useState<'clients' | 'calendar' | 'stats'>('clients');
   const [allSessions, setAllSessions] = useState<{ user_id: string; session_date: string; is_recurring: boolean; recurrence_day: number | null }[]>([]);
-  const [searchQuery, setSearchQuery] = useState('');
   const [filterActive, setFilterActive] = useState<'all' | 'active' | 'inactive'>('all');
   const [archiveView, setArchiveView] = useState<'active' | 'archived'>('active');
   const [tiersByUser, setTiersByUser] = useState<Record<string, Tier>>({});
@@ -269,7 +267,7 @@ const AdminSection = () => {
     return counts;
   }, [allSessions]);
 
-  // Filtered + searched client order
+  // Filtered client order
   const filteredClientOrder = useMemo(() => {
     return clientOrder.filter(userId => {
       const client = clients.find(c => c.user_id === userId);
@@ -279,13 +277,6 @@ const AdminSection = () => {
       const isArchived = !!client.archived_at;
       if (archiveView === 'active' && isArchived) return false;
       if (archiveView === 'archived' && !isArchived) return false;
-
-      // Search filter
-      if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase();
-        const match = client.full_name.toLowerCase().includes(q) || client.email.toLowerCase().includes(q) || client.phone?.toLowerCase().includes(q);
-        if (!match) return false;
-      }
 
       // Active package filter (only relevant for non-archived view)
       if (archiveView === 'active' && filterActive !== 'all') {
@@ -298,50 +289,12 @@ const AdminSection = () => {
 
       return true;
     });
-  }, [clientOrder, clients, packages, memberships, searchQuery, filterActive, archiveView]);
+  }, [clientOrder, clients, packages, memberships, filterActive, archiveView]);
 
   const archivedCount = useMemo(
     () => clients.filter(c => !!c.archived_at).length,
     [clients]
   );
-
-  const exportCsv = () => {
-    const rows = filteredClientOrder.map(userId => {
-      const c = clients.find(cl => cl.user_id === userId)!;
-      const pkgs = packages[userId] || [];
-      const active = pkgs.find(p => p.is_active);
-      const remaining = active ? active.total_sessions - active.used_sessions : 0;
-      const unlimited = (memberships[userId] || []).find(m => unlimitedState(m) === 'active');
-      return {
-        name: c.full_name || '',
-        email: c.email || '',
-        phone: c.phone || '',
-        status: c.archived_at ? 'archived' : 'active',
-        package: unlimited ? `Unlimited (until ${unlimitedPeriod(unlimited)?.lastDay})` : active ? active.package_name : '',
-        remaining: unlimited ? 'unlimited' : active ? String(remaining) : '',
-      };
-    });
-
-    const headers = ['Name', 'Email', 'Phone', 'Status', 'Package', 'Remaining'];
-    const csv = '\uFEFF' + [
-      headers.join(','),
-      ...rows.map(r => [r.name, r.email, r.phone, r.status, r.package, r.remaining].map(escapeCsvCell).join(',')),
-    ].join('\n');
-
-    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `clients-${new Date().toISOString().slice(0, 10)}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
-
-    toast({
-      title: lang === 'en' ? 'Exported' : 'Выгружено',
-      description: lang === 'en' ? `${rows.length} clients` : `Клиентов: ${rows.length}`,
-    });
-  };
-
-
 
   const sendNotification = async (client: Profile, message: string) => {
     const { data } = await supabase.functions.invoke('send-telegram', {
@@ -411,7 +364,7 @@ const AdminSection = () => {
     { key: 'calendar' as const, label: lang === 'en' ? 'Calendar' : 'Календарь' },
     { key: 'stats' as const, label: lang === 'en' ? 'Finance' : 'Финансы' },
   ];
-  const isFiltered = Boolean(searchQuery || filterActive !== 'all' || archiveView === 'archived');
+  const isFiltered = Boolean(filterActive !== 'all' || archiveView === 'archived');
 
   return (
     <section data-trainer-view={viewMode} className="trainer-workspace min-h-screen bg-background px-4 pb-[calc(6rem+env(safe-area-inset-bottom,0px))] md:px-8 md:pb-24 xl:px-10" style={{ paddingTop: 'max(env(safe-area-inset-top, 20px), 20px)' }}>
@@ -526,29 +479,8 @@ const AdminSection = () => {
           <p className="text-muted-foreground text-sm">{lang === 'en' ? 'No clients yet' : 'Пока нет клиентов'}</p>
         ) : (
           <>
-          {/* Search, filters and list summary */}
+          {/* Filters and list summary */}
           <div className="mb-2 space-y-1.5 lg:flex lg:flex-wrap lg:items-center lg:gap-3 lg:space-y-0">
-            <div className="relative lg:w-72 lg:shrink-0">
-              <Label htmlFor="client-search" className="sr-only">{lang === 'en' ? 'Search clients' : 'Поиск клиентов'}</Label>
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                id="client-search"
-                type="text"
-                value={searchQuery}
-                onChange={e => setSearchQuery(e.target.value)}
-                placeholder={lang === 'en' ? 'Name, email or phone' : 'Имя, email или телефон'}
-                className="h-10 pl-9 pr-10 lg:h-9"
-              />
-              {searchQuery && (
-                <button
-                  onClick={() => setSearchQuery('')}
-                  aria-label={lang === 'en' ? 'Clear search' : 'Очистить поиск'}
-                  className="absolute right-0 top-0 flex h-10 w-10 items-center justify-center text-muted-foreground hover:text-foreground transition-colors lg:h-9"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              )}
-            </div>
             <div role="group" aria-label={lang === 'en' ? 'Client filter' : 'Фильтр клиентов'} className="flex flex-wrap items-center gap-0.5 lg:flex-1">
               {([
                 { key: 'all', label: lang === 'en' ? 'All' : 'Все' },
@@ -584,12 +516,6 @@ const AdminSection = () => {
                   ? (lang === 'en' ? `${filteredClientOrder.length} found` : `Найдено: ${filteredClientOrder.length}`)
                   : (lang === 'en' ? `${filteredClientOrder.length} clients` : `Клиентов: ${filteredClientOrder.length}`)}
               </p>
-              <button
-                onClick={exportCsv}
-                className="ml-auto inline-flex h-9 items-center px-2 text-xs font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline transition-colors"
-              >
-                {lang === 'en' ? 'Export CSV' : 'Выгрузить CSV'}
-              </button>
             </div>
           </div>
 
