@@ -1,0 +1,102 @@
+/* Presentation only: shared client screens retain their original appearance. */
+.trainer-client-sheet .client-property-row {
+  padding-block: 5px;
+}
+
+.trainer-client-sheet .client-disclosures > section > button {
+  min-height: 44px;
+  color: hsl(var(--muted-foreground));
+  font-weight: 500;
+}
+
+.trainer-client-sheet .client-disclosures > section > button[aria-expanded="true"] {
+  color: hsl(var(--foreground));
+}
+
+.trainer-client-sheet .client-sheet-content :is(input:not([type="file"]):not([type="checkbox"]), select, textarea) {
+  min-width: 0;
+  max-width: 100%;
+  font-size: 16px;
+  font-weight: 400;
+  border-radius: var(--radius);
+}
+
+.trainer-client-sheet .client-sheet-content :is(input[type="number"], input[type="date"], input[type="time"], select) {
+  min-height: 40px;
+}
+
+/* Flatten the old outer tiles, not charts, progress bars or message dialogs. */
+.trainer-client-sheet .client-sheet-content[data-client-section="schedule"] > div > div,
+.trainer-client-sheet .client-sheet-content[data-client-section="body"] > div > div > .bg-secondary\/30,
+.trainer-client-sheet .client-sheet-content[data-client-section="tests"] > div > .space-y-4 > .bg-secondary\/30 {
+  background: transparent;
+  border-radius: 0;
+  padding: 0;
+}
+
+.trainer-client-sheet .client-sheet-content[data-client-section="schedule"] .bg-secondary\/50,
+.trainer-client-sheet .client-sheet-content[data-client-section="ledger"] .bg-secondary\/50 {
+  background: transparent;
+  border-radius: 0;
+  border-bottom: 1px solid hsl(var(--border) / .7);
+  padding-block: 10px;
+}
+
+.trainer-client-sheet .client-sheet-content[data-client-section="schedule"] button:has(> svg:only-child),
+.trainer-client-sheet .client-sheet-content[data-client-section="body"] button:has(> svg:only-child) {
+  min-width: 44px;
+  min-height: 44px;
+  background: transparent;
+}
+
+.trainer-client-sheet .client-sheet-content[data-client-section="tests"] .text-center > .rounded-2xl {
+  width: 32px;
+  height: 32px;
+  margin-bottom: 10px;
+  background: transparent;
+}
+
+.trainer-client-sheet .client-sheet-content[data-client-section="tests"] .text-center > .rounded-2xl svg {
+  width: 20px;
+  height: 20px;
+}
+
+.trainer-client-sheet .client-sheet-content[data-client-section="tests"] .text-center {
+  padding-block: 24px;
+}
+
+.trainer-client-sheet .client-sheet-content[data-client-section="tests"] h3 {
+  font-weight: 500;
+  font-size: 15px;
+}
+
+.trainer-client-sheet .client-sheet-content[data-client-section="body"] button.rounded-xl,
+.trainer-client-sheet .client-sheet-content[data-client-section="tests"] button.rounded-xl {
+  border-radius: var(--radius);
+  border-color: hsl(var(--border));
+  background: transparent;
+}
+
+.trainer-client-sheet .client-sheet-content[data-client-section="body"] button.rounded-xl .bg-secondary\/30 {
+  background: transparent;
+  border-radius: 0;
+  border-bottom: 1px solid hsl(var(--border) / .6);
+}
+
+.trainer-client-sheet .client-sheet-content[data-client-section="nutrition"] [data-client-panel="nutrition"] > .space-y-3 > .space-y-2 > .border {
+  border-radius: var(--radius);
+  background: transparent;
+  border-color: hsl(var(--border));
+}
+
+.trainer-client-sheet .client-sheet-content[data-client-section="nutrition"] [data-client-panel="nutrition"] > .space-y-3 > .space-y-2 > .border > .bg-background\/50 {
+  background: transparent;
+  border-radius: 0;
+  padding-inline: 0;
+}
+
+@media (min-width: 768px) {
+  .trainer-client-sheet .client-sheet-content :is(input:not([type="file"]):not([type="checkbox"]), select, textarea) {
+    font-size: 14px;
+  }
+}

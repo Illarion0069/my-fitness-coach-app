@@ -15,6 +15,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import UnlimitedMembershipPanel, { type MembershipRow } from './UnlimitedMembershipPanel';
 import { isUnlimitedPrice } from '@/lib/packageAssignment';
+import './ClientDetailAccordion.css';
 
 interface ClientPackage {
   id: string;
@@ -76,12 +77,12 @@ const navItem = (active: boolean) =>
   `relative h-10 shrink-0 items-center whitespace-nowrap px-1.5 text-[13px] transition-colors after:absolute after:inset-x-1.5 after:-bottom-px after:h-0.5 ${
     active ? 'font-semibold text-foreground after:bg-foreground' : 'font-medium text-muted-foreground hover:text-foreground'
   }`;
-const propRow = 'grid grid-cols-[4.75rem_minmax(0,1fr)] items-center';
-const propLabel = 'text-xs font-normal text-muted-foreground';
+const propRow = 'client-property-row grid grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-2';
+const propLabel = 'text-xs font-medium text-muted-foreground';
 // 16px on phones keeps iOS from zooming into the field
-const propInput = 'h-11 rounded-none border-0 bg-transparent px-2 text-base text-foreground placeholder:text-muted-foreground/70 focus-visible:bg-secondary/60 focus-visible:shadow-[inset_0_-2px_0_hsl(var(--foreground))] focus-visible:ring-0 focus-visible:ring-offset-0 md:text-sm lg:h-10';
+const propInput = 'h-10 min-w-0 rounded-md border border-transparent bg-secondary/25 px-2.5 py-1 text-base font-normal text-foreground placeholder:text-muted-foreground/70 focus-visible:border-border focus-visible:bg-background focus-visible:ring-1 focus-visible:ring-ring/30 focus-visible:ring-offset-0 md:text-sm';
 const disclosure = 'flex h-10 w-full items-center justify-between gap-3 text-left text-[13px] font-medium text-foreground';
-const quietBtn = 'inline-flex h-11 shrink-0 items-center justify-center gap-1.5 border border-border px-3 text-[13px] font-semibold text-foreground transition-colors hover:border-foreground disabled:opacity-50 lg:h-9';
+const quietBtn = 'inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-md border border-border/70 bg-background px-3 text-[13px] font-medium text-foreground transition-colors hover:bg-secondary/50 hover:border-foreground/40 disabled:opacity-50 lg:h-9';
 const inlineField = 'flex h-11 min-w-0 flex-1 cursor-text items-center gap-2 border border-input px-2.5 transition-colors focus-within:border-foreground focus-within:shadow-[inset_0_-1px_0_hsl(var(--foreground))] lg:h-9';
 const inlineInput = 'w-full min-w-0 bg-transparent text-right text-base tabular-nums text-foreground outline-none [appearance:textfield] disabled:cursor-not-allowed md:text-sm [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none';
 const dangerRow = 'flex flex-col gap-2 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-6';
@@ -114,7 +115,6 @@ const ClientDetailAccordion = ({
     });
     return () => window.cancelAnimationFrame(frame);
   }, [moreOpen]);
-  const [quickBodyOpen, setQuickBodyOpen] = useState(false);
   const [accessOpen, setAccessOpen] = useState(false);
   const [dangerOpen, setDangerOpen] = useState(false);
   const [newPkgName, setNewPkgName] = useState('');
@@ -365,10 +365,10 @@ const ClientDetailAccordion = ({
         const canArchive = !client.archived_at && !!onArchiveClient;
         const showDanger = canArchive || !!onDeleteClient || !!client.archived_at;
         return (
-          <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-10">
+          <div className="client-sheet-section lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-8">
             {/* Contacts — property inspector: label left, editable value right */}
             <section aria-label={lang === 'en' ? 'Contacts' : 'Контакты'}>
-              <div className="divide-y divide-border border-b border-border">
+              <div className="client-properties divide-y divide-border/60 border-b border-border/60">
                 <div className={propRow}>
                   <Label htmlFor={fieldId('name')} className={propLabel}>{lang === 'en' ? 'Name' : 'Имя'}</Label>
                   <Input id={fieldId('name')} autoComplete="off" value={editName} onChange={(e) => setEditName(e.target.value)} className={propInput} />
@@ -406,7 +406,7 @@ const ClientDetailAccordion = ({
             </section>
 
             {/* Secondary: collapsed by default, warnings stay visible once opened */}
-            <div className="divide-y divide-border border-t border-border lg:border-t-0">
+            <div className="client-disclosures divide-y divide-border/60 border-t border-border/60 lg:border-t-0">
               <section>
                 <button type="button" onClick={() => setAccessOpen(v => !v)} aria-expanded={accessOpen} aria-controls={fieldId('access')} className={disclosure}>
                   {lang === 'en' ? 'Sign-in' : 'Вход в аккаунт'}
@@ -515,7 +515,7 @@ const ClientDetailAccordion = ({
         const activePkg = sortedPkgs.find(p => p.is_active) || sortedPkgs[0];
         const contactLine = [client.phone, realClientEmail].filter(Boolean).join(' · ');
         return (
-          <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-10">
+          <div className="client-sheet-section lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-8">
             {/* View: one package summary, no nested panels */}
             <div className="space-y-2.5">
               <UnlimitedMembershipPanel
@@ -566,14 +566,14 @@ const ClientDetailAccordion = ({
                   <button onClick={() => onAddSession(activePkg.id, 1)}
                     aria-label={lang === 'en' ? 'Return one session' : 'Вернуть одно занятие'}
                     title={lang === 'en' ? 'Return one session' : 'Вернуть одно занятие'}
-                    className={`${quietBtn} w-12 px-0`}>
-                    <Plus className="h-4 w-4" />
+                    className={`${quietBtn} w-11 px-0`}>
+                    <Plus className="h-3.5 w-3.5" />
                   </button>
                   <button onClick={() => onAddSession(activePkg.id, -1)}
                     aria-label={lang === 'en' ? 'Deduct one session' : 'Списать одно занятие'}
                     title={lang === 'en' ? 'Deduct one session' : 'Списать одно занятие'}
-                    className={`${quietBtn} w-12 px-0`}>
-                    <Minus className="h-4 w-4" />
+                    className={`${quietBtn} w-11 px-0`}>
+                    <Minus className="h-3.5 w-3.5" />
                   </button>
                   <ConfirmSendButton
                     onSend={onSendRemaining}
@@ -613,19 +613,7 @@ const ClientDetailAccordion = ({
                   {lang === 'en' ? 'Unlimited · 30 days from assignment. No session count needed.' : 'Безлимит · 30 дней с назначения. Количество занятий не нужно.'}
                 </p>
               )}
-              <div className="border-t border-border">
-                <button onClick={() => setQuickBodyOpen(v => !v)} aria-expanded={quickBodyOpen} className={disclosure}>
-                  {lang === 'en' ? 'Log measurements' : 'Записать замеры'}
-                  <ChevronDown className={`h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform ${quickBodyOpen ? 'rotate-180' : ''}`} />
-                </button>
-                {quickBodyOpen && (
-                  <BodyMeasurementsInput
-                    userId={client.user_id}
-                    lang={lang}
-                    onSaved={() => { setMeasurementKey(k => k + 1); loadCalorieGoal(); }}
-                  />
-                )}
-              </div>
+
             </div>
           </div>
         );
@@ -656,22 +644,22 @@ const ClientDetailAccordion = ({
           <div className="space-y-3">
             {/* NUTRITION TARGETS — compact */}
             <div className="space-y-2">
-              <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-wider">
+              <p className="text-xs font-medium text-muted-foreground">
                 {lang === 'en' ? 'Nutrition goals' : 'Цели по питанию'}
               </p>
               <div className="grid grid-cols-2 gap-1.5">
                 {([
-                  { key: 'fat_loss' as const, ru: 'Снижение', en: 'Fat loss', emoji: '🔥' },
-                  { key: 'muscle_gain' as const, ru: 'Набор', en: 'Muscle', emoji: '💪' },
+                  { key: 'fat_loss' as const, ru: 'Снижение', en: 'Fat loss' },
+                  { key: 'muscle_gain' as const, ru: 'Набор', en: 'Muscle' },
                 ]).map(opt => {
                   const active = nutritionGoal === opt.key;
                   return (
                     <button key={opt.key} onClick={() => saveNutritionGoal(opt.key)} disabled={savingNutritionGoal}
-                      className={`rounded-lg px-2 py-1.5 text-[11px] font-bold transition-all border ${
+                      className={`min-h-11 rounded-md px-3 py-2 text-[13px] font-medium transition-colors border ${
                         active ? 'bg-primary text-primary-foreground border-primary'
                           : 'bg-background text-muted-foreground border-border/50 hover:border-primary/50'
                       } ${savingNutritionGoal ? 'opacity-60' : ''}`}>
-                      <span className="mr-1">{opt.emoji}</span>{lang === 'en' ? opt.en : opt.ru}
+                      {lang === 'en' ? opt.en : opt.ru}
                     </button>
                   );
                 })}
@@ -679,15 +667,15 @@ const ClientDetailAccordion = ({
               <div className="flex gap-1.5 items-center">
                 <input type="number" min={0} placeholder={lang === 'en' ? 'kcal / day' : 'ккал / день'}
                   value={calorieGoalInput} onChange={e => setCalorieGoalInput(e.target.value)}
-                  className="flex-1 bg-background border border-input rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:border-foreground" />
+                  className="h-11 min-w-0 flex-1 rounded-md border border-input bg-background px-2.5 text-base focus:outline-none focus:border-foreground md:text-sm" />
                 <button onClick={saveCalorieGoal}
-                  className="text-xs font-bold text-primary hover:text-primary/80 px-2">
+                  className="h-11 rounded-md px-3 text-[13px] font-medium text-primary hover:bg-secondary/50">
                   {lang === 'en' ? 'Save' : 'ОК'}
                 </button>
               </div>
 
               {!loadingGoal && (
-                <div className={`rounded-lg px-2.5 py-1.5 text-[10px] leading-snug border ${
+                <div className={`rounded-md px-2.5 py-2 text-xs leading-relaxed border ${
                   calorieAuto
                     ? 'border-primary/30 bg-primary/10 text-primary'
                     : 'border-border/50 bg-secondary/40 text-muted-foreground'
@@ -713,7 +701,7 @@ const ClientDetailAccordion = ({
             </div>
 
             {calorieGoal != null && (
-              <p className="text-[10px] text-muted-foreground px-1">
+              <p className="text-xs tabular-nums text-muted-foreground">
                 {lang === 'en' ? `Target: ${calorieGoal} kcal/day · ${nutritionGoal === 'muscle_gain' ? 'Muscle gain' : 'Fat loss'}` : `Цель: ${calorieGoal} ккал/день · ${nutritionGoal === 'muscle_gain' ? 'набор мышц' : 'снижение веса'}`}
               </p>
             )}
@@ -734,7 +722,7 @@ const ClientDetailAccordion = ({
     <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      className="border-t border-border"
+      className="trainer-client-sheet border-t border-border"
     >
       {/* One text navigation line: four sections always visible, the rest under "More" on narrow screens and inline on wide ones */}
       <div ref={tabsRef} className="scroll-mt-6 border-b border-border px-1.5 lg:px-2.5">
@@ -774,10 +762,11 @@ const ClientDetailAccordion = ({
       </div>
 
       {/* Tab content */}
-      <div className="px-3 py-3 lg:px-4 lg:py-4">
+      <div data-client-section={activeTab} className="client-sheet-content min-w-0 px-3 py-3 lg:px-4 lg:py-4">
         <AnimatePresence mode="wait">
           <motion.div
             key={activeTab}
+            data-client-panel={activeTab}
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
