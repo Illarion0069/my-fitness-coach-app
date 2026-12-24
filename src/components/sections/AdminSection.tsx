@@ -8,6 +8,7 @@ import { useLanguage } from '@/contexts/LanguageContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { escapeCsvCell } from '@/lib/csv';
+import { isUnlimitedPrice, packageAssignment } from '@/lib/packageAssignment';
 import { Button } from '@/components/ui/button';
 
 import DraggableClientRow from '@/components/DraggableClientRow';
@@ -743,14 +744,15 @@ const AdminSection = () => {
                       onAddSession={addSession}
                       onDeletePackage={deletePackage}
                       onCreatePackage={(userId, sessions, pricePaid) => {
-                        supabase.from('client_packages').insert({
-                          user_id: userId,
-                          package_name: `${sessions} ${lang === 'en' ? 'sessions' : 'занятий'}`,
-                          total_sessions: sessions,
-                          price_paid: pricePaid,
-                        }).then(() => {
+                        supabase.from('client_packages').insert(packageAssignment(userId, sessions, pricePaid, lang)).then(({ error }) => {
+                          if (error) {
+                            toast({ title: lang === 'en' ? 'Failed to create package' : 'Не удалось создать пакет', variant: 'destructive' });
+                            return;
+                          }
                           fetchData();
-                          toast({ title: lang === 'en' ? 'Package created' : 'Пакет создан' });
+                          toast({ title: isUnlimitedPrice(pricePaid)
+                            ? (lang === 'en' ? 'Unlimited activated for 30 days' : 'Безлимит активирован на 30 дней')
+                            : (lang === 'en' ? 'Package created' : 'Пакет создан') });
                         });
                       }}
                       onSendRemaining={() => sendRemainingNotification(client)}

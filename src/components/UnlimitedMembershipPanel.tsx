@@ -3,7 +3,7 @@ import { Infinity as InfinityIcon, Loader2, Trash2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import {
-  UNLIMITED_LEDGER_REASON, UNLIMITED_NAME, UNLIMITED_PRICE, UNLIMITED_TYPE,
+  UNLIMITED_LEDGER_REASON,
   cyprusDate, unlimitedDaysLeft, unlimitedPeriod, unlimitedState,
 } from '../../supabase/functions/_shared/unlimitedMembership';
 
@@ -25,7 +25,7 @@ interface Props {
 }
 
 /**
- * Trainer controls for the Unlimited membership: assign, activate, renew, see the
+ * Trainer controls for existing Unlimited memberships: activate and see the
  * period and the sessions held. There is deliberately no balance, no +/− and no way
  * to move the dates — the database fixes the period at activation.
  */
@@ -34,7 +34,6 @@ const UnlimitedMembershipPanel = ({ userId, memberships, lang, onChange }: Props
   const { toast } = useToast();
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState<string | null>(null);
-  const [price, setPrice] = useState(String(UNLIMITED_PRICE));
   const [held, setHeld] = useState<Record<string, number>>({});
   const today = cyprusDate();
 
@@ -89,20 +88,6 @@ const UnlimitedMembershipPanel = ({ userId, memberships, lang, onChange }: Props
     onChange();
   };
 
-  const assign = (activateNow: boolean) => run(
-    () => supabase.from('client_packages').insert({
-      user_id: userId,
-      package_name: UNLIMITED_NAME,
-      package_type: UNLIMITED_TYPE,
-      total_sessions: 0,
-      price_paid: price.trim() ? Number(price) : null,
-      activated_at: activateNow ? new Date().toISOString() : null,
-    }),
-    activateNow
-      ? (en ? 'Unlimited activated for 30 days' : 'Безлимит активирован на 30 дней')
-      : (en ? 'Unlimited assigned — not activated yet' : 'Безлимит назначен — пока не активирован'),
-  );
-
   const activate = (row: MembershipRow) => run(
     () => supabase.from('client_packages').update({ activated_at: new Date().toISOString() }).eq('id', row.id),
     en ? 'Unlimited activated for 30 days' : 'Безлимит активирован на 30 дней',
@@ -114,7 +99,6 @@ const UnlimitedMembershipPanel = ({ userId, memberships, lang, onChange }: Props
   );
 
   const smallBtn = 'text-[11px] font-bold py-1.5 px-2.5 rounded-lg transition-colors disabled:opacity-40';
-  const renewing = ended.length > 0 || !!active;
 
   /** Two taps: the first asks, the second does it — an activation cannot be undone or moved. */
   const twoTap = (key: string, label: string, ask: string, act: () => void, primary = true, disabled = false) => (
@@ -155,6 +139,8 @@ const UnlimitedMembershipPanel = ({ userId, memberships, lang, onChange }: Props
       </button>
     )
   );
+
+  if (rows.length === 0) return null;
 
   return (
     <div className="space-y-2" data-testid="unlimited-panel">
@@ -221,33 +207,6 @@ const UnlimitedMembershipPanel = ({ userId, memberships, lang, onChange }: Props
         <p className="px-1 text-[11px] text-destructive" data-testid="unlimited-ended">
           {en ? `Ended ${fmt(unlimitedPeriod(ended[0])!.lastDay)} — not renewed` : `Закончился ${fmt(unlimitedPeriod(ended[0])!.lastDay)} — не продлён`}
         </p>
-      )}
-
-      {pending.length === 0 && (
-        <div className="flex flex-wrap items-center gap-1.5">
-          <input
-            type="number"
-            min={0}
-            step={1}
-            value={price}
-            onChange={e => setPrice(e.target.value)}
-            aria-label={en ? 'Amount paid, €' : 'Оплачено, €'}
-            className="w-20 rounded-lg border border-input bg-background px-2 py-1.5 text-xs focus:border-foreground focus:outline-none"
-          />
-          {!active && twoTap(
-            'assign-now',
-            renewing ? (en ? 'Renew & activate' : 'Продлить и активировать') : (en ? 'Assign & activate' : 'Назначить и активировать'),
-            en ? 'Start 30 days now?' : 'Запустить 30 дней?',
-            () => assign(true),
-          )}
-          {twoTap(
-            'assign-later',
-            renewing ? (en ? 'Renew, activate later' : 'Продлить, активировать позже') : (en ? 'Assign, activate later' : 'Назначить, активировать позже'),
-            en ? 'Assign?' : 'Назначить?',
-            () => assign(false),
-            false,
-          )}
-        </div>
       )}
 
       {ended.length > 0 && (

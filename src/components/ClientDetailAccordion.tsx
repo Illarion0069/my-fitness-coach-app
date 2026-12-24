@@ -12,6 +12,7 @@ import TrainerClientAchievements from './TrainerClientAchievements';
 import SessionLedgerHistory from './SessionLedgerHistory';
 import { Button } from '@/components/ui/button';
 import UnlimitedMembershipPanel, { type MembershipRow } from './UnlimitedMembershipPanel';
+import { isUnlimitedPrice } from '@/lib/packageAssignment';
 
 interface ClientPackage {
   id: string;
@@ -100,6 +101,7 @@ const ClientDetailAccordion = ({
   const [quickBodyOpen, setQuickBodyOpen] = useState(false);
   const [newPkgName, setNewPkgName] = useState('');
   const [newPkgPrice, setNewPkgPrice] = useState('');
+  const newPkgUnlimited = isUnlimitedPrice(newPkgPrice.trim() ? Number(newPkgPrice) : null);
   const [resetPw, setResetPw] = useState('');
   const [resettingPw, setResettingPw] = useState(false);
   const [showResetPw, setShowResetPw] = useState(false);
@@ -258,14 +260,14 @@ const ClientDetailAccordion = ({
   };
 
   const handleCreatePackage = () => {
-    const parsed = parseInt(newPkgName.trim(), 10);
-    if (!parsed || parsed <= 0) {
-      toast({ title: lang === 'en' ? 'Enter a number' : 'Введите число', variant: 'destructive' });
-      return;
-    }
-    const price = newPkgPrice.trim() ? parseFloat(newPkgPrice.trim()) : null;
+    const price = newPkgPrice.trim() ? Number(newPkgPrice.trim()) : null;
     if (price !== null && (isNaN(price) || price < 0)) {
       toast({ title: lang === 'en' ? 'Invalid price' : 'Неверная сумма', variant: 'destructive' });
+      return;
+    }
+    const parsed = newPkgUnlimited ? 0 : parseInt(newPkgName.trim(), 10);
+    if (!newPkgUnlimited && (!parsed || parsed <= 0)) {
+      toast({ title: lang === 'en' ? 'Enter a number' : 'Введите число', variant: 'destructive' });
       return;
     }
     onCreatePackage(client.user_id, parsed, price);
@@ -562,16 +564,23 @@ const ClientDetailAccordion = ({
               {/* New package inline */}
               <div className="flex gap-1.5">
                 <input type="number" min={1} placeholder={lang === 'en' ? 'Sessions' : 'Занятий'}
+                  aria-label={lang === 'en' ? 'Sessions' : 'Занятий'} disabled={newPkgUnlimited}
                   value={newPkgName} onChange={e => setNewPkgName(e.target.value)}
                   className="flex-1 bg-background border border-input rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:border-foreground" />
                 <input type="number" min={0} step={1} placeholder="€"
+                  aria-label={lang === 'en' ? 'Amount paid, €' : 'Оплачено, €'}
                   value={newPkgPrice} onChange={e => setNewPkgPrice(e.target.value)}
                   className="w-16 bg-background border border-input rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:border-foreground" />
-                <button onClick={handleCreatePackage} disabled={!newPkgName.trim()}
+                <button onClick={handleCreatePackage} disabled={!newPkgUnlimited && !newPkgName.trim()}
                   className="bg-primary text-primary-foreground text-xs font-bold py-1.5 px-3 rounded-lg disabled:opacity-40">
                   {lang === 'en' ? 'New' : 'Новый'}
                 </button>
               </div>
+              {newPkgUnlimited && (
+                <p className="text-[11px] text-muted-foreground" role="status">
+                  {lang === 'en' ? 'Unlimited · 30 days from assignment. No session count needed.' : 'Безлимит · 30 дней с назначения. Количество занятий не нужно.'}
+                </p>
+              )}
               <div className="flex gap-1.5">
                 <ConfirmSendButton
                   onSend={onSendRenewal}
