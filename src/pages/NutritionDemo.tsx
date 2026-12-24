@@ -66,7 +66,7 @@ const AFTER_LUNCH = {
         issues_ru: ['Мало белка — около 12 г', 'В тарелке нет овощей'],
         issues_en: ['Low protein — about 12 g', 'No vegetables on the plate'],
         score_killers: [{
-          points_lost: 9, food: 'Pasta alla panna',
+          points_lost: 9, food_ru: 'Паста со сливочным соусом', food_en: 'Pasta in cream sauce',
           swap_ru: 'паста из твёрдых сортов с томатным соусом и курицей',
           swap_en: 'durum wheat pasta with tomato sauce and chicken',
         }],

@@ -3,6 +3,7 @@
  * какую мысль вынести на карточку и как подписать время разбора.
  * Здесь нет запросов и расчётов питания — только представление готового текста.
  */
+import { nutritionText, nutritionList } from '../../supabase/functions/_shared/nutritionLanguage';
 
 /** Что сообщил процесс анализа в текущем просмотре дня. */
 export type RecsSignal = 'idle' | 'waiting' | 'ready' | 'failed';
@@ -41,8 +42,7 @@ export function resolveRecsPhase({ signal, hasResult, analyzedAt, baselineAt, re
 
 /** Итоговый текст на языке интерфейса; сырой JSON и обёртки не показываем. */
 export function cleanRecommendationSummary(analysis: any, lang: RecsLang): string {
-  const text = (lang === 'en' ? analysis?.summary_en : analysis?.summary_ru)
-    || analysis?.summary_ru || analysis?.summary_en || '';
+  const text = nutritionText(analysis, 'summary', lang);
   if (typeof text !== 'string') return '';
   const trimmed = text.trim();
   if (!trimmed || trimmed.startsWith('{') || trimmed.startsWith('```')) return '';
@@ -87,10 +87,10 @@ export function pickRecommendationLead(analysis: any, lang: RecsLang): string {
   const summary = cleanRecommendationSummary(analysis, lang);
   if (summary && !isFailedRecommendation(summary)) return leadThought(summary).lead;
   const tip = analysis?.boost_potential?.tips?.[0];
-  const tipText = tip && (lang === 'en' ? (tip.action_en || tip.action_ru) : (tip.action_ru || tip.action_en));
+  const tipText = tip && nutritionText(tip, 'action', lang);
   if (typeof tipText === 'string' && tipText.trim()) return tipText.trim();
   for (const meal of Array.isArray(analysis?.meals) ? analysis.meals : []) {
-    const note = meal?.issues?.[0] || meal?.positives?.[0];
+    const note = nutritionList(meal, 'issues', lang)[0] || nutritionList(meal, 'positives', lang)[0];
     if (typeof note === 'string' && note.trim()) return note.trim();
   }
   return '';

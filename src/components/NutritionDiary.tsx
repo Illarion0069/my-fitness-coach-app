@@ -1741,6 +1741,8 @@ const NutritionDiary = forwardRef<HTMLDivElement, Props>(({ userId, lang, isTrai
                 <div className="px-3.5 pb-3.5">
                   <RecommendationsBody
                     analysis={analysis}
+                    userId={effectiveUserId}
+                    logDate={date}
                     lang={recsLang}
                     aiScore={log?.ai_score}
                     isOverridden={isOverridden}
@@ -2232,6 +2234,8 @@ const NutritionDiary = forwardRef<HTMLDivElement, Props>(({ userId, lang, isTrai
           <RecommendationsBody
             variant="reading"
             analysis={analysis}
+            userId={effectiveUserId}
+            logDate={date}
             lang={recsLang}
             aiScore={log?.ai_score}
             isOverridden={isOverridden}

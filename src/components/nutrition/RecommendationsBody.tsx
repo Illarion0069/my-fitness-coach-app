@@ -1,4 +1,7 @@
 import { cleanRecommendationSummary, type RecsLang } from '@/lib/recommendationsView';
+import { useQuery } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
+import { nutritionList, nutritionText, nutritionTranslationSlots } from '../../../supabase/functions/_shared/nutritionLanguage';
 
 interface Props {
   analysis: any;
@@ -8,6 +11,8 @@ interface Props {
   overrideNote?: string | null;
   /** compact — плотный вид в раскрывающемся блоке; reading — крупный текст для чтения. */
   variant?: 'compact' | 'reading';
+  userId?: string;
+  logDate?: string;
 }
 
 const mealLabel = (type: string, en: boolean) =>
@@ -17,7 +22,22 @@ const mealLabel = (type: string, en: boolean) =>
     : (en ? 'Snack' : 'Перекус');
 
 /** Полный исходный текст рекомендаций за день: итог, разбор приёмов пищи, шаги. */
-const RecommendationsBody = ({ analysis, lang, aiScore, isOverridden, overrideNote, variant = 'compact' }: Props) => {
+const RecommendationsBody = ({ analysis: original, lang, aiScore, isOverridden, overrideNote, variant = 'compact', userId, logDate }: Props) => {
+  const needsTranslation = nutritionTranslationSlots(original, lang).length > 0;
+  const translation = useQuery({
+    queryKey: ['nutrition-language', userId, logDate, lang, original],
+    enabled: !!userId && !!logDate && needsTranslation,
+    staleTime: Infinity,
+    retry: false,
+    queryFn: async () => {
+      const { data, error } = await supabase.functions.invoke('analyze-nutrition', {
+        body: { action: 'localize', user_id: userId, log_date: logDate, lang },
+      });
+      if (error) throw error;
+      return data.analysis;
+    },
+  });
+  const analysis = translation.data ?? original;
   const en = lang === 'en';
   const reading = variant === 'reading';
   const summary = cleanRecommendationSummary(analysis, lang);
@@ -31,6 +51,14 @@ const RecommendationsBody = ({ analysis, lang, aiScore, isOverridden, overrideNo
 
   return (
     <div className={reading ? 'space-y-5' : 'space-y-2'}>
+      {needsTranslation && userId && !translation.data && (
+        <p role="status" className="text-sm text-muted-foreground">
+          {translation.isError
+            ? (en ? 'Translation could not be loaded.' : 'Не удалось загрузить перевод.')
+            : (en ? 'Preparing recommendations in English…' : 'Готовлю рекомендации на русском…')}
+          {translation.isError && <button type="button" className="ml-2 underline" onClick={() => translation.refetch()}>{en ? 'Try again' : 'Повторить'}</button>}
+        </p>
+      )}
       {isOverridden && overrideNote && (
         <p className={`${reading ? 'text-sm leading-6' : 'text-[11px] leading-relaxed'} text-foreground/80 italic`}>✏️ {overrideNote}</p>
       )}
@@ -49,15 +77,15 @@ const RecommendationsBody = ({ analysis, lang, aiScore, isOverridden, overrideNo
             const mealScore = m.score as number;
             const scoreColor = mealScore >= 75 ? 'text-success' : mealScore >= 50 ? 'text-warning' : 'text-destructive';
             const killers = Array.isArray(m.score_killers) ? m.score_killers : [];
-            const positives = Array.isArray(m.positives) ? (m.positives as string[]) : [];
-            const issues = Array.isArray(m.issues) ? (m.issues as string[]) : [];
+            const positives = nutritionList(m, 'positives', lang);
+            const issues = nutritionList(m, 'issues', lang);
             return (
               <div key={i} className={reading ? 'rounded-2xl border border-border/50 bg-background/60 p-3.5 text-sm leading-6' : 'text-[10px]'}>
                 <div className={`flex items-center ${reading ? 'gap-2 mb-1' : 'gap-1.5'}`}>
                   <span className={reading ? 'font-bold text-foreground' : 'font-semibold text-foreground/80'}>{mealLabel(m.meal_type, en)}</span>
                   <span className={`font-bold ${scoreColor}`}>{mealScore}/100</span>
                   {m.estimated_calories > 0 && (
-                    <span className={reading ? 'text-muted-foreground' : 'text-muted-foreground/60'}>· {Math.round(m.estimated_calories)} kcal</span>
+                    <span className={reading ? 'text-muted-foreground' : 'text-muted-foreground/60'}>· {Math.round(m.estimated_calories)} {en ? 'kcal' : 'ккал'}</span>
                   )}
                 </div>
                 {reading ? (
@@ -77,9 +105,9 @@ const RecommendationsBody = ({ analysis, lang, aiScore, isOverridden, overrideNo
                       <div key={ki} className={`flex items-start ${reading ? 'gap-2' : 'gap-1 text-[10px]'}`}>
                         <span className="text-caution font-bold whitespace-nowrap">−{k.points_lost || 0}</span>
                         <span className="text-muted-foreground">
-                          <span className={reading ? 'text-foreground/80' : 'text-foreground/70'}>{k.food}</span>
+                          <span className={reading ? 'text-foreground/80' : 'text-foreground/70'}>{nutritionText(k, 'food', lang)}</span>
                           {' → '}
-                          <span className={reading ? 'text-success' : 'text-success/90'}>{en ? (k.swap_en || k.swap_ru) : (k.swap_ru || k.swap_en)}</span>
+                          <span className={reading ? 'text-success' : 'text-success/90'}>{nutritionText(k, 'swap', lang)}</span>
                         </span>
                       </div>
                     ))}
@@ -106,14 +134,14 @@ const RecommendationsBody = ({ analysis, lang, aiScore, isOverridden, overrideNo
             {tips.slice(0, 3).map((t: any, ti: number) => (
               <div key={ti} className={`flex items-start ${reading ? 'gap-2 text-sm leading-6' : 'gap-1.5 text-[10px]'}`}>
                 <span className="text-success font-bold whitespace-nowrap">+{t.points_gain || 0}</span>
-                <span className={reading ? 'text-foreground' : 'text-foreground/85'}>{en ? (t.action_en || t.action_ru) : (t.action_ru || t.action_en)}</span>
+                <span className={reading ? 'text-foreground' : 'text-foreground/85'}>{nutritionText(t, 'action', lang)}</span>
               </div>
             ))}
           </div>
         </div>
       )}
       {isOverridden && aiScore != null && (
-        <p className={`${reading ? 'text-xs' : 'text-[10px]'} text-muted-foreground/60`}>AI: {aiScore}%</p>
+        <p className={`${reading ? 'text-xs' : 'text-[10px]'} text-muted-foreground/60`}>{en ? 'AI' : 'ИИ'}: {aiScore}%</p>
       )}
     </div>
   );
