@@ -581,15 +581,6 @@ const ClientDetailAccordion = ({
                   {lang === 'en' ? 'Unlimited · 30 days from assignment. No session count needed.' : 'Безлимит · 30 дней с назначения. Количество занятий не нужно.'}
                 </p>
               )}
-              <div className="flex gap-1.5">
-                <ConfirmSendButton
-                  onSend={onSendRenewal}
-                  lang={lang}
-                  label={lang === 'en' ? 'Renewal' : 'Продление'}
-                  confirmLabel={lang === 'en' ? 'Send renewal (training + gym)?' : 'Отправить продление (тренировки + зал)?'}
-                  className="flex-1 bg-accent/10 border border-accent/30 text-accent-foreground text-[10px] font-bold py-1.5 rounded-lg flex items-center justify-center gap-1 hover:bg-accent/20 transition-colors"
-                />
-              </div>
 
             </div>
 
