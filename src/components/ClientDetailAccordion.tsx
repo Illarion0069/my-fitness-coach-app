@@ -587,64 +587,6 @@ const ClientDetailAccordion = ({
 
 
 
-            {/* NUTRITION TARGETS — compact */}
-            <div className="space-y-2">
-              <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-wider">
-                {lang === 'en' ? 'Nutrition goals' : 'Цели по питанию'}
-              </p>
-              <div className="grid grid-cols-2 gap-1.5">
-                {([
-                  { key: 'fat_loss' as const, ru: 'Снижение', en: 'Fat loss', emoji: '🔥' },
-                  { key: 'muscle_gain' as const, ru: 'Набор', en: 'Muscle', emoji: '💪' },
-                ]).map(opt => {
-                  const active = nutritionGoal === opt.key;
-                  return (
-                    <button key={opt.key} onClick={() => saveNutritionGoal(opt.key)} disabled={savingNutritionGoal}
-                      className={`rounded-lg px-2 py-1.5 text-[11px] font-bold transition-all border ${
-                        active ? 'bg-primary text-primary-foreground border-primary'
-                          : 'bg-background text-muted-foreground border-border/50 hover:border-primary/50'
-                      } ${savingNutritionGoal ? 'opacity-60' : ''}`}>
-                      <span className="mr-1">{opt.emoji}</span>{lang === 'en' ? opt.en : opt.ru}
-                    </button>
-                  );
-                })}
-              </div>
-              <div className="flex gap-1.5 items-center">
-                <input type="number" min={0} placeholder={lang === 'en' ? 'kcal / day' : 'ккал / день'}
-                  value={calorieGoalInput} onChange={e => setCalorieGoalInput(e.target.value)}
-                  className="flex-1 bg-background border border-input rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:border-foreground" />
-                <button onClick={saveCalorieGoal}
-                  className="text-xs font-bold text-primary hover:text-primary/80 px-2">
-                  {lang === 'en' ? 'Save' : 'ОК'}
-                </button>
-              </div>
-
-              {!loadingGoal && (
-                <div className={`rounded-lg px-2.5 py-1.5 text-[10px] leading-snug border ${
-                  calorieAuto
-                    ? 'border-primary/30 bg-primary/10 text-primary'
-                    : 'border-border/50 bg-secondary/40 text-muted-foreground'
-                }`}>
-                  {calorieAuto ? (
-                    hasAnthro
-                      ? (lang === 'en'
-                          ? `Auto: calculated from height, weight, age and plan${calorieGoal ? ` — ${calorieGoal} kcal/day` : ''}. Recalculates on every new weight entry.`
-                          : `Авто: считается по росту, весу, возрасту и цели${calorieGoal ? ` — ${calorieGoal} ккал/день` : ''}. Пересчёт при каждом новом замере веса.`)
-                      : (lang === 'en'
-                          ? 'Auto is on, but height / date of birth / weight are missing — add them below or set the goal manually.'
-                          : 'Авторасчёт включён, но нет роста / даты рождения / веса — добавьте их ниже или задайте норму вручную.')
-                  ) : (
-                    <div className="flex items-center justify-between gap-2">
-                      <span>{lang === 'en' ? 'Manual goal (auto calculation off)' : 'Задано вручную (авторасчёт выключен)'}</span>
-                      <button onClick={enableAutoGoal} className="font-bold text-primary whitespace-nowrap">
-                        {lang === 'en' ? 'Enable auto' : 'Включить авто'}
-                      </button>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-
             {/* BODY QUICK INPUT */}
             <div className="space-y-2">
               <button onClick={() => setQuickBodyOpen(v => !v)}
@@ -689,6 +631,64 @@ const ClientDetailAccordion = ({
       case 'nutrition':
         return (
           <div className="space-y-3">
+            {/* NUTRITION TARGETS — compact */}
+            <div className="space-y-2">
+              <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-wider">
+                {lang === 'en' ? 'Nutrition goals' : 'Цели по питанию'}
+              </p>
+              <div className="grid grid-cols-2 gap-1.5">
+                {([
+                  { key: 'fat_loss' as const, ru: 'Снижение', en: 'Fat loss', emoji: '🔥' },
+                  { key: 'muscle_gain' as const, ru: 'Набор', en: 'Muscle', emoji: '💪' },
+                ]).map(opt => {
+                  const active = nutritionGoal === opt.key;
+                  return (
+                    <button key={opt.key} onClick={() => saveNutritionGoal(opt.key)} disabled={savingNutritionGoal}
+                      className={`rounded-lg px-2 py-1.5 text-[11px] font-bold transition-all border ${
+                        active ? 'bg-primary text-primary-foreground border-primary'
+                          : 'bg-background text-muted-foreground border-border/50 hover:border-primary/50'
+                      } ${savingNutritionGoal ? 'opacity-60' : ''}`}>
+                      <span className="mr-1">{opt.emoji}</span>{lang === 'en' ? opt.en : opt.ru}
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="flex gap-1.5 items-center">
+                <input type="number" min={0} placeholder={lang === 'en' ? 'kcal / day' : 'ккал / день'}
+                  value={calorieGoalInput} onChange={e => setCalorieGoalInput(e.target.value)}
+                  className="flex-1 bg-background border border-input rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:border-foreground" />
+                <button onClick={saveCalorieGoal}
+                  className="text-xs font-bold text-primary hover:text-primary/80 px-2">
+                  {lang === 'en' ? 'Save' : 'ОК'}
+                </button>
+              </div>
+
+              {!loadingGoal && (
+                <div className={`rounded-lg px-2.5 py-1.5 text-[10px] leading-snug border ${
+                  calorieAuto
+                    ? 'border-primary/30 bg-primary/10 text-primary'
+                    : 'border-border/50 bg-secondary/40 text-muted-foreground'
+                }`}>
+                  {calorieAuto ? (
+                    hasAnthro
+                      ? (lang === 'en'
+                          ? `Auto: calculated from height, weight, age and plan${calorieGoal ? ` — ${calorieGoal} kcal/day` : ''}. Recalculates on every new weight entry.`
+                          : `Авто: считается по росту, весу, возрасту и цели${calorieGoal ? ` — ${calorieGoal} ккал/день` : ''}. Пересчёт при каждом новом замере веса.`)
+                      : (lang === 'en'
+                          ? 'Auto is on, but height / date of birth / weight are missing — add them in the Body tab or set the goal manually.'
+                          : 'Авторасчёт включён, но нет роста / даты рождения / веса — добавьте их во вкладке «Замеры» или задайте норму вручную.')
+                  ) : (
+                    <div className="flex items-center justify-between gap-2">
+                      <span>{lang === 'en' ? 'Manual goal (auto calculation off)' : 'Задано вручную (авторасчёт выключен)'}</span>
+                      <button onClick={enableAutoGoal} className="font-bold text-primary whitespace-nowrap">
+                        {lang === 'en' ? 'Enable auto' : 'Включить авто'}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
             {calorieGoal != null && (
               <p className="text-[10px] text-muted-foreground px-1">
                 {lang === 'en' ? `Target: ${calorieGoal} kcal/day · ${nutritionGoal === 'muscle_gain' ? 'Muscle gain' : 'Fat loss'}` : `Цель: ${calorieGoal} ккал/день · ${nutritionGoal === 'muscle_gain' ? 'набор мышц' : 'снижение веса'}`}
