@@ -1,6 +1,7 @@
 /// <reference types="npm:@types/react@18.3.1" />
 
 import * as React from 'npm:react@18.3.1'
+import { authEmailCopy, type EmailLang } from '../emailLanguage.ts'
 
 import {
   Body,
@@ -13,26 +14,27 @@ import {
 } from 'npm:@react-email/components@0.0.22'
 
 interface ReauthenticationEmailProps {
+  lang?: EmailLang
   token: string
 }
 
-export const ReauthenticationEmail = ({ token }: ReauthenticationEmailProps) => (
-  <Html lang="en" dir="ltr">
+export const ReauthenticationEmail = ({ token, lang = 'en' }: ReauthenticationEmailProps) => {
+  const copy = authEmailCopy.reauthentication[lang]
+  return (
+  <Html lang={lang} dir="ltr">
     <Head />
-    <Preview>Your verification code</Preview>
+    <Preview>{copy.subject}</Preview>
     <Body style={main}>
       <Container style={container}>
-        <Heading style={h1}>Confirm reauthentication</Heading>
-        <Text style={text}>Use the code below to confirm your identity:</Text>
+        <Heading style={h1}>{copy.heading}</Heading>
+        <Text style={text}>{copy.intro}</Text>
         <Text style={codeStyle}>{token}</Text>
-        <Text style={footer}>
-          This code will expire shortly. If you didn't request this, you can
-          safely ignore this email.
-        </Text>
+        <Text style={footer}>{copy.footer}</Text>
       </Container>
     </Body>
   </Html>
 )
+}
 
 export default ReauthenticationEmail
 

@@ -4,6 +4,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { z } from "npm:zod@3";
 import { blockedResponse } from "../_shared/ipBlock.ts";
+import { emailLanguage } from "../_shared/emailLanguage.ts";
 import { sendTemplateEmail } from "../_shared/transactional-email-templates/send-email.ts";
 
 const json = (b: unknown, status = 200) =>
@@ -12,6 +13,7 @@ const json = (b: unknown, status = 200) =>
 const Body = z.discriminatedUnion("action", [
   z.object({
     action: z.literal("request"),
+    lang: z.enum(["ru", "en"]).optional(),
     email: z.string().trim().toLowerCase().email().max(200)
       .refine((e) => !e.endsWith("@phone.fitness.local"), "invalid_email"),
   }),
@@ -46,6 +48,8 @@ Deno.serve(async (req) => {
 
     if (parsed.data.action === "request") {
       const email = parsed.data.email;
+      const { data: profile } = await admin.from("profiles").select("preferred_language").eq("user_id", user.id).maybeSingle();
+      const lang = emailLanguage(parsed.data.lang, profile?.preferred_language);
       const { data: taken } = await admin.from("profiles").select("user_id")
         .ilike("email", email).neq("user_id", user.id).limit(1);
       if (taken && taken.length) return json({ error: "email_taken" }, 409);
@@ -69,7 +73,7 @@ Deno.serve(async (req) => {
         created_at: now.toISOString(),
       });
       const r = await sendTemplateEmail("email-verification-code", email, {
-        templateData: { code },
+        templateData: { code, lang },
         idempotencyKey: `email-verify-${user.id}-${now.getTime()}`,
         essential: true,
       });

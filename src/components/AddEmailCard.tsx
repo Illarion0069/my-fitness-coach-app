@@ -49,7 +49,7 @@ export default function AddEmailCard({
     const e = email.trim().toLowerCase();
     if (!/^\S+@\S+\.\S+$/.test(e)) { fail('invalid_input'); return; }
     setBusy(true);
-    const r = await call({ action: 'request', email: e });
+    const r = await call({ action: 'request', email: e, lang: language });
     setBusy(false);
     if (r.success) { setStage('code'); setCode(''); } else fail(r.error);
   };

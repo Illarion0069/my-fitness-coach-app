@@ -1,3 +1,4 @@
+import { bookingConfirmation } from '../_shared/emailLanguage.ts';
 import { notifyClient } from "../_shared/clientNotify.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { blockedResponse } from "../_shared/ipBlock.ts";
@@ -572,10 +573,11 @@ Deno.serve(async (req) => {
           });
         }
 
-        const clientMsg = `✅ *Запись подтверждена!*\n\n📅 ${dateFormatted}\n🕐 ${time}\n📍 Eleftherias 119, Limassol\n\nЖду тебя на тренировке 💪\n\n${underUnlimited
-          ? 'У тебя безлимитный абонемент: отменить запись можно в любой момент до начала, без штрафов и списаний.'
-          : 'Если нужно отменить — сделай это минимум за 24 часа в личном кабинете.'}`;
-        const via = await notifyClient(supabase, user.id, { message: clientMsg, idempotencyKey: `booking-confirm-${session?.id}` });
+        const messages = {
+          ru: bookingConfirmation(date, time, underUnlimited, 'ru'),
+          en: bookingConfirmation(date, time, underUnlimited, 'en'),
+        };
+        const via = await notifyClient(supabase, user.id, { message: messages.ru, messages, idempotencyKey: `booking-confirm-${session?.id}` });
         console.log('[book] client confirmation via', via ?? 'no confirmed email');
       } catch (e) {
         console.error('Booking notification failed:', e);

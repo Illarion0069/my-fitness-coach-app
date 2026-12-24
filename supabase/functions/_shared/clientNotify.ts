@@ -1,3 +1,4 @@
+import { emailLanguage } from './emailLanguage.ts'
 import { sendTemplateEmail } from './transactional-email-templates/send-email.ts'
 
 // Automated client notifications use confirmed email only. Telegram is reserved
@@ -23,6 +24,7 @@ export function notificationToLines(msg: string): string[] {
 export interface ClientNotice {
   /** Notification text; its first line becomes the email heading. */
   message: string
+  messages?: { ru: string; en: string }
   idempotencyKey: string
   lang?: 'ru' | 'en'
 }
@@ -35,16 +37,17 @@ export async function notifyClient(
 ): Promise<'email' | null> {
   const { data: profile } = await admin
     .from('profiles')
-    .select('email')
+    .select('email, preferred_language')
     .eq('user_id', userId)
     .maybeSingle()
 
   if (!isRealEmail(profile?.email)) return null
 
-  const [heading, ...lines] = notificationToLines(notice.message)
+  const lang = emailLanguage(profile?.preferred_language, notice.lang)
+  const [heading, ...lines] = notificationToLines(notice.messages?.[lang] ?? notice.message)
   try {
     const result = await sendEmail('client-notification', profile.email, {
-      templateData: { heading, lines, lang: notice.lang ?? 'ru' },
+      templateData: { heading, lines, lang },
       idempotencyKey: notice.idempotencyKey,
     })
     if (result.sent) return 'email'

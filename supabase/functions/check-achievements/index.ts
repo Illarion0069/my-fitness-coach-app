@@ -386,7 +386,10 @@ serve(async (req) => {
             }
 
             const clientMsg = `🎁 <b>Поздравляем!</b>\n\nВы держите балл питания ≥75% уже ${consecutiveWeeks} недель подряд!\n\n🏋️ +1 бесплатная тренировка добавлена!\n\nПродолжайте! 💪🥈`;
-            await notifyClient(supabase, userId, { message: clientMsg, idempotencyKey: `nutrition-reward-${userId}-${cycle}` });
+            await notifyClient(supabase, userId, { message: clientMsg, messages: {
+              ru: clientMsg,
+              en: `Congratulations!\n\nYour nutrition score has stayed at 75% or above for ${consecutiveWeeks} consecutive weeks.\n\nOne free training session has been added!\n\nKeep it up!`,
+            }, idempotencyKey: `nutrition-reward-${userId}-${cycle}` });
           } catch (notificationError) {
             console.error("Failed to send 3-week reward notification:", notificationError);
           }

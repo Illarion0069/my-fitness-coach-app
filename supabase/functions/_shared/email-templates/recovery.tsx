@@ -1,6 +1,7 @@
 /// <reference types="npm:@types/react@18.3.1" />
 
 import * as React from 'npm:react@18.3.1'
+import { authEmailCopy, type EmailLang } from '../emailLanguage.ts'
 
 import {
   Body,
@@ -14,6 +15,7 @@ import {
 } from 'npm:@react-email/components@0.0.22'
 
 interface RecoveryEmailProps {
+  lang?: EmailLang
   siteName: string
   confirmationUrl: string
 }
@@ -21,30 +23,26 @@ interface RecoveryEmailProps {
 export const RecoveryEmail = ({
   siteName,
   confirmationUrl,
-}: RecoveryEmailProps) => (
-  <Html lang="en" dir="ltr">
+  lang = 'en',
+}: RecoveryEmailProps) => {
+  const copy = authEmailCopy.recovery[lang]
+  return (
+  <Html lang={lang} dir="ltr">
     <Head>
       <style>{darkModeCss}</style>
     </Head>
-    <Preview>Reset your password for {siteName}</Preview>
+    <Preview>{copy.subject}</Preview>
     <Body style={main}>
       <Container style={container}>
-        <Heading style={h1}>Reset your password</Heading>
-        <Text style={text}>
-          We received a request to reset your password for {siteName}. Click
-          the button below to choose a new password.
-        </Text>
-        <Button className="dm-btn" style={button} href={confirmationUrl}>
-          Reset Password
-        </Button>
-        <Text style={footer}>
-          If you didn't request a password reset, you can safely ignore this
-          email. Your password will not be changed.
-        </Text>
+        <Heading style={h1}>{copy.heading}</Heading>
+        <Text style={text}>{copy.intro}</Text>
+        <Button className="dm-btn" style={button} href={confirmationUrl}>{copy.button}</Button>
+        <Text style={footer}>{copy.footer}</Text>
       </Container>
     </Body>
   </Html>
 )
+}
 
 export default RecoveryEmail
 

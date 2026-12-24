@@ -1,6 +1,7 @@
 /// <reference types="npm:@types/react@18.3.1" />
 
 import * as React from 'npm:react@18.3.1'
+import { authEmailCopy, type EmailLang } from '../emailLanguage.ts'
 
 import {
   Body,
@@ -15,6 +16,7 @@ import {
 } from 'npm:@react-email/components@0.0.22'
 
 interface SignupEmailProps {
+  lang?: EmailLang
   siteName: string
   siteUrl: string
   recipient: string
@@ -28,46 +30,34 @@ export const SignupEmail = ({
   recipient,
   confirmationUrl,
   token,
-}: SignupEmailProps) => (
-  <Html lang="en" dir="ltr">
+  lang = 'en',
+}: SignupEmailProps) => {
+  const copy = authEmailCopy.signup[lang]
+  return (
+  <Html lang={lang} dir="ltr">
     <Head>
       <style>{darkModeCss}</style>
     </Head>
-    <Preview>Confirm your email for {siteName}</Preview>
+    <Preview>{copy.subject}</Preview>
     <Body style={main}>
       <Container style={container}>
-        <Heading style={h1}>Код подтверждения / Verification code</Heading>
+        <Heading style={h1}>{copy.heading}</Heading>
         {token ? (
           <>
-            <Text style={text}>Введите этот код на сайте, чтобы завершить регистрацию:<br />Enter this code on the website to finish signing up:</Text>
+            <Text style={text}>{copy.intro}</Text>
             <Text style={code}>{token}</Text>
-            <Text style={text}>Или подтвердите почту кнопкой ниже. / Or confirm with the button below.</Text>
+            <Text style={text}>{lang === 'ru' ? 'Или подтвердите почту кнопкой ниже.' : 'Or confirm your email with the button below.'}</Text>
           </>
         ) : null}
-        <Text style={text}>
-          Thanks for signing up for{' '}
-          <Link href={siteUrl} style={link}>
-            <strong>{siteName}</strong>
-          </Link>
-          !
-        </Text>
-        <Text style={text}>
-          Please confirm your email address (
-          <Link href={`mailto:${recipient}`} style={link}>
-            {recipient}
-          </Link>
-          ) by clicking the button below:
-        </Text>
-        <Button className="dm-btn" style={button} href={confirmationUrl}>
-          Verify Email
-        </Button>
-        <Text style={footer}>
-          If you didn't create an account, you can safely ignore this email.
-        </Text>
+        <Text style={text}>{lang === 'ru' ? 'Спасибо за регистрацию в' : 'Thanks for signing up for'} <Link href={siteUrl} style={link}>{siteName}</Link>!</Text>
+        <Text style={text}>{lang === 'ru' ? 'Подтвердите адрес почты' : 'Please confirm your email address'}: <Link href={`mailto:${recipient}`} style={link}>{recipient}</Link></Text>
+        <Button className="dm-btn" style={button} href={confirmationUrl}>{copy.button}</Button>
+        <Text style={footer}>{copy.footer}</Text>
       </Container>
     </Body>
   </Html>
 )
+}
 
 export default SignupEmail
 

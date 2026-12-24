@@ -237,7 +237,7 @@ const WelcomeModal = ({ open, onClose, consultationFlow, onRegistered }: Welcome
       const realEmail = registerEmail.trim().toLowerCase();
 
       const { data: fnData, error: fnError } = await supabase.functions.invoke('signup', {
-        body: { email: realEmail, password, full_name: name.trim(), phone: fullPhone, captchaToken, redirectTo: window.location.origin },
+        body: { email: realEmail, password, full_name: name.trim(), phone: fullPhone, captchaToken, lang, redirectTo: window.location.origin },
       });
 
       if (fnError) {

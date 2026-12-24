@@ -21,6 +21,7 @@ const Body = z.object({
   full_name: z.string().trim().min(1).max(100),
   phone: z.string().trim().regex(/^\+?[0-9]{6,16}$/),
   captchaToken: z.string().min(1).max(4096),
+  lang: z.enum(["ru", "en"]).default("en"),
   redirectTo: z.string().url().max(500).optional(),
 });
 
@@ -56,7 +57,7 @@ Deno.serve(async (req) => {
       console.warn("signup rejected: invalid fields", JSON.stringify(parsed.error.flatten().fieldErrors));
       return json({ error: "Invalid registration details", fields: parsed.error.flatten().fieldErrors }, 400);
     }
-    const { email, password, full_name, phone, redirectTo } = parsed.data;
+    const { email, password, full_name, phone, redirectTo, lang } = parsed.data;
 
     const url = Deno.env.get("SUPABASE_URL")!;
     const admin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
@@ -76,16 +77,21 @@ Deno.serve(async (req) => {
     }
 
     // Account stays unconfirmed until the client clicks the link in the email.
-    const { error } = await admin.auth.admin.createUser({
+    const { data: created, error } = await admin.auth.admin.createUser({
       email,
       password,
       email_confirm: false,
-      user_metadata: { full_name, phone },
+      user_metadata: { full_name, phone, preferred_language: lang },
     });
     if (error) {
       const dup = /already|registered|exists/i.test(error.message);
       console.error("signup account creation failed", error.message);
       return json({ error: dup ? "User already registered" : "Registration failed" }, 422);
+    }
+
+    if (created.user) {
+      const { error: languageError } = await admin.from("profiles").update({ preferred_language: lang }).eq("user_id", created.user.id);
+      if (languageError) console.error("signup language save failed", languageError.message);
     }
 
     const anon = createClient(url, Deno.env.get("SUPABASE_ANON_KEY")!, {

@@ -1,6 +1,7 @@
 /// <reference types="npm:@types/react@18.3.1" />
 
 import * as React from 'npm:react@18.3.1'
+import { authEmailCopy, type EmailLang } from '../emailLanguage.ts'
 
 import {
   Body,
@@ -14,6 +15,7 @@ import {
 } from 'npm:@react-email/components@0.0.22'
 
 interface MagicLinkEmailProps {
+  lang?: EmailLang
   siteName: string
   confirmationUrl: string
 }
@@ -21,29 +23,26 @@ interface MagicLinkEmailProps {
 export const MagicLinkEmail = ({
   siteName,
   confirmationUrl,
-}: MagicLinkEmailProps) => (
-  <Html lang="en" dir="ltr">
+  lang = 'en',
+}: MagicLinkEmailProps) => {
+  const copy = authEmailCopy.magiclink[lang]
+  return (
+  <Html lang={lang} dir="ltr">
     <Head>
       <style>{darkModeCss}</style>
     </Head>
-    <Preview>Your login link for {siteName}</Preview>
+    <Preview>{copy.subject}</Preview>
     <Body style={main}>
       <Container style={container}>
-        <Heading style={h1}>Your login link</Heading>
-        <Text style={text}>
-          Click the button below to log in to {siteName}. This link will expire
-          shortly.
-        </Text>
-        <Button className="dm-btn" style={button} href={confirmationUrl}>
-          Log In
-        </Button>
-        <Text style={footer}>
-          If you didn't request this link, you can safely ignore this email.
-        </Text>
+        <Heading style={h1}>{copy.heading}</Heading>
+        <Text style={text}>{copy.intro}</Text>
+        <Button className="dm-btn" style={button} href={confirmationUrl}>{copy.button}</Button>
+        <Text style={footer}>{copy.footer}</Text>
       </Container>
     </Body>
   </Html>
 )
+}
 
 export default MagicLinkEmail
 

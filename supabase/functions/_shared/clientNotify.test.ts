@@ -18,15 +18,15 @@ Deno.test("payment links remain visible as plain email text", () => {
   );
 });
 
-const adminWithProfile = (email: string | null) => ({
+const adminWithProfile = (email: string | null, preferred_language: string | null = null) => ({
   from: (table: string) => {
     assertEquals(table, "profiles");
     return {
       select: (columns: string) => {
-        assertEquals(columns, "email");
+        assertEquals(columns, "email, preferred_language");
         return {
           eq: () => ({
-            maybeSingle: () => Promise.resolve({ data: { email } }),
+            maybeSingle: () => Promise.resolve({ data: { email, preferred_language } }),
           }),
         };
       },
@@ -74,3 +74,19 @@ Deno.test("legacy Telegram never replaces a missing client email", async () => {
     globalThis.fetch = originalFetch;
   }
 });
+
+for (const lang of ['ru', 'en'] as const) {
+  Deno.test(`recipient ${lang} wins over the trainer's opposite language`, async () => {
+    let sent: any;
+    await notifyClient(adminWithProfile('client@example.test', lang), 'client-id', {
+      message: 'wrong caller text', messages: { ru: 'Запись подтверждена\nДо встречи', en: 'Booking confirmed\nSee you' },
+      lang: lang === 'ru' ? 'en' : 'ru', idempotencyKey: 'test-language',
+    }, (_template, _to, options) => {
+      sent = options?.templateData;
+      return Promise.resolve({ sent: true as const });
+    });
+    assertEquals(sent.lang, lang);
+    assertEquals(sent.heading, lang === 'ru' ? 'Запись подтверждена' : 'Booking confirmed');
+    assertEquals(sent.lines, [lang === 'ru' ? 'До встречи' : 'See you']);
+  });
+}

@@ -1,13 +1,16 @@
 import * as React from 'npm:react@18.3.1'
 import { Body, Container, Head, Heading, Html, Img, Preview, Text } from 'npm:@react-email/components@0.0.22'
+import { emailLanguage, verificationEmailCopy, type EmailLang } from '../emailLanguage.ts'
 import type { TemplateEntry } from './registry.ts'
 
-interface Props { code?: string }
+interface Props { code?: string; lang?: EmailLang }
 
-const EmailVerificationCode = ({ code = '' }: Props) => (
-  <Html lang="ru" dir="ltr">
+const EmailVerificationCode = ({ code = '', lang = 'en' }: Props) => {
+  const copy = verificationEmailCopy[lang]
+  return (
+  <Html lang={lang} dir="ltr">
     <Head />
-    <Preview>Код подтверждения: {code}</Preview>
+    <Preview>{copy.heading}: {code}</Preview>
     <Body style={main}>
       <Container style={container}>
         <Img
@@ -18,18 +21,19 @@ const EmailVerificationCode = ({ code = '' }: Props) => (
           style={logo}
         />
         <Text style={brand}>LIMASSOL FITNESS</Text>
-        <Heading style={h1}>Подтвердите почту</Heading>
-        <Text style={text}>Введите этот код в личном кабинете. Он действует 15 минут.<br />Enter this code in your account. It is valid for 15 minutes.</Text>
+        <Heading style={h1}>{copy.heading}</Heading>
+        <Text style={text}>{copy.instruction}</Text>
         <Text style={codeStyle}>{code}</Text>
-        <Text style={footer}>Если вы не запрашивали код, просто проигнорируйте письмо.</Text>
+        <Text style={footer}>{copy.footer}</Text>
       </Container>
     </Body>
   </Html>
 )
+}
 
 export const template = {
   component: EmailVerificationCode,
-  subject: 'Код подтверждения почты — Limassol Fitness',
+  subject: (data: Record<string, unknown>) => verificationEmailCopy[emailLanguage(data.lang)].subject,
   displayName: 'Код подтверждения почты',
   // The client needs this code to finish signing in: no unsubscribe footer.
   essential: true,

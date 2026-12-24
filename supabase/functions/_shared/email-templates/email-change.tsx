@@ -1,6 +1,7 @@
 /// <reference types="npm:@types/react@18.3.1" />
 
 import * as React from 'npm:react@18.3.1'
+import { authEmailCopy, type EmailLang } from '../emailLanguage.ts'
 
 import {
   Body,
@@ -15,6 +16,7 @@ import {
 } from 'npm:@react-email/components@0.0.22'
 
 interface EmailChangeEmailProps {
+  lang?: EmailLang
   siteName: string
   // oldEmail is the user's current address (HookData.OldEmail). For the
   // NEW-recipient half of a secure email_change fanout, `email` equals the
@@ -31,40 +33,27 @@ export const EmailChangeEmail = ({
   oldEmail,
   newEmail,
   confirmationUrl,
-}: EmailChangeEmailProps) => (
-  <Html lang="en" dir="ltr">
+  lang = 'en',
+}: EmailChangeEmailProps) => {
+  const copy = authEmailCopy.email_change[lang]
+  return (
+  <Html lang={lang} dir="ltr">
     <Head>
       <style>{darkModeCss}</style>
     </Head>
-    <Preview>Confirm your email change for {siteName}</Preview>
+    <Preview>{copy.subject}</Preview>
     <Body style={main}>
       <Container style={container}>
-        <Heading style={h1}>Confirm your email change</Heading>
-        <Text style={text}>
-          You requested to change your email address for {siteName} from{' '}
-          <Link href={`mailto:${oldEmail}`} style={link}>
-            {oldEmail}
-          </Link>{' '}
-          to{' '}
-          <Link href={`mailto:${newEmail}`} style={link}>
-            {newEmail}
-          </Link>
-          .
-        </Text>
-        <Text style={text}>
-          Click the button below to confirm this change:
-        </Text>
-        <Button className="dm-btn" style={button} href={confirmationUrl}>
-          Confirm Email Change
-        </Button>
-        <Text style={footer}>
-          If you didn't request this change, please secure your account
-          immediately.
-        </Text>
+        <Heading style={h1}>{copy.heading}</Heading>
+        <Text style={text}>{lang === 'ru' ? 'Изменение почты в' : 'Email change for'} {siteName}: <Link href={`mailto:${oldEmail}`} style={link}>{oldEmail}</Link> → <Link href={`mailto:${newEmail}`} style={link}>{newEmail}</Link></Text>
+        <Text style={text}>{copy.intro}</Text>
+        <Button className="dm-btn" style={button} href={confirmationUrl}>{copy.button}</Button>
+        <Text style={footer}>{copy.footer}</Text>
       </Container>
     </Body>
   </Html>
 )
+}
 
 export default EmailChangeEmail
 

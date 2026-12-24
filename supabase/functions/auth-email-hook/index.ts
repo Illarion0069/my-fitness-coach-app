@@ -1,6 +1,8 @@
 import * as React from 'npm:react@18.3.1'
 import { renderAsync } from 'npm:@react-email/components@0.0.22'
-import { createAuthEmailHandler } from 'npm:@lovable.dev/email-js@0.17.0'
+import { createClient } from 'npm:@supabase/supabase-js@2'
+import { emailLanguage, authEmailCopy } from '../_shared/emailLanguage.ts'
+import { createAuthEmailHandler, type AuthEmailHookData, type AuthEmailActionType } from 'npm:@lovable.dev/email-js@0.17.0'
 import { SignupEmail } from '../_shared/email-templates/signup.tsx'
 import { InviteEmail } from '../_shared/email-templates/invite.tsx'
 import { MagicLinkEmail } from '../_shared/email-templates/magic-link.tsx'
@@ -121,6 +123,32 @@ async function handlePreview(req: Request): Promise<Response> {
   })
 }
 
+async function localizedAuthEmail(type: AuthEmailActionType, data: AuthEmailHookData) {
+  const Template = EMAIL_TEMPLATES[type]
+    // Language lookup is optional: missing profile data must never block access emails.
+    let lang: 'ru' | 'en' = 'en'
+    try {
+      const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
+      const emails = (type === 'email_change' ? [data.old_email, data.email, data.new_email] : [data.email]).filter((v): v is string => !!v)
+      for (const address of emails) {
+        const { data: profile } = await admin.from('profiles').select('preferred_language').eq('email', address).maybeSingle()
+        if (profile?.preferred_language === 'ru' || profile?.preferred_language === 'en') {
+          lang = emailLanguage(profile.preferred_language)
+          break
+        }
+      }
+    } catch { /* The default language still produces a deliverable email. */ }
+    return {
+      subject: authEmailCopy[type as keyof typeof authEmailCopy][lang].subject,
+      element: React.createElement(Template, {
+        lang, siteName: SITE_NAME, siteUrl: SITE_URL,
+        recipient: data.email, confirmationUrl: data.url,
+        token: data.token ?? '', oldEmail: data.old_email ?? '',
+        email: data.email, newEmail: data.new_email ?? '',
+      }),
+    }
+}
+
 // The SDK handler owns verification, dispatch, and retry semantics; this file
 // owns only the email decisions: subjects, templates, and per-type props.
 const handler = createAuthEmailHandler({
@@ -129,59 +157,14 @@ const handler = createAuthEmailHandler({
   senderDomain: SENDER_DOMAIN,
   sendUrl: Deno.env.get('LOVABLE_SEND_URL'),
   emails: {
-    signup: {
-      subject: 'Код подтверждения Limassol Fitness',
-      render: (data) =>
-        React.createElement(SignupEmail, {
-          siteName: SITE_NAME,
-          siteUrl: SITE_URL,
-          recipient: data.email,
-          confirmationUrl: data.url,
-          token: data.token ?? '',
-        }),
-    },
-    invite: {
-      subject: "You've been invited",
-      render: (data) =>
-        React.createElement(InviteEmail, {
-          siteName: SITE_NAME,
-          siteUrl: SITE_URL,
-          confirmationUrl: data.url,
-        }),
-    },
-    magiclink: {
-      subject: 'Your login link',
-      render: (data) =>
-        React.createElement(MagicLinkEmail, {
-          siteName: SITE_NAME,
-          confirmationUrl: data.url,
-        }),
-    },
-    recovery: {
-      subject: 'Reset your password',
-      render: (data) =>
-        React.createElement(RecoveryEmail, {
-          siteName: SITE_NAME,
-          confirmationUrl: data.url,
-        }),
-    },
-    email_change: {
-      subject: 'Confirm your new email',
-      render: (data) =>
-        React.createElement(EmailChangeEmail, {
-          siteName: SITE_NAME,
-          oldEmail: data.old_email ?? '',
-          email: data.email,
-          newEmail: data.new_email ?? '',
-          confirmationUrl: data.url,
-        }),
-    },
-    reauthentication: {
-      subject: 'Your verification code',
-      render: (data) =>
-        React.createElement(ReauthenticationEmail, { token: data.token ?? '' }),
-    },
+    signup: (data) => localizedAuthEmail('signup', data),
+    invite: (data) => localizedAuthEmail('invite', data),
+    magiclink: (data) => localizedAuthEmail('magiclink', data),
+    recovery: (data) => localizedAuthEmail('recovery', data),
+    email_change: (data) => localizedAuthEmail('email_change', data),
+    reauthentication: (data) => localizedAuthEmail('reauthentication', data),
   },
+
 })
 
 Deno.serve(async (req) => {
