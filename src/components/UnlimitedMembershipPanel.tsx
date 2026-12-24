@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Infinity as InfinityIcon, Loader2, Trash2 } from 'lucide-react';
+import { Loader2, Trash2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -98,7 +98,7 @@ const UnlimitedMembershipPanel = ({ userId, memberships, lang, onChange }: Props
     en ? 'Membership removed' : 'Абонемент удалён',
   );
 
-  const smallBtn = 'text-[11px] font-bold py-1.5 px-2.5 rounded-lg transition-colors disabled:opacity-40';
+  const smallBtn = 'inline-flex h-11 items-center justify-center px-3 text-[13px] font-semibold transition-colors disabled:opacity-40 lg:h-9';
 
   /** Two taps: the first asks, the second does it — an activation cannot be undone or moved. */
   const twoTap = (key: string, label: string, ask: string, act: () => void, primary = true, disabled = false) => (
@@ -133,9 +133,9 @@ const UnlimitedMembershipPanel = ({ userId, memberships, lang, onChange }: Props
         type="button"
         onClick={() => setConfirm(`del-${row.id}`)}
         aria-label={en ? 'Delete membership' : 'Удалить абонемент'}
-        className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-destructive/10 text-destructive transition-colors hover:bg-destructive/20"
+        className="-my-2 flex h-10 w-10 shrink-0 items-center justify-center text-muted-foreground transition-colors hover:text-destructive"
       >
-        <Trash2 className="h-3 w-3" />
+        <Trash2 className="h-4 w-4" />
       </button>
     )
   );
@@ -144,31 +144,30 @@ const UnlimitedMembershipPanel = ({ userId, memberships, lang, onChange }: Props
 
   return (
     <div className="space-y-2" data-testid="unlimited-panel">
-      <p className="flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-wider text-muted-foreground">
-        <InfinityIcon className="h-3 w-3" aria-hidden />
+      <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
         {en ? 'Unlimited · 1,490 € / 30 days' : 'Безлимит · 1 490 € / 30 дней'}
       </p>
 
       {active && (
-        <div className="rounded-xl bg-secondary/50 p-3" data-testid="unlimited-active">
+        <div data-testid="unlimited-active">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
-              <p className="text-xs font-semibold">
+              <p className="text-[13px] font-semibold tabular-nums">
                 {en ? 'Active' : 'Активен'} · {en
                   ? `${unlimitedDaysLeft(active, today)} of 30 days left`
                   : `осталось дней: ${unlimitedDaysLeft(active, today)} из 30`}
               </p>
-              <p className="text-[10px] tabular-nums text-muted-foreground">{periodText(active)}</p>
-              <p className="text-[10px] text-muted-foreground">
+              <p className="text-xs tabular-nums text-muted-foreground">{periodText(active)}</p>
+              <p className="text-xs tabular-nums text-muted-foreground">
                 {heldText(active)}{active.price_paid != null ? ` · €${active.price_paid}` : ''}
               </p>
             </div>
             {deleteBtn(active)}
           </div>
-          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-secondary">
-            <div className="h-full rounded-full bg-primary" style={{ width: `${Math.round((unlimitedDaysLeft(active, today) / 30) * 100)}%` }} />
+          <div className="mt-2 h-0.5 bg-border" aria-hidden>
+            <div className="h-full bg-foreground" style={{ width: `${Math.round((unlimitedDaysLeft(active, today) / 30) * 100)}%` }} />
           </div>
-          <p className="mt-2 text-[10px] leading-snug text-muted-foreground">
+          <p className="mt-1.5 text-[11px] leading-snug text-muted-foreground">
             {en
               ? 'No balance and no deductions: cancellations, late cancellations and missed sessions change nothing. The end date is fixed and ends automatically.'
               : 'Без остатка и списаний: отмены, поздние отмены и пропуски ничего не меняют. Дата окончания фиксирована, абонемент завершится сам.'}
@@ -177,11 +176,11 @@ const UnlimitedMembershipPanel = ({ userId, memberships, lang, onChange }: Props
       )}
 
       {pending.map(row => (
-        <div key={row.id} className="rounded-xl border border-border p-3" data-testid="unlimited-pending">
+        <div key={row.id} className="border-t border-border pt-2" data-testid="unlimited-pending">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
-              <p className="text-xs font-semibold">{en ? 'Assigned — not activated' : 'Назначен — не активирован'}</p>
-              <p className="text-[10px] text-muted-foreground">
+              <p className="text-[13px] font-semibold">{en ? 'Assigned — not activated' : 'Назначен — не активирован'}</p>
+              <p className="text-[11px] leading-snug text-muted-foreground">
                 {active
                   ? (en ? 'Activate it when the current one ends: periods are never added together.' : 'Активируйте, когда закончится текущий: сроки не складываются.')
                   : (en ? 'The 30 days start on the day you activate it.' : '30 дней начнутся в день активации.')}
@@ -204,7 +203,7 @@ const UnlimitedMembershipPanel = ({ userId, memberships, lang, onChange }: Props
       ))}
 
       {!active && pending.length === 0 && ended[0] && (
-        <p className="px-1 text-[11px] text-destructive" data-testid="unlimited-ended">
+        <p className="text-xs text-destructive" data-testid="unlimited-ended">
           {en ? `Ended ${fmt(unlimitedPeriod(ended[0])!.lastDay)} — not renewed` : `Закончился ${fmt(unlimitedPeriod(ended[0])!.lastDay)} — не продлён`}
         </p>
       )}
@@ -212,7 +211,7 @@ const UnlimitedMembershipPanel = ({ userId, memberships, lang, onChange }: Props
       {ended.length > 0 && (
         <ul className="space-y-1" data-testid="unlimited-history">
           {ended.map(row => (
-            <li key={row.id} className="flex items-center justify-between gap-2 text-[10px] text-muted-foreground">
+            <li key={row.id} className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
               <span className="tabular-nums">{periodText(row)} · {heldText(row)}</span>
               {deleteBtn(row)}
             </li>

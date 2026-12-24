@@ -1,7 +1,7 @@
 import { isUnlimited, unlimitedDaysLeft, unlimitedPeriod, unlimitedState } from '../../../supabase/functions/_shared/unlimitedMembership';
 import { useEffect, useState, useCallback, useMemo } from 'react';
 import { motion, Reorder } from 'framer-motion';
-import { Users, Send, UserPlus, LogOut, GripVertical, CalendarDays, Search, X, BarChart3, Download, ChevronDown } from 'lucide-react';
+import { UserPlus, LogOut, GripVertical, Search, X, ChevronDown } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import StoredAvatarImg from '@/components/StoredAvatarImg';
 import { useLanguage } from '@/contexts/LanguageContext';
@@ -396,19 +396,20 @@ const AdminSection = () => {
     }
   };
 
-  const statusBadge = 'inline-flex h-6 min-w-[2.5rem] shrink-0 items-center justify-center px-2 text-[11px] font-semibold tabular-nums';
-  const badgeOk = `${statusBadge} bg-primary/15 text-primary`;
-  const badgeAlert = `${statusBadge} bg-destructive/15 text-destructive`;
-  const badgeMuted = `${statusBadge} bg-secondary text-muted-foreground`;
-  const chipClass = (active: boolean) => `inline-flex h-9 items-center gap-1.5 border px-3 text-xs font-semibold transition-colors ${
+  // Status reads as text in the row, not as a filled plate; colour is kept for alerts only.
+  const statusBadge = 'shrink-0 whitespace-nowrap text-xs font-semibold tabular-nums';
+  const badgeOk = `${statusBadge} text-foreground`;
+  const badgeAlert = `${statusBadge} text-destructive`;
+  const badgeMuted = `${statusBadge} font-medium text-muted-foreground`;
+  const chipClass = (active: boolean) => `inline-flex h-9 items-center gap-1.5 border px-2.5 text-xs transition-colors ${
     active
-      ? 'border-primary bg-primary text-primary-foreground'
-      : 'border-border bg-transparent text-muted-foreground hover:border-foreground/50 hover:text-foreground'
+      ? 'border-foreground font-semibold text-foreground'
+      : 'border-transparent font-medium text-muted-foreground hover:text-foreground'
   }`;
   const workspaceTabs = [
-    { key: 'clients' as const, icon: Users, label: lang === 'en' ? 'Clients' : 'Клиенты' },
-    { key: 'calendar' as const, icon: CalendarDays, label: lang === 'en' ? 'Calendar' : 'Календарь' },
-    { key: 'stats' as const, icon: BarChart3, label: lang === 'en' ? 'Finance' : 'Финансы' },
+    { key: 'clients' as const, label: lang === 'en' ? 'Clients' : 'Клиенты' },
+    { key: 'calendar' as const, label: lang === 'en' ? 'Calendar' : 'Календарь' },
+    { key: 'stats' as const, label: lang === 'en' ? 'Finance' : 'Финансы' },
   ];
   const isFiltered = Boolean(searchQuery || filterActive !== 'all' || archiveView === 'archived');
 
@@ -417,25 +418,36 @@ const AdminSection = () => {
       <div className="trainer-workspace-content max-w-lg mx-auto lg:max-w-none">
         {/* Frozen: chat feature disabled for now */}
         {/* <GuestChatRequests /> */}
-        {/* One workspace bar: title, the three equal sections and account actions */}
-        <div className="mb-4 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-3 border-b border-border pb-4 lg:mb-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,34rem)_minmax(0,1fr)] lg:gap-x-6">
-          <div className="min-w-0">
-            <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
-              {lang === 'en' ? 'Trainer workspace' : 'Кабинет тренера'}
-            </p>
-            <h1 className="mt-1 truncate text-2xl font-extrabold font-heading uppercase leading-none tracking-tight">
-              {workspaceTabs.find(tab => tab.key === viewMode)?.label}
-            </h1>
+        {/* One workspace line: three equal sections as text navigation, account actions on the right */}
+        <div className="mb-3 flex items-center gap-2 border-b border-border lg:mb-4 lg:grid lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:gap-6">
+          <p className="hidden text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground lg:block">
+            {lang === 'en' ? 'Trainer workspace' : 'Кабинет тренера'}
+          </p>
+          <div role="tablist" aria-label={lang === 'en' ? 'Trainer workspace' : 'Кабинет тренера'} className="flex min-w-0 flex-1 items-center gap-x-3 sm:gap-x-6 lg:flex-none lg:gap-x-8">
+            {workspaceTabs.map(({ key, label }) => {
+              const active = viewMode === key;
+              return (
+                <button key={key} type="button" role="tab" aria-selected={active}
+                  onClick={() => setViewMode(key)}
+                  className={`relative h-11 shrink-0 font-heading text-[13px] font-bold uppercase tracking-[0.02em] transition-colors after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 sm:text-[15px] ${
+                    active ? 'text-foreground after:bg-foreground' : 'text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  {label}
+                </button>
+              );
+            })}
           </div>
-
-          <div className="flex items-center gap-2 lg:col-start-3 lg:justify-self-end">
+          <div className="flex shrink-0 items-center lg:justify-self-end">
             {viewMode === 'clients' && (
               <Button
+                variant="ghost"
                 size="icon"
                 onClick={() => setShowAddClient(!showAddClient)}
                 aria-expanded={showAddClient}
                 aria-label={lang === 'en' ? 'Add client' : 'Добавить клиента'}
                 title={lang === 'en' ? 'Add client' : 'Добавить клиента'}
+                className={`h-10 w-10 ${showAddClient ? 'bg-secondary text-foreground' : 'text-foreground'}`}
               >
                 <UserPlus />
               </Button>
@@ -449,29 +461,10 @@ const AdminSection = () => {
               }}
               aria-label={lang === 'en' ? 'Sign out' : 'Выйти'}
               title={lang === 'en' ? 'Sign out' : 'Выйти'}
-              className="border border-border text-muted-foreground hover:border-destructive/50 hover:bg-destructive/10 hover:text-destructive"
+              className="h-10 w-10 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
             >
               <LogOut />
             </Button>
-          </div>
-
-          <div role="tablist" aria-label={lang === 'en' ? 'Trainer workspace' : 'Кабинет тренера'} className="col-span-2 grid grid-cols-3 gap-1 border border-border bg-card p-1 lg:col-span-1 lg:col-start-2 lg:row-start-1">
-            {workspaceTabs.map(({ key, icon: Icon, label }) => {
-              const active = viewMode === key;
-              return (
-                <Button key={key} variant="ghost" role="tab" aria-selected={active}
-                  onClick={() => setViewMode(key)}
-                  className={`h-11 min-w-0 gap-1.5 px-0.5 text-xs font-semibold transition-colors [&_svg]:size-3.5 sm:gap-2 sm:px-2 sm:text-[13px] sm:[&_svg]:size-4 ${
-                    active
-                      ? 'bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground'
-                      : 'text-muted-foreground hover:bg-secondary hover:text-foreground'
-                  }`}
-                >
-                  <Icon />
-                  <span className="truncate">{label}</span>
-                </Button>
-              );
-            })}
           </div>
         </div>
 
@@ -488,33 +481,29 @@ const AdminSection = () => {
           <motion.div
             initial={{ height: 0, opacity: 0 }}
             animate={{ height: 'auto', opacity: 1 }}
-            className="mb-4 space-y-4 border border-border bg-card p-4"
+            className="mb-3 border-b border-border pb-3"
           >
-            <p className="flex items-center gap-2 text-sm font-semibold">
-              <UserPlus className="h-4 w-4" /> {lang === 'en' ? 'Add client' : 'Добавить клиента'}
-            </p>
-            <div className="grid gap-3 lg:grid-cols-[repeat(3,minmax(0,1fr))_auto] lg:items-end">
-              <div className="space-y-1.5">
-                <Label htmlFor="new-client-name">{lang === 'en' ? 'Full name' : 'Имя и фамилия'}</Label>
-                <Input id="new-client-name" type="text" autoComplete="off"
+            <div className="grid gap-2 lg:grid-cols-[repeat(3,minmax(0,1fr))_auto] lg:items-end lg:gap-3">
+              <div className="space-y-1">
+                <Label htmlFor="new-client-name" className="text-xs font-normal text-muted-foreground">{lang === 'en' ? 'Full name' : 'Имя и фамилия'}</Label>
+                <Input id="new-client-name" type="text" autoComplete="off" className="h-10"
                   value={newClientName} onChange={(e) => setNewClientName(e.target.value)} />
               </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="new-client-email">Email</Label>
-                <Input id="new-client-email" type="email" inputMode="email" autoComplete="off"
+              <div className="space-y-1">
+                <Label htmlFor="new-client-email" className="text-xs font-normal text-muted-foreground">Email</Label>
+                <Input id="new-client-email" type="email" inputMode="email" autoComplete="off" className="h-10"
                   value={newClientEmail} onChange={(e) => setNewClientEmail(e.target.value)} />
               </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="new-client-phone">{lang === 'en' ? 'Phone number' : 'Номер телефона'}</Label>
-                <Input id="new-client-phone" type="tel" inputMode="tel" autoComplete="off"
+              <div className="space-y-1">
+                <Label htmlFor="new-client-phone" className="text-xs font-normal text-muted-foreground">{lang === 'en' ? 'Phone number' : 'Номер телефона'}</Label>
+                <Input id="new-client-phone" type="tel" inputMode="tel" autoComplete="off" className="h-10"
                   value={newClientPhone} onChange={(e) => setNewClientPhone(e.target.value)} />
               </div>
               <Button
                 onClick={inviteClient}
                 disabled={inviting || !newClientName.trim() || !newClientEmail.trim()}
-                className="w-full lg:w-auto"
+                className="h-10 w-full text-[13px] lg:w-auto"
               >
-                <Send />
                 {inviting
                   ? (lang === 'en' ? 'Sending...' : 'Отправка...')
                   : (lang === 'en' ? 'Send Invite' : 'Отправить приглашение')}
@@ -524,16 +513,12 @@ const AdminSection = () => {
         )}
 
         {loading ? (
-          <div className="space-y-1.5">
+          <div className="divide-y divide-border border-y border-border">
             {Array.from({ length: 5 }).map((_, index) => (
-              <div key={index} className="border border-border bg-card px-3 py-2.5">
-                <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-full bg-secondary/70 shrink-0" />
-                  <div className="flex-1 space-y-2">
-                    <div className="h-3.5 w-32 rounded-full bg-secondary/70" />
-                  </div>
-                  <div className="h-6 w-12 bg-secondary/60 shrink-0" />
-                </div>
+              <div key={index} className="flex h-11 items-center gap-3 px-2">
+                <div className="h-7 w-7 shrink-0 rounded-full bg-secondary/70" />
+                <div className="h-3 w-32 bg-secondary/70" />
+                <div className="ml-auto h-3 w-10 shrink-0 bg-secondary/60" />
               </div>
             ))}
           </div>
@@ -542,29 +527,29 @@ const AdminSection = () => {
         ) : (
           <>
           {/* Search, filters and list summary */}
-          <div className="mb-3 space-y-2.5 lg:flex lg:flex-wrap lg:items-center lg:gap-3 lg:space-y-0">
-            <div className="relative lg:w-80 lg:shrink-0">
+          <div className="mb-2 space-y-1.5 lg:flex lg:flex-wrap lg:items-center lg:gap-3 lg:space-y-0">
+            <div className="relative lg:w-72 lg:shrink-0">
               <Label htmlFor="client-search" className="sr-only">{lang === 'en' ? 'Search clients' : 'Поиск клиентов'}</Label>
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
               <Input
                 id="client-search"
                 type="text"
                 value={searchQuery}
                 onChange={e => setSearchQuery(e.target.value)}
                 placeholder={lang === 'en' ? 'Name, email or phone' : 'Имя, email или телефон'}
-                className="pl-10 pr-11"
+                className="h-10 pl-9 pr-10 lg:h-9"
               />
               {searchQuery && (
                 <button
                   onClick={() => setSearchQuery('')}
                   aria-label={lang === 'en' ? 'Clear search' : 'Очистить поиск'}
-                  className="absolute right-0 top-0 flex h-11 w-11 items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
+                  className="absolute right-0 top-0 flex h-10 w-10 items-center justify-center text-muted-foreground hover:text-foreground transition-colors lg:h-9"
                 >
                   <X className="h-4 w-4" />
                 </button>
               )}
             </div>
-            <div role="group" aria-label={lang === 'en' ? 'Client filter' : 'Фильтр клиентов'} className="flex flex-wrap items-center gap-1.5 lg:flex-1">
+            <div role="group" aria-label={lang === 'en' ? 'Client filter' : 'Фильтр клиентов'} className="flex flex-wrap items-center gap-0.5 lg:flex-1">
               {([
                 { key: 'all', label: lang === 'en' ? 'All' : 'Все' },
                 { key: 'active', label: lang === 'en' ? 'With pkg' : 'С пакетом' },
@@ -593,7 +578,7 @@ const AdminSection = () => {
                 )}
               </button>
             </div>
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 pl-2.5 lg:pl-0">
               <p className="text-xs tabular-nums text-muted-foreground" role="status">
                 {isFiltered
                   ? (lang === 'en' ? `${filteredClientOrder.length} found` : `Найдено: ${filteredClientOrder.length}`)
@@ -601,15 +586,14 @@ const AdminSection = () => {
               </p>
               <button
                 onClick={exportCsv}
-                className="ml-auto inline-flex h-9 items-center gap-1.5 px-2 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors"
+                className="ml-auto inline-flex h-9 items-center px-2 text-xs font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline transition-colors"
               >
-                <Download className="h-3.5 w-3.5" />
                 {lang === 'en' ? 'Export CSV' : 'Выгрузить CSV'}
               </button>
             </div>
           </div>
 
-          <Reorder.Group axis="y" values={clientOrder} onReorder={handleReorder} className="space-y-1.5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-2 lg:space-y-0 2xl:grid-cols-3">
+          <Reorder.Group axis="y" values={clientOrder} onReorder={handleReorder} className="border-t border-border lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-8 2xl:grid-cols-3">
             {filteredClientOrder.map((userId) => {
               const client = clients.find(c => c.user_id === userId);
               if (!client) return null;
@@ -619,47 +603,58 @@ const AdminSection = () => {
               return (
                 <DraggableClientRow key={userId} value={userId} disabled={isOpen} className={isOpen ? 'lg:col-span-2 2xl:col-span-3' : undefined}>
                 {(dragHandle) => (
-                <div data-open={isOpen} className={`overflow-hidden border bg-card transition-colors ${isOpen ? 'border-foreground' : 'border-border hover:border-foreground/40'}`}>
-                  <div className={`flex min-h-[52px] w-full items-center gap-2 py-1.5 pl-1 pr-3 ${isOpen ? 'border-l-[3px] border-foreground bg-secondary/70' : 'border-l-[3px] border-transparent'}`}>
-                     <div onPointerDown={dragHandle.onPointerDown} className="flex h-10 w-6 shrink-0 touch-none items-center justify-center">
-                       <GripVertical className="w-3.5 h-3.5 text-muted-foreground/70 shrink-0 cursor-grab active:cursor-grabbing" />
+                <div data-open={isOpen} className={`border-b transition-colors ${isOpen ? 'border-foreground bg-card shadow-[inset_2px_0_0_hsl(var(--foreground))]' : 'border-border hover:bg-secondary/40'}`}>
+                  <div className="flex min-h-11 w-full items-center gap-2 pr-2">
+                     <div onPointerDown={dragHandle.onPointerDown} className="flex h-11 w-6 shrink-0 touch-none items-center justify-center">
+                       <GripVertical className="h-3.5 w-3.5 shrink-0 cursor-grab text-muted-foreground/60 active:cursor-grabbing" />
                      </div>
                      {(() => {
                        const tier = tiersByUser[client.user_id] || null;
                        return (
-                         <div className="relative w-8 h-8 shrink-0">
+                         <div className="relative h-7 w-7 shrink-0">
                            {client.avatar_url ? (
                              <StoredAvatarImg
                                url={client.avatar_url}
                                alt={client.full_name}
-                               className="w-8 h-8 rounded-full object-cover"
+                               className="h-7 w-7 rounded-full object-cover"
                              />
                            ) : (
-                             <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center">
-                               <span className="text-[10px] font-bold text-primary">
+                             <div className="flex h-7 w-7 items-center justify-center rounded-full bg-secondary">
+                               <span className="text-[10px] font-semibold text-foreground">
                                  {client.full_name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase()}
                                </span>
                              </div>
                            )}
-                           <AvatarTierBadge tier={tier} size={14} />
+                           <AvatarTierBadge tier={tier} size={12} />
                          </div>
                        );
                      })()}
                      <button
                        onClick={() => setSelectedClient(isOpen ? null : client.user_id)}
                        aria-expanded={isOpen}
-                       className="flex min-h-10 min-w-0 flex-1 items-center justify-between text-left"
+                       className="flex min-h-11 min-w-0 flex-1 items-center justify-between text-left"
                      >
-                         <p className={`min-w-0 truncate text-sm ${isOpen ? 'font-bold' : 'font-semibold'}`}>{client.full_name}</p>
-                        <div className="flex items-center gap-1.5 shrink-0 ml-2">
+                         <p className={`min-w-0 truncate ${isOpen ? 'font-heading text-[15px] font-bold tracking-tight' : 'text-[13px] font-medium'}`}>{client.full_name}</p>
+                        <div className="ml-3 flex shrink-0 items-center gap-2">
+                          {isOpen && (
+                            <span className="text-xs text-muted-foreground" data-testid="client-status">
+                              {client.archived_at
+                                ? (lang === 'en' ? 'Archived' : 'В архиве')
+                                : (memberships[client.user_id] || []).some(m => unlimitedState(m) === 'active')
+                                  ? (lang === 'en' ? 'Unlimited' : 'Безлимит')
+                                  : clientPkgs.some(p => p.is_active)
+                                    ? (lang === 'en' ? 'Active' : 'Активен')
+                                    : (lang === 'en' ? 'No package' : 'Без пакета')}
+                            </span>
+                          )}
                           {client.nutrition_goal === 'muscle_gain' ? (
                             <span title={lang === 'en' ? 'Plan: Muscle gain' : 'План: Набор мышц'}
-                              className="shrink-0 w-6 h-6 flex items-center justify-center rounded-full bg-primary/10 text-[11px]">
+                              className="shrink-0 text-[11px] leading-none">
                               💪
                             </span>
                           ) : (
                             <span title={lang === 'en' ? 'Plan: Fat loss' : 'План: Снижение веса'}
-                              className="shrink-0 w-6 h-6 flex items-center justify-center rounded-full bg-secondary text-[11px]">
+                              className="shrink-0 text-[11px] leading-none">
                               🔥
                             </span>
                           )}
@@ -724,7 +719,7 @@ const AdminSection = () => {
                               </span>
                             );
                           })()}
-                          <ChevronDown className={`h-4 w-4 text-muted-foreground transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+                          <ChevronDown className={`h-3.5 w-3.5 text-muted-foreground transition-transform ${isOpen ? 'rotate-180' : ''}`} />
                       </div>
                     </button>
                   </div>

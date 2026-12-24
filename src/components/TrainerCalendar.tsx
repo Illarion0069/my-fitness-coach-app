@@ -648,13 +648,13 @@ const TrainerCalendar = ({ lang, clients, onSessionChange }: Props) => {
 
           <div className="min-w-0 flex-1 text-center">
             <p className={`text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground ${wideCalendar ? "hidden" : ""}`}>{lang === 'en' ? 'Selected day' : 'Выбранный день'}</p>
-            <p className={`mt-0.5 truncate font-heading text-lg font-bold capitalize leading-tight tabular-nums ${wideCalendar ? "hidden" : ""}`}>{format(selectedDate, 'EEEE, d MMMM', { locale })}</p>
-            <p className={`font-heading text-xl font-bold capitalize leading-tight tabular-nums ${wideCalendar ? "" : "hidden"}`}>{calendarView === 'week' ? `${format(weekDays[0], 'd MMM', { locale })} — ${format(weekDays[6], 'd MMM yyyy', { locale })}` : format(selectedDate, 'EEEE, d MMMM', { locale })}</p>
+            <p className={`truncate font-heading text-base font-bold capitalize leading-tight tabular-nums ${wideCalendar ? "hidden" : ""}`}>{format(selectedDate, 'EEEE, d MMMM', { locale })}</p>
+            <p className={`font-heading text-base font-bold capitalize leading-tight tabular-nums ${wideCalendar ? "" : "hidden"}`}>{calendarView === 'week' ? `${format(weekDays[0], 'd MMM', { locale })} — ${format(weekDays[6], 'd MMM yyyy', { locale })}` : format(selectedDate, 'EEEE, d MMMM', { locale })}</p>
             {!isSameDay(selectedDate, new Date()) && (
               <button
                 type="button"
                 onClick={() => setSelectedDate(new Date())}
-                className="mt-1.5 inline-flex h-7 items-center border border-border px-2.5 text-[11px] font-semibold text-foreground hover:border-foreground transition-colors"
+                className="mt-0.5 inline-flex h-7 items-center text-[11px] font-semibold text-foreground underline underline-offset-4 hover:text-muted-foreground transition-colors"
               >
                 {lang === 'en' ? 'Today' : 'Сегодня'}
               </button>
@@ -680,7 +680,7 @@ const TrainerCalendar = ({ lang, clients, onSessionChange }: Props) => {
                 key={date.toISOString()}
                 type="button"
                 onClick={() => setSelectedDate(date)}
-                className={`relative min-h-[52px] border px-1 py-1.5 text-center transition-colors ${
+                className={`relative min-h-11 border px-1 py-1 text-center transition-colors ${
                   active
                     ? 'border-primary bg-primary text-primary-foreground'
                     : isCurrentDay
@@ -695,7 +695,7 @@ const TrainerCalendar = ({ lang, clients, onSessionChange }: Props) => {
                 <p className={`text-[10px] font-semibold uppercase tracking-wide ${active ? 'text-primary-foreground/80' : isCurrentDay ? 'text-primary' : isBlocked ? 'text-destructive/70' : 'text-muted-foreground'}`}>
                   {dayNames[date.getDay()]}
                 </p>
-                <p className={`text-base font-semibold leading-tight tabular-nums ${isBlocked && !active ? 'line-through' : ''}`}>{format(date, 'd')}</p>
+                <p className={`text-sm font-semibold leading-tight tabular-nums ${isBlocked && !active ? 'line-through' : ''}`}>{format(date, 'd')}</p>
               </button>
             );
           })}
@@ -704,7 +704,7 @@ const TrainerCalendar = ({ lang, clients, onSessionChange }: Props) => {
       </div>
 
       {(isDayOff || isBlockedDate) && (
-        <div className="flex items-center justify-between gap-3 border border-border bg-secondary/40 px-4 py-3">
+        <div className="flex items-center justify-between gap-3 border-y border-border py-2">
           <span className="text-sm text-muted-foreground">
             {isBlockedDate
               ? (lang === 'en' ? 'This day is closed' : 'Этот день закрыт')
@@ -714,7 +714,7 @@ const TrainerCalendar = ({ lang, clients, onSessionChange }: Props) => {
           {isBlockedDate && (
             <button
               onClick={toggleBlockedDate}
-              className="inline-flex h-9 shrink-0 items-center border border-foreground px-3 text-xs font-semibold text-foreground hover:bg-foreground hover:text-background transition-colors"
+              className="inline-flex h-9 shrink-0 items-center border border-border px-3 text-xs font-semibold text-foreground hover:border-foreground transition-colors"
             >
               {lang === 'en' ? 'Open' : 'Открыть'}
             </button>
@@ -736,7 +736,7 @@ const TrainerCalendar = ({ lang, clients, onSessionChange }: Props) => {
           {!isBlockedDate && (
             <button
               onClick={toggleBlockedDate}
-              className="inline-flex h-9 shrink-0 items-center gap-1.5 border border-border px-3 text-xs font-semibold text-muted-foreground hover:border-destructive/50 hover:bg-destructive/10 hover:text-destructive transition-colors"
+              className="inline-flex h-9 shrink-0 items-center gap-1.5 px-2 text-xs font-medium text-muted-foreground hover:text-destructive transition-colors"
             >
               <Ban className="h-3.5 w-3.5" />
               {lang === 'en' ? 'Close day' : 'Закрыть день'}

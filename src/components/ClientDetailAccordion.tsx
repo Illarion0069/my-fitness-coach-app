@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Package, CalendarDays, Ruler, Activity, ClipboardCheck, Send, Plus, Minus, Trash2, Save, KeyRound, Loader2, UtensilsCrossed, Phone, Mail, User, Archive, ArchiveRestore, Sparkles, MoreHorizontal, ChevronDown, LogIn, AlertTriangle } from 'lucide-react';
+import { Plus, Minus, Trash2, Loader2, ArchiveRestore, ChevronDown } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import ClientSchedule from './ClientSchedule';
@@ -56,26 +56,35 @@ interface Props {
 
 type TabId = 'overview' | 'nutrition' | 'schedule' | 'body' | 'ledger' | 'tests' | 'info';
 
-// Primary tabs — always visible, daily-use for trainer
-const primaryTabs: { id: TabId; icon: React.ReactNode; labelEn: string; labelRu: string }[] = [
-  { id: 'overview', icon: <Package />, labelEn: 'Overview', labelRu: 'Главное' },
-  { id: 'info', icon: <User />, labelEn: 'Profile', labelRu: 'Анкета' },
-  { id: 'nutrition', icon: <UtensilsCrossed />, labelEn: 'Food', labelRu: 'Питание' },
-  { id: 'body', icon: <Ruler />, labelEn: 'Body', labelRu: 'Замеры' },
+// Primary sections — always visible, daily-use for trainer
+const primaryTabs: { id: TabId; labelEn: string; labelRu: string }[] = [
+  { id: 'overview', labelEn: 'Overview', labelRu: 'Главное' },
+  { id: 'info', labelEn: 'Profile', labelRu: 'Анкета' },
+  { id: 'nutrition', labelEn: 'Food', labelRu: 'Питание' },
+  { id: 'body', labelEn: 'Body', labelRu: 'Замеры' },
 ];
 
 // Secondary — under "More" on narrow screens, inline on wide ones
-const moreTabs: { id: TabId; icon: React.ReactNode; labelEn: string; labelRu: string }[] = [
-  { id: 'schedule', icon: <CalendarDays />, labelEn: 'Schedule', labelRu: 'Расписание' },
-  { id: 'ledger', icon: <Activity />, labelEn: 'Session history', labelRu: 'История списаний' },
-  { id: 'tests', icon: <ClipboardCheck />, labelEn: 'Tests', labelRu: 'Тесты' },
+const moreTabs: { id: TabId; labelEn: string; labelRu: string }[] = [
+  { id: 'schedule', labelEn: 'Schedule', labelRu: 'Расписание' },
+  { id: 'ledger', labelEn: 'Session history', labelRu: 'История списаний' },
+  { id: 'tests', labelEn: 'Tests', labelRu: 'Тесты' },
 ];
 
-const sectionTitle = 'text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground';
-const tabTone = (active: boolean) => active
-  ? 'bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground'
-  : 'text-muted-foreground hover:bg-secondary hover:text-foreground';
-
+// Client sheet vocabulary: text navigation with an ink underline, hairline rows, no nested panels.
+const navItem = (active: boolean) =>
+  `relative h-10 shrink-0 items-center whitespace-nowrap px-1.5 text-[13px] transition-colors after:absolute after:inset-x-1.5 after:-bottom-px after:h-0.5 ${
+    active ? 'font-semibold text-foreground after:bg-foreground' : 'font-medium text-muted-foreground hover:text-foreground'
+  }`;
+const propRow = 'grid grid-cols-[4.75rem_minmax(0,1fr)] items-center';
+const propLabel = 'text-xs font-normal text-muted-foreground';
+// 16px on phones keeps iOS from zooming into the field
+const propInput = 'h-11 rounded-none border-0 bg-transparent px-2 text-base text-foreground placeholder:text-muted-foreground/70 focus-visible:bg-secondary/60 focus-visible:shadow-[inset_0_-2px_0_hsl(var(--foreground))] focus-visible:ring-0 focus-visible:ring-offset-0 md:text-sm lg:h-10';
+const disclosure = 'flex h-10 w-full items-center justify-between gap-3 text-left text-[13px] font-medium text-foreground';
+const quietBtn = 'inline-flex h-11 shrink-0 items-center justify-center gap-1.5 border border-border px-3 text-[13px] font-semibold text-foreground transition-colors hover:border-foreground disabled:opacity-50 lg:h-9';
+const inlineField = 'flex h-11 min-w-0 flex-1 cursor-text items-center gap-2 border border-input px-2.5 transition-colors focus-within:border-foreground focus-within:shadow-[inset_0_-1px_0_hsl(var(--foreground))] lg:h-9';
+const inlineInput = 'w-full min-w-0 bg-transparent text-right text-base tabular-nums text-foreground outline-none [appearance:textfield] disabled:cursor-not-allowed md:text-sm [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none';
+const dangerRow = 'flex flex-col gap-2 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-6';
 
 const ClientDetailAccordion = ({
   client,
@@ -106,6 +115,8 @@ const ClientDetailAccordion = ({
     return () => window.cancelAnimationFrame(frame);
   }, [moreOpen]);
   const [quickBodyOpen, setQuickBodyOpen] = useState(false);
+  const [accessOpen, setAccessOpen] = useState(false);
+  const [dangerOpen, setDangerOpen] = useState(false);
   const [newPkgName, setNewPkgName] = useState('');
   const [newPkgPrice, setNewPkgPrice] = useState('');
   const newPkgUnlimited = isUnlimitedPrice(newPkgPrice.trim() ? Number(newPkgPrice) : null);
@@ -351,151 +362,146 @@ const ClientDetailAccordion = ({
       case 'info': {
         const fieldId = (name: string) => `client-${client.user_id}-${name}`;
         const dateLocale = lang === 'en' ? 'en-GB' : 'ru-RU';
+        const canArchive = !client.archived_at && !!onArchiveClient;
+        const showDanger = canArchive || !!onDeleteClient || !!client.archived_at;
         return (
-          <div className="space-y-7">
-            {/* Contacts */}
-            <section aria-labelledby={fieldId('contacts')} className="space-y-4">
-              <div className="space-y-1">
-                <h3 id={fieldId('contacts')} className={sectionTitle}>{lang === 'en' ? 'Contacts' : 'Контакты'}</h3>
-                <p className="text-xs text-muted-foreground">
-                  {lang === 'en' ? 'The name is shown in the calendar and in emails to the client.' : 'Имя показывается в календаре и в письмах клиенту.'}
-                </p>
-              </div>
-              <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-                <div className="space-y-1.5 md:col-span-2 xl:col-span-1">
-                  <Label htmlFor={fieldId('name')}>{lang === 'en' ? 'Full name' : 'Имя и фамилия'}</Label>
-                  <Input id={fieldId('name')} autoComplete="off" value={editName} onChange={(e) => setEditName(e.target.value)} />
+          <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-10">
+            {/* Contacts — property inspector: label left, editable value right */}
+            <section aria-label={lang === 'en' ? 'Contacts' : 'Контакты'}>
+              <div className="divide-y divide-border border-b border-border">
+                <div className={propRow}>
+                  <Label htmlFor={fieldId('name')} className={propLabel}>{lang === 'en' ? 'Name' : 'Имя'}</Label>
+                  <Input id={fieldId('name')} autoComplete="off" value={editName} onChange={(e) => setEditName(e.target.value)} className={propInput} />
                 </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor={fieldId('phone')}>{lang === 'en' ? 'Phone' : 'Телефон'}</Label>
-                  <Input id={fieldId('phone')} type="tel" inputMode="tel" autoComplete="off" value={editPhone} onChange={(e) => setEditPhone(e.target.value)} />
+                <div className={propRow}>
+                  <Label htmlFor={fieldId('phone')} className={propLabel}>{lang === 'en' ? 'Phone' : 'Телефон'}</Label>
+                  <Input id={fieldId('phone')} type="tel" inputMode="tel" autoComplete="off" value={editPhone} onChange={(e) => setEditPhone(e.target.value)} className={`${propInput} tabular-nums`} />
                 </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor={fieldId('email')}>Email</Label>
-                  <Input id={fieldId('email')} type="email" inputMode="email" autoComplete="off" aria-describedby={fieldId('email-hint')}
-                    value={editEmail} onChange={(e) => setEditEmail(e.target.value)} />
-                  <p id={fieldId('email-hint')} className="text-xs text-muted-foreground">
+                <div className={propRow}>
+                  <Label htmlFor={fieldId('email')} className={propLabel}>Email</Label>
+                  <Input id={fieldId('email')} type="email" inputMode="email" autoComplete="off" autoCapitalize="none" spellCheck={false}
+                    aria-describedby={fieldId('email-hint')} title={editEmail}
+                    placeholder={lang === 'en' ? 'for notifications and sign-in' : 'для уведомлений и входа'}
+                    value={editEmail} onChange={(e) => setEditEmail(e.target.value)}
+                    className={`${propInput} text-ellipsis max-md:[&:not(:focus)]:text-[13px]`} />
+                  <span id={fieldId('email-hint')} className="sr-only">
                     {lang === 'en' ? 'For notifications and password recovery' : 'Для уведомлений и восстановления пароля'}
-                  </p>
+                  </span>
                 </div>
               </div>
-              <div className="flex flex-col gap-2 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between">
-                <p role="status" className={`flex items-center gap-2 text-xs ${profileDirty ? 'font-semibold text-foreground' : 'text-muted-foreground'}`}>
-                  <span aria-hidden className={`h-1.5 w-1.5 rounded-full ${profileDirty ? 'bg-warning' : 'bg-border'}`} />
-                  {profileDirty
-                    ? (lang === 'en' ? 'Unsaved changes' : 'Есть несохранённые изменения')
-                    : (lang === 'en' ? 'No changes to save' : 'Изменений нет')}
+              <div className="flex h-12 items-center justify-between gap-3">
+                <p role="status" className={`flex min-w-0 items-center gap-2 text-xs ${profileDirty ? 'font-semibold text-foreground' : 'text-muted-foreground'}`}>
+                  <span aria-hidden className={`h-1.5 w-1.5 shrink-0 rounded-full ${profileDirty ? 'bg-warning' : 'bg-border'}`} />
+                  <span className="truncate">
+                    {profileDirty
+                      ? (lang === 'en' ? 'Unsaved changes' : 'Не сохранено')
+                      : (lang === 'en' ? 'Saved' : 'Сохранено')}
+                  </span>
                 </p>
-                <Button onClick={saveProfile} disabled={!profileDirty || savingProfile} className="w-full sm:w-auto sm:min-w-44">
-                  {savingProfile ? <Loader2 className="animate-spin" /> : <Save />}
-                  {lang === 'en' ? 'Save profile' : 'Сохранить анкету'}
+                <Button size="sm" onClick={saveProfile} disabled={!profileDirty || savingProfile} className="h-10 min-w-28 px-4 text-[13px] lg:h-9">
+                  {savingProfile && <Loader2 className="animate-spin" />}
+                  {lang === 'en' ? 'Save' : 'Сохранить'}
                 </Button>
               </div>
             </section>
 
-            {/* Sign-in help */}
-            <section aria-labelledby={fieldId('access')} className="space-y-3 border-t border-border pt-5">
-              <div className="space-y-1">
-                <h3 id={fieldId('access')} className={sectionTitle}>{lang === 'en' ? 'Sign-in' : 'Вход в аккаунт'}</h3>
-                <p className="text-xs text-muted-foreground">
-                  {lang === 'en' ? 'Help the client get back in: a one-time link or a new password.' : 'Помогите клиенту войти: одноразовая ссылка или новый пароль.'}
-                </p>
-              </div>
-              {!showResetPw ? (
-                <div className="grid gap-2 sm:grid-cols-2 xl:max-w-xl">
-                  <Button variant="outline" onClick={handleLoginLink} disabled={creatingLink}>
-                    {creatingLink ? <Loader2 className="animate-spin" /> : <LogIn />}
-                    {lang === 'en' ? 'Send sign-in link' : 'Ссылка для входа'}
-                  </Button>
-                  <Button variant="outline" onClick={() => setShowResetPw(true)}>
-                    <KeyRound />
-                    {lang === 'en' ? 'Reset password' : 'Сбросить пароль'}
-                  </Button>
-                </div>
-              ) : (
-                <div className="space-y-1.5 xl:max-w-xl">
-                  <Label htmlFor={fieldId('password')}>{lang === 'en' ? 'New password' : 'Новый пароль'}</Label>
-                  <div className="flex flex-col gap-2 sm:flex-row">
-                    <Input id={fieldId('password')} type="text" autoComplete="off" aria-describedby={fieldId('password-hint')}
-                      value={resetPw} onChange={(e) => setResetPw(e.target.value)} className="sm:flex-1" />
-                    <div className="grid grid-cols-2 gap-2 sm:flex">
-                      <Button onClick={handleResetPassword} disabled={resettingPw}>
-                        {resettingPw ? <Loader2 className="animate-spin" /> : (lang === 'en' ? 'Set password' : 'Установить')}
-                      </Button>
-                      <Button variant="ghost" onClick={() => { setShowResetPw(false); setResetPw(''); }}>
-                        {lang === 'en' ? 'Cancel' : 'Отмена'}
-                      </Button>
-                    </div>
-                  </div>
-                  <p id={fieldId('password-hint')} className="text-xs text-muted-foreground">
-                    {lang === 'en' ? 'At least 8 characters' : 'Минимум 8 символов'}
-                  </p>
-                </div>
-              )}
-            </section>
-
-            {/* Notifications live in the "Overview" tab to avoid accidental sends */}
-
-            {/* Archive status (when archived) */}
-            {client.archived_at && (
-              <section aria-labelledby={fieldId('status')} className="space-y-3 border-t border-border pt-5">
-                <h3 id={fieldId('status')} className={`${sectionTitle} flex items-center gap-1.5`}>
-                  <Archive className="h-3.5 w-3.5" />
-                  {lang === 'en' ? 'In archive' : 'В архиве'}
-                </h3>
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="space-y-1 text-sm">
-                    <p className="tabular-nums">
-                      {lang === 'en' ? 'Since' : 'С'} {new Date(client.archived_at).toLocaleDateString(dateLocale)}
-                    </p>
-                    {client.reactivation_sent_at && (
-                      <p className="flex items-center gap-1.5 text-xs font-semibold tabular-nums">
-                        <Sparkles className="h-3.5 w-3.5" />
-                        {lang === 'en' ? 'Offer sent' : 'Предложение отправлено'} {new Date(client.reactivation_sent_at).toLocaleDateString(dateLocale)}
-                      </p>
+            {/* Secondary: collapsed by default, warnings stay visible once opened */}
+            <div className="divide-y divide-border border-t border-border lg:border-t-0">
+              <section>
+                <button type="button" onClick={() => setAccessOpen(v => !v)} aria-expanded={accessOpen} aria-controls={fieldId('access')} className={disclosure}>
+                  {lang === 'en' ? 'Sign-in' : 'Вход в аккаунт'}
+                  <ChevronDown className={`h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform ${accessOpen ? 'rotate-180' : ''}`} />
+                </button>
+                {accessOpen && (
+                  <div id={fieldId('access')} className="pb-3">
+                    {!showResetPw ? (
+                      <div className="flex flex-wrap gap-2">
+                        <button type="button" onClick={handleLoginLink} disabled={creatingLink} className={quietBtn}>
+                          {creatingLink && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                          {lang === 'en' ? 'Send sign-in link' : 'Ссылка для входа'}
+                        </button>
+                        <button type="button" onClick={() => setShowResetPw(true)} className={quietBtn}>
+                          {lang === 'en' ? 'Reset password' : 'Сбросить пароль'}
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="space-y-2">
+                        <div className={`${propRow} border-b border-border`}>
+                          <Label htmlFor={fieldId('password')} className={propLabel}>{lang === 'en' ? 'Password' : 'Пароль'}</Label>
+                          <Input id={fieldId('password')} type="text" autoComplete="off" autoCapitalize="none" spellCheck={false}
+                            aria-describedby={fieldId('password-hint')}
+                            placeholder={lang === 'en' ? 'new, at least 8 characters' : 'новый, минимум 8 символов'}
+                            value={resetPw} onChange={(e) => setResetPw(e.target.value)} className={propInput} />
+                          <span id={fieldId('password-hint')} className="sr-only">{lang === 'en' ? 'At least 8 characters' : 'Минимум 8 символов'}</span>
+                        </div>
+                        <div className="flex gap-2">
+                          <Button size="sm" onClick={handleResetPassword} disabled={resettingPw} className="h-11 px-4 text-[13px] lg:h-9">
+                            {resettingPw ? <Loader2 className="animate-spin" /> : (lang === 'en' ? 'Set password' : 'Установить')}
+                          </Button>
+                          <button type="button" onClick={() => { setShowResetPw(false); setResetPw(''); }} className={quietBtn}>
+                            {lang === 'en' ? 'Cancel' : 'Отмена'}
+                          </button>
+                        </div>
+                      </div>
                     )}
                   </div>
-                  {onUnarchiveClient && (
-                    <Button variant="outline" onClick={onUnarchiveClient} className="w-full sm:w-auto">
-                      <ArchiveRestore />
-                      {lang === 'en' ? 'Restore to active' : 'Вернуть в активные'}
-                    </Button>
-                  )}
-                </div>
+                )}
               </section>
-            )}
 
-            {/* Danger zone — kept apart from everyday editing */}
-            {((!client.archived_at && onArchiveClient) || onDeleteClient) && (
-              <section aria-labelledby={fieldId('danger')} className="space-y-4 border border-destructive/40 p-4">
-                <h3 id={fieldId('danger')} className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-destructive">
-                  <AlertTriangle className="h-3.5 w-3.5" />
-                  {lang === 'en' ? 'Danger zone' : 'Опасные действия'}
-                </h3>
-                {!client.archived_at && onArchiveClient && (
-                  <div className="grid gap-2 md:grid-cols-[minmax(0,1fr)_15rem] md:items-center md:gap-6">
-                    <div className="space-y-0.5">
-                      <p className="text-sm font-semibold">{lang === 'en' ? 'Move to archive' : 'Перенести в архив'}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {lang === 'en' ? 'Hidden from the active list, all data is kept. Can be restored.' : 'Скроется из активных, данные сохранятся. Можно вернуть.'}
-                      </p>
+              {showDanger && (
+                <section>
+                  <button type="button" onClick={() => setDangerOpen(v => !v)} aria-expanded={dangerOpen} aria-controls={fieldId('danger')} className={disclosure}>
+                    <span className="min-w-0 truncate">
+                      {lang === 'en' ? 'Archive and deletion' : 'Архив и удаление'}
+                      {client.archived_at && (
+                        <span className="ml-2 font-normal tabular-nums text-muted-foreground">
+                          {lang === 'en' ? 'archived since' : 'в архиве с'} {new Date(client.archived_at).toLocaleDateString(dateLocale)}
+                        </span>
+                      )}
+                    </span>
+                    <ChevronDown className={`h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform ${dangerOpen ? 'rotate-180' : ''}`} />
+                  </button>
+                  {dangerOpen && (
+                    <div id={fieldId('danger')} className="divide-y divide-border/70 pb-1">
+                      {client.archived_at && (
+                        <div className={dangerRow}>
+                          <p className="text-xs tabular-nums text-muted-foreground">
+                            {lang === 'en' ? 'In archive since' : 'В архиве с'} {new Date(client.archived_at).toLocaleDateString(dateLocale)}
+                            {client.reactivation_sent_at && (
+                              <span className="block font-semibold text-foreground">
+                                {lang === 'en' ? 'Offer sent' : 'Предложение отправлено'} {new Date(client.reactivation_sent_at).toLocaleDateString(dateLocale)}
+                              </span>
+                            )}
+                          </p>
+                          {onUnarchiveClient && (
+                            <button type="button" onClick={onUnarchiveClient} className={`${quietBtn} w-full sm:w-auto`}>
+                              <ArchiveRestore className="h-3.5 w-3.5" />
+                              {lang === 'en' ? 'Restore to active' : 'Вернуть в активные'}
+                            </button>
+                          )}
+                        </div>
+                      )}
+                      {canArchive && (
+                        <div className={dangerRow}>
+                          <p className="text-xs text-muted-foreground">
+                            {lang === 'en' ? 'Hidden from the active list, all data is kept. Can be restored.' : 'Скроется из активных, данные сохранятся. Можно вернуть.'}
+                          </p>
+                          <ArchiveClientButton onArchive={onArchiveClient!} lang={lang} />
+                        </div>
+                      )}
+                      {onDeleteClient && (
+                        <div className={dangerRow}>
+                          <p className="text-xs font-medium text-destructive">
+                            {lang === 'en' ? 'Removes the account and its data. This cannot be undone.' : 'Удаляет аккаунт и его данные. Отменить нельзя.'}
+                          </p>
+                          <DeleteClientButton onDeleteClient={onDeleteClient} lang={lang} />
+                        </div>
+                      )}
                     </div>
-                    <ArchiveClientButton onArchive={onArchiveClient} lang={lang} />
-                  </div>
-                )}
-                {onDeleteClient && (
-                  <div className={`grid gap-2 md:grid-cols-[minmax(0,1fr)_15rem] md:items-center md:gap-6 ${!client.archived_at && onArchiveClient ? 'border-t border-destructive/20 pt-4' : ''}`}>
-                    <div className="space-y-0.5">
-                      <p className="text-sm font-semibold">{lang === 'en' ? 'Delete client' : 'Удалить клиента'}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {lang === 'en' ? 'Removes the account and its data. This cannot be undone.' : 'Удаляет аккаунт и его данные. Отменить нельзя.'}
-                      </p>
-                    </div>
-                    <DeleteClientButton onDeleteClient={onDeleteClient} lang={lang} />
-                  </div>
-                )}
-              </section>
-            )}
+                  )}
+                </section>
+              )}
+            </div>
           </div>
         );
       }
@@ -507,105 +513,98 @@ const ClientDetailAccordion = ({
         const latestPkg = sortedPkgs[0];
         const debt = latestPkg ? Math.max(0, latestPkg.used_sessions - latestPkg.total_sessions) : 0;
         const activePkg = sortedPkgs.find(p => p.is_active) || sortedPkgs[0];
+        const contactLine = [client.phone, realClientEmail].filter(Boolean).join(' · ');
         return (
-          <div className="space-y-5">
-            {/* Contact strip — compact */}
-            {(realClientEmail || client.phone) && (
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-                {realClientEmail && <span className="flex min-w-0 items-center gap-1.5"><Mail className="h-3.5 w-3.5 shrink-0" /><span className="truncate">{realClientEmail}</span></span>}
-                {client.phone && <span className="flex items-center gap-1.5 tabular-nums"><Phone className="h-3.5 w-3.5 shrink-0" />{client.phone}</span>}
-              </div>
-            )}
-
-            <UnlimitedMembershipPanel
-              userId={client.user_id}
-              memberships={memberships}
-              lang={lang}
-              onChange={onSessionChange}
-            />
-
-            {/* PACKAGE — primary action zone */}
-            <div className="space-y-3 lg:max-w-2xl">
-              <p className={sectionTitle}>
-                {lang === 'en' ? 'Package' : 'Пакет'}
-              </p>
-              {debt > 0 && (
-                <div className="border border-destructive/30 bg-destructive/10 px-3 py-2">
-                  <p className="text-xs font-bold text-destructive tabular-nums">
-                    −{debt} {lang === 'en' ? `session${debt > 1 ? 's' : ''}` : 'занятий'}
-                    <span className="font-normal text-destructive/80 ml-1">
-                      {lang === 'en' ? '· auto-deducts on next pkg' : '· спишется при новом'}
-                    </span>
-                  </p>
-                </div>
-              )}
+          <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-10">
+            {/* View: one package summary, no nested panels */}
+            <div className="space-y-2.5">
+              <UnlimitedMembershipPanel
+                userId={client.user_id}
+                memberships={memberships}
+                lang={lang}
+                onChange={onSessionChange}
+              />
               {activePkg ? (
-                <div className="border border-border bg-secondary/40 p-3">
-                  <div className="flex items-center justify-between gap-3 mb-2.5">
-                    <div className="min-w-0">
-                      <p className="text-sm font-semibold truncate">{activePkg.package_name}</p>
-                      {activePkg.price_paid != null && (
-                        <p className="text-xs text-muted-foreground tabular-nums">€{activePkg.price_paid}</p>
-                      )}
-                    </div>
-                    <div className="flex items-center gap-2 shrink-0">
-                      <p className="text-right leading-tight">
-                        <span className="block text-base font-bold tabular-nums text-foreground">{activePkg.used_sessions}<span className="text-muted-foreground font-normal">/{activePkg.total_sessions}</span></span>
-                        <span className="block text-[10px] text-muted-foreground">{lang === 'en' ? 'used' : 'использовано'}</span>
-                      </p>
-                      <button
-                        onClick={() => onDeletePackage(activePkg.id)}
-                        className="flex h-10 w-10 items-center justify-center text-destructive hover:bg-destructive/10 transition-colors"
-                        aria-label={lang === 'en' ? 'Delete package' : 'Удалить пакет'}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    </div>
+                <div data-testid="package-summary">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <p className="font-heading leading-none tabular-nums">
+                      <span className="text-[28px] font-extrabold tracking-tight">{activePkg.total_sessions - activePkg.used_sessions}</span>
+                      <span className="text-sm font-semibold text-muted-foreground"> / {activePkg.total_sessions} {lang === 'en' ? 'left' : 'осталось'}</span>
+                    </p>
+                    <p className="shrink-0 text-xs tabular-nums text-muted-foreground">
+                      {lang === 'en' ? 'used' : 'использовано'} <span className="font-semibold text-foreground">{activePkg.used_sessions}</span>
+                    </p>
                   </div>
-                  <div className="h-1.5 bg-secondary rounded-full overflow-hidden mb-3">
-                    <div className="h-full bg-primary rounded-full transition-all"
+                  <div className="mt-2 h-0.5 bg-border" aria-hidden>
+                    <div className="h-full bg-foreground transition-all"
                       style={{ width: `${Math.max(0, Math.min(100, ((activePkg.total_sessions - activePkg.used_sessions) / activePkg.total_sessions) * 100))}%` }} />
                   </div>
-                  <div className="flex items-center gap-2">
-                    <button onClick={() => onAddSession(activePkg.id, 1)}
-                      aria-label={lang === 'en' ? 'Return one session' : 'Вернуть одно занятие'}
-                      className="flex h-11 flex-1 items-center justify-center gap-1 border border-foreground text-foreground hover:bg-foreground hover:text-background transition-colors">
-                      <Plus className="w-4 h-4" />
-                    </button>
-                    <button onClick={() => onAddSession(activePkg.id, -1)}
-                      aria-label={lang === 'en' ? 'Deduct one session' : 'Списать одно занятие'}
-                      className="flex h-11 flex-1 items-center justify-center gap-1 border border-border bg-background text-foreground hover:bg-secondary transition-colors">
-                      <Minus className="w-4 h-4" />
-                    </button>
-                    <ConfirmSendButton
-                      onSend={onSendRemaining}
-                      lang={lang}
-                      label={lang === 'en' ? 'Send' : 'Отчёт'}
-                      confirmLabel={lang === 'en' ? 'Send "remaining sessions"?' : 'Отправить «остаток занятий»?'}
-                      className="flex h-11 items-center gap-1.5 border border-border px-3 text-xs font-semibold text-foreground hover:bg-secondary transition-colors"
-                    />
-
-                  </div>
+                  <p className="mt-1.5 truncate text-xs tabular-nums text-muted-foreground">
+                    {activePkg.package_name}{activePkg.price_paid != null ? ` · €${activePkg.price_paid}` : ''}
+                  </p>
                 </div>
               ) : (
-                <p className="text-xs text-muted-foreground">
+                <p className="text-[13px] text-muted-foreground">
                   {lang === 'en' ? 'No active package' : 'Активного пакета нет'}
                 </p>
               )}
-              {/* New package inline */}
-              <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-end gap-2">
-                <div className="space-y-1.5">
-                  <Label htmlFor={`new-pkg-sessions-${client.user_id}`} className="text-xs">{lang === 'en' ? 'Sessions' : 'Занятий'}</Label>
-                  <Input id={`new-pkg-sessions-${client.user_id}`} type="number" inputMode="numeric" min={1}
+              {debt > 0 && (
+                <p className="text-xs font-semibold tabular-nums text-destructive">
+                  −{debt} {lang === 'en' ? `session${debt > 1 ? 's' : ''}` : 'занятий'}
+                  <span className="font-normal"> {lang === 'en' ? '· auto-deducts on next pkg' : '· спишется при новом'}</span>
+                </p>
+              )}
+              {contactLine && (
+                <p className="truncate text-xs tabular-nums text-muted-foreground" title={contactLine}>{contactLine}</p>
+              )}
+            </div>
+
+            {/* Tools */}
+            <div className="mt-3 space-y-2 border-t border-border pt-3 lg:mt-0 lg:border-t-0 lg:pt-0">
+              {activePkg && (
+                <div className="flex items-start gap-2">
+                  <button onClick={() => onAddSession(activePkg.id, 1)}
+                    aria-label={lang === 'en' ? 'Return one session' : 'Вернуть одно занятие'}
+                    title={lang === 'en' ? 'Return one session' : 'Вернуть одно занятие'}
+                    className={`${quietBtn} w-12 px-0`}>
+                    <Plus className="h-4 w-4" />
+                  </button>
+                  <button onClick={() => onAddSession(activePkg.id, -1)}
+                    aria-label={lang === 'en' ? 'Deduct one session' : 'Списать одно занятие'}
+                    title={lang === 'en' ? 'Deduct one session' : 'Списать одно занятие'}
+                    className={`${quietBtn} w-12 px-0`}>
+                    <Minus className="h-4 w-4" />
+                  </button>
+                  <ConfirmSendButton
+                    onSend={onSendRemaining}
+                    lang={lang}
+                    label={lang === 'en' ? 'Send' : 'Отчёт'}
+                    confirmLabel={lang === 'en' ? 'Send "remaining sessions"?' : 'Отправить «остаток занятий»?'}
+                    className={quietBtn}
+                  />
+                  <button
+                    onClick={() => onDeletePackage(activePkg.id)}
+                    className="ml-auto flex h-11 w-11 shrink-0 items-center justify-center text-muted-foreground transition-colors hover:text-destructive lg:h-9 lg:w-9"
+                    aria-label={lang === 'en' ? 'Delete package' : 'Удалить пакет'}
+                    title={lang === 'en' ? 'Delete package' : 'Удалить пакет'}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+              )}
+              <div className="flex items-center gap-2">
+                <label htmlFor={`new-pkg-sessions-${client.user_id}`} className={`${inlineField} ${newPkgUnlimited ? 'opacity-50' : ''}`}>
+                  <span className="shrink-0 text-xs text-muted-foreground">{lang === 'en' ? 'Sessions' : 'Занятий'}</span>
+                  <input id={`new-pkg-sessions-${client.user_id}`} type="number" inputMode="numeric" min={1}
                     disabled={newPkgUnlimited}
-                    value={newPkgName} onChange={e => setNewPkgName(e.target.value)} className="tabular-nums" />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor={`new-pkg-price-${client.user_id}`} className="text-xs">{lang === 'en' ? 'Amount paid, €' : 'Оплачено, €'}</Label>
-                  <Input id={`new-pkg-price-${client.user_id}`} type="number" inputMode="numeric" min={0} step={1}
-                    value={newPkgPrice} onChange={e => setNewPkgPrice(e.target.value)} className="tabular-nums" />
-                </div>
-                <Button onClick={handleCreatePackage} disabled={!newPkgUnlimited && !newPkgName.trim()}>
+                    value={newPkgName} onChange={e => setNewPkgName(e.target.value)} className={inlineInput} />
+                </label>
+                <label htmlFor={`new-pkg-price-${client.user_id}`} className={inlineField}>
+                  <span className="shrink-0 text-xs text-muted-foreground">{lang === 'en' ? 'Paid €' : 'Сумма €'}</span>
+                  <input id={`new-pkg-price-${client.user_id}`} type="number" inputMode="numeric" min={0} step={1}
+                    value={newPkgPrice} onChange={e => setNewPkgPrice(e.target.value)} className={inlineInput} />
+                </label>
+                <Button size="sm" onClick={handleCreatePackage} disabled={!newPkgUnlimited && !newPkgName.trim()} className="h-11 shrink-0 px-4 text-[13px] lg:h-9">
                   {lang === 'en' ? 'New' : 'Новый'}
                 </Button>
               </div>
@@ -614,30 +613,24 @@ const ClientDetailAccordion = ({
                   {lang === 'en' ? 'Unlimited · 30 days from assignment. No session count needed.' : 'Безлимит · 30 дней с назначения. Количество занятий не нужно.'}
                 </p>
               )}
-
-            </div>
-
-            {/* BODY QUICK INPUT */}
-            <div className="space-y-2 border-t border-border pt-2">
-              <button onClick={() => setQuickBodyOpen(v => !v)} aria-expanded={quickBodyOpen}
-                className="flex min-h-11 w-full items-center justify-between">
-                <span className={`${sectionTitle} flex items-center gap-1.5`}>
-                  <Ruler className="h-3.5 w-3.5" />
+              <div className="border-t border-border">
+                <button onClick={() => setQuickBodyOpen(v => !v)} aria-expanded={quickBodyOpen} className={disclosure}>
                   {lang === 'en' ? 'Log measurements' : 'Записать замеры'}
-                </span>
-                <ChevronDown className={`h-4 w-4 text-muted-foreground transition-transform ${quickBodyOpen ? 'rotate-180' : ''}`} />
-              </button>
-              {quickBodyOpen && (
-                <BodyMeasurementsInput
-                  userId={client.user_id}
-                  lang={lang}
-                  onSaved={() => { setMeasurementKey(k => k + 1); loadCalorieGoal(); }}
-                />
-              )}
+                  <ChevronDown className={`h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform ${quickBodyOpen ? 'rotate-180' : ''}`} />
+                </button>
+                {quickBodyOpen && (
+                  <BodyMeasurementsInput
+                    userId={client.user_id}
+                    lang={lang}
+                    onSaved={() => { setMeasurementKey(k => k + 1); loadCalorieGoal(); }}
+                  />
+                )}
+              </div>
             </div>
           </div>
         );
       }
+
 
       case 'schedule':
         return <ClientSchedule userId={client.user_id} clientName={client.full_name} clientEmail={client.email} lang={lang} onSessionChange={onSessionChange} />;
@@ -734,85 +727,54 @@ const ClientDetailAccordion = ({
     }
   };
 
+  const tabLabel = (tab: { labelEn: string; labelRu: string }) => (lang === 'en' ? tab.labelEn : tab.labelRu);
+  const pick = (id: TabId) => { setActiveTab(id); setMoreOpen(false); };
+
   return (
     <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      className="border-t border-foreground/15"
+      className="border-t border-border"
     >
-      {/* Section tabs: four always visible, the rest under "More" on narrow screens and inline on wide ones */}
-      <div ref={tabsRef} className="border-b border-border scroll-mt-6">
-        <div role="group" aria-label={lang === 'en' ? 'Client sections' : 'Разделы клиента'} className="grid grid-cols-5 gap-1 p-2 lg:flex lg:flex-wrap lg:px-4">
-          {primaryTabs.map(tab => {
-            const isActive = activeTab === tab.id;
-            return (
-              <Button
-                variant="ghost"
-                key={tab.id}
-                aria-current={isActive ? 'page' : undefined}
-                onClick={() => { setActiveTab(tab.id); setMoreOpen(false); }}
-                className={`h-auto min-h-12 min-w-0 flex-col gap-1 whitespace-normal px-0.5 py-1.5 text-[11px] font-semibold leading-tight sm:flex-row sm:gap-1.5 sm:px-3 sm:text-xs lg:min-h-10 ${tabTone(isActive)}`}
-              >
-                {tab.icon}
-                {lang === 'en' ? tab.labelEn : tab.labelRu}
-              </Button>
-            );
-          })}
-          {moreTabs.map(tab => {
-            const isActive = activeTab === tab.id;
-            return (
-              <Button
-                variant="ghost"
-                key={tab.id}
-                aria-current={isActive ? 'page' : undefined}
-                onClick={() => { setActiveTab(tab.id); setMoreOpen(false); }}
-                className={`hidden min-h-10 gap-1.5 px-3 text-xs font-semibold lg:inline-flex ${tabTone(isActive)}`}
-              >
-                {tab.icon}
-                {lang === 'en' ? tab.labelEn : tab.labelRu}
-              </Button>
-            );
-          })}
-          <Button
-            variant="ghost"
+      {/* One text navigation line: four sections always visible, the rest under "More" on narrow screens and inline on wide ones */}
+      <div ref={tabsRef} className="scroll-mt-6 border-b border-border px-1.5 lg:px-2.5">
+        <div role="group" aria-label={lang === 'en' ? 'Client sections' : 'Разделы клиента'} className="flex items-center justify-between lg:justify-start lg:gap-x-2">
+          {primaryTabs.map(tab => (
+            <button type="button" key={tab.id} aria-current={activeTab === tab.id ? 'page' : undefined}
+              onClick={() => pick(tab.id)} className={`inline-flex ${navItem(activeTab === tab.id)}`}>
+              {tabLabel(tab)}
+            </button>
+          ))}
+          {moreTabs.map(tab => (
+            <button type="button" key={tab.id} aria-current={activeTab === tab.id ? 'page' : undefined}
+              onClick={() => pick(tab.id)} className={`hidden lg:inline-flex ${navItem(activeTab === tab.id)}`}>
+              {tabLabel(tab)}
+            </button>
+          ))}
+          <button type="button"
             onClick={() => setMoreOpen(open => !open)}
             aria-expanded={moreOpen}
             aria-controls={`client-more-${client.user_id}`}
-            className={`h-auto min-h-12 min-w-0 flex-col gap-1 whitespace-normal px-0.5 py-1.5 text-[11px] font-semibold leading-tight sm:flex-row sm:gap-1.5 sm:px-3 sm:text-xs lg:hidden ${tabTone(moreTabs.some(t => t.id === activeTab))}`}
+            className={`inline-flex gap-0.5 lg:hidden ${navItem(moreTabs.some(t => t.id === activeTab))}`}
           >
-            <MoreHorizontal />
-            <span className="inline-flex items-center gap-0.5">
-              {lang === 'en' ? 'More' : 'Ещё'}
-              <ChevronDown className={`!size-3 transition-transform ${moreOpen ? 'rotate-180' : ''}`} />
-            </span>
-          </Button>
+            {lang === 'en' ? 'More' : 'Ещё'}
+            <ChevronDown className={`h-3 w-3 transition-transform ${moreOpen ? 'rotate-180' : ''}`} />
+          </button>
         </div>
         {moreOpen && (
-              <div id={`client-more-${client.user_id}`} className="grid grid-cols-1 gap-1 border-t border-border px-2 py-2 sm:grid-cols-3 lg:hidden">
-                {moreTabs.map(tab => {
-                  const isActive = activeTab === tab.id;
-                  return (
-                    <Button
-                      variant="ghost"
-                      key={tab.id}
-                      aria-current={isActive ? 'page' : undefined}
-                      onClick={() => { setActiveTab(tab.id); setMoreOpen(false); }}
-                      className={`h-11 w-full justify-start gap-2 px-3 text-sm font-semibold ${
-                        isActive ? 'bg-secondary text-foreground' : 'text-foreground hover:bg-secondary/60'
-                      }`}
-                    >
-                      {tab.icon}
-                      {lang === 'en' ? tab.labelEn : tab.labelRu}
-                    </Button>
-                  );
-                })}
-              </div>
+          <div id={`client-more-${client.user_id}`} className="flex items-center gap-x-2 border-t border-border lg:hidden">
+            {moreTabs.map(tab => (
+              <button type="button" key={tab.id} aria-current={activeTab === tab.id ? 'page' : undefined}
+                onClick={() => pick(tab.id)} className={`inline-flex ${navItem(activeTab === tab.id)}`}>
+                {tabLabel(tab)}
+              </button>
+            ))}
+          </div>
         )}
       </div>
 
-
       {/* Tab content */}
-      <div className="px-4 py-4 lg:px-6 lg:py-5">
+      <div className="px-3 py-3 lg:px-4 lg:py-4">
         <AnimatePresence mode="wait">
           <motion.div
             key={activeTab}
@@ -828,6 +790,7 @@ const ClientDetailAccordion = ({
     </motion.div>
   );
 };
+
 
 const ConfirmSendButton = ({
   onSend,
@@ -847,8 +810,8 @@ const ConfirmSendButton = ({
 
   if (confirming) {
     return (
-      <div className="flex-1 space-y-1.5">
-        <p className="text-xs text-center text-muted-foreground font-semibold">{confirmLabel}</p>
+      <div className="min-w-0 flex-1 space-y-1.5">
+        <p className="text-xs text-muted-foreground font-semibold">{confirmLabel}</p>
         <div className="flex gap-1.5">
           <button
             disabled={sending}
@@ -861,14 +824,14 @@ const ConfirmSendButton = ({
                 setConfirming(false);
               }
             }}
-            className="h-11 flex-1 bg-primary text-primary-foreground text-xs font-bold disabled:opacity-50"
+            className="h-11 flex-1 bg-primary text-primary-foreground text-[13px] font-semibold disabled:opacity-50 lg:h-9"
           >
             {sending ? (lang === 'en' ? 'Sending…' : 'Отправка…') : lang === 'en' ? 'Send' : 'Отправить'}
           </button>
           <button
             disabled={sending}
             onClick={() => setConfirming(false)}
-            className="h-11 flex-1 bg-secondary text-foreground text-xs font-bold disabled:opacity-50"
+            className="h-11 flex-1 border border-border text-foreground text-[13px] font-semibold disabled:opacity-50 lg:h-9"
           >
             {lang === 'en' ? 'Cancel' : 'Отмена'}
           </button>
@@ -879,7 +842,7 @@ const ConfirmSendButton = ({
 
   return (
     <button onClick={() => setConfirming(true)} className={className}>
-      <Send className="h-3.5 w-3.5" /> {label}
+      {label}
     </button>
   );
 };
@@ -890,20 +853,20 @@ const DeleteClientButton = ({ onDeleteClient, lang }: { onDeleteClient: () => vo
 
   if (confirming) {
     return (
-      <div className="w-full space-y-2">
-        <p className="text-sm text-destructive font-semibold text-center">
+      <div className="w-full space-y-2 sm:w-72">
+        <p className="text-[13px] text-destructive font-semibold">
           {lang === 'en' ? 'Are you sure?' : 'Вы уверены?'}
         </p>
         <div className="flex gap-2">
           <button
             onClick={() => { setConfirming(false); onDeleteClient(); }}
-            className="h-11 flex-1 bg-destructive text-destructive-foreground text-sm font-bold hover:bg-destructive/90 transition-colors"
+            className="h-11 flex-1 bg-destructive text-destructive-foreground text-[13px] font-semibold hover:bg-destructive/90 transition-colors lg:h-9"
           >
             {lang === 'en' ? 'Yes, delete' : 'Да, удалить'}
           </button>
           <button
             onClick={() => setConfirming(false)}
-            className="h-11 flex-1 bg-secondary text-foreground text-sm font-bold hover:bg-secondary/80 transition-colors"
+            className="h-11 flex-1 border border-border text-foreground text-[13px] font-semibold hover:border-foreground transition-colors lg:h-9"
           >
             {lang === 'en' ? 'Cancel' : 'Отмена'}
           </button>
@@ -915,9 +878,9 @@ const DeleteClientButton = ({ onDeleteClient, lang }: { onDeleteClient: () => vo
   return (
     <button
       onClick={() => setConfirming(true)}
-      className="flex h-11 w-full items-center justify-center gap-2 border border-destructive text-destructive text-sm font-bold hover:bg-destructive hover:text-destructive-foreground transition-colors"
+      className="flex h-11 w-full shrink-0 items-center justify-center border border-destructive px-3 text-[13px] font-semibold text-destructive hover:bg-destructive hover:text-destructive-foreground transition-colors sm:w-auto lg:h-9"
     >
-      <Trash2 className="h-4 w-4" /> {lang === 'en' ? 'Delete client' : 'Удалить клиента'}
+      {lang === 'en' ? 'Delete client' : 'Удалить клиента'}
     </button>
   );
 };
@@ -927,11 +890,11 @@ const ArchiveClientButton = ({ onArchive, lang }: { onArchive: () => void; lang:
 
   if (confirming) {
     return (
-      <div className="w-full space-y-2">
-        <p className="text-sm text-foreground font-semibold text-center">
+      <div className="w-full space-y-2 sm:w-72">
+        <p className="text-[13px] text-foreground font-semibold">
           {lang === 'en' ? 'Move to archive?' : 'В архив?'}
         </p>
-        <p className="text-xs text-muted-foreground text-center">
+        <p className="text-xs text-muted-foreground">
           {lang === 'en'
             ? 'Client will be hidden from active list but data is kept.'
             : 'Клиент скроется из активных, данные сохранятся.'}
@@ -939,13 +902,13 @@ const ArchiveClientButton = ({ onArchive, lang }: { onArchive: () => void; lang:
         <div className="flex gap-2">
           <button
             onClick={() => { setConfirming(false); onArchive(); }}
-            className="h-11 flex-1 bg-primary text-primary-foreground text-sm font-bold hover:bg-primary/90 transition-colors"
+            className="h-11 flex-1 bg-primary text-primary-foreground text-[13px] font-semibold hover:bg-primary/90 transition-colors lg:h-9"
           >
             {lang === 'en' ? 'Yes, archive' : 'Да, в архив'}
           </button>
           <button
             onClick={() => setConfirming(false)}
-            className="h-11 flex-1 bg-secondary text-foreground text-sm font-bold hover:bg-secondary/80 transition-colors"
+            className="h-11 flex-1 border border-border text-foreground text-[13px] font-semibold hover:border-foreground transition-colors lg:h-9"
           >
             {lang === 'en' ? 'Cancel' : 'Отмена'}
           </button>
@@ -957,9 +920,9 @@ const ArchiveClientButton = ({ onArchive, lang }: { onArchive: () => void; lang:
   return (
     <button
       onClick={() => setConfirming(true)}
-      className="flex h-11 w-full items-center justify-center gap-2 border border-border text-foreground text-sm font-bold hover:bg-secondary transition-colors"
+      className="flex h-11 w-full shrink-0 items-center justify-center border border-border px-3 text-[13px] font-semibold text-foreground hover:border-foreground transition-colors sm:w-auto lg:h-9"
     >
-      <Archive className="h-4 w-4" /> {lang === 'en' ? 'Move to archive' : 'В архив'}
+      {lang === 'en' ? 'Move to archive' : 'В архив'}
     </button>
   );
 };
