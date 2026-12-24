@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Package, CalendarDays, Ruler, Activity, ClipboardCheck, Send, Plus, Minus, Trash2, Save, KeyRound, Loader2, UtensilsCrossed, Phone, Mail, User, Archive, ArchiveRestore, Sparkles, MoreHorizontal, ChevronDown } from 'lucide-react';
+import { Package, CalendarDays, Ruler, Activity, ClipboardCheck, Send, Plus, Minus, Trash2, Save, KeyRound, Loader2, UtensilsCrossed, Phone, Mail, User, Archive, ArchiveRestore, Sparkles, MoreHorizontal, ChevronDown, LogIn, AlertTriangle } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import ClientSchedule from './ClientSchedule';
@@ -11,6 +11,8 @@ import NutritionDiary from './NutritionDiary';
 import TrainerClientAchievements from './TrainerClientAchievements';
 import SessionLedgerHistory from './SessionLedgerHistory';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import UnlimitedMembershipPanel, { type MembershipRow } from './UnlimitedMembershipPanel';
 import { isUnlimitedPrice } from '@/lib/packageAssignment';
 
@@ -54,20 +56,25 @@ interface Props {
 
 type TabId = 'overview' | 'nutrition' | 'schedule' | 'body' | 'ledger' | 'tests' | 'info';
 
-// Primary tabs — daily-use for trainer
+// Primary tabs — always visible, daily-use for trainer
 const primaryTabs: { id: TabId; icon: React.ReactNode; labelEn: string; labelRu: string }[] = [
-  { id: 'overview', icon: <Package className="w-3.5 h-3.5" />, labelEn: 'Overview', labelRu: 'Главное' },
-  { id: 'nutrition', icon: <UtensilsCrossed className="w-3.5 h-3.5" />, labelEn: 'Food', labelRu: 'Питание' },
-  { id: 'body', icon: <Ruler className="w-3.5 h-3.5" />, labelEn: 'Body', labelRu: 'Замеры' },
+  { id: 'overview', icon: <Package />, labelEn: 'Overview', labelRu: 'Главное' },
+  { id: 'info', icon: <User />, labelEn: 'Profile', labelRu: 'Анкета' },
+  { id: 'nutrition', icon: <UtensilsCrossed />, labelEn: 'Food', labelRu: 'Питание' },
+  { id: 'body', icon: <Ruler />, labelEn: 'Body', labelRu: 'Замеры' },
 ];
 
-// Secondary — hidden under "More"
+// Secondary — under "More" on narrow screens, inline on wide ones
 const moreTabs: { id: TabId; icon: React.ReactNode; labelEn: string; labelRu: string }[] = [
-  { id: 'schedule', icon: <CalendarDays className="w-3.5 h-3.5" />, labelEn: 'Schedule', labelRu: 'Расписание' },
-  { id: 'ledger', icon: <Activity className="w-3.5 h-3.5" />, labelEn: 'Session history', labelRu: 'История списаний' },
-  { id: 'tests', icon: <ClipboardCheck className="w-3.5 h-3.5" />, labelEn: 'Tests', labelRu: 'Тесты' },
-  { id: 'info', icon: <User className="w-3.5 h-3.5" />, labelEn: 'Account', labelRu: 'Аккаунт' },
+  { id: 'schedule', icon: <CalendarDays />, labelEn: 'Schedule', labelRu: 'Расписание' },
+  { id: 'ledger', icon: <Activity />, labelEn: 'Session history', labelRu: 'История списаний' },
+  { id: 'tests', icon: <ClipboardCheck />, labelEn: 'Tests', labelRu: 'Тесты' },
 ];
+
+const sectionTitle = 'text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground';
+const tabTone = (active: boolean) => active
+  ? 'bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground'
+  : 'text-muted-foreground hover:bg-secondary hover:text-foreground';
 
 
 const ClientDetailAccordion = ({
@@ -341,140 +348,157 @@ const ClientDetailAccordion = ({
 
   const renderTabContent = () => {
     switch (activeTab) {
-      case 'info':
+      case 'info': {
+        const fieldId = (name: string) => `client-${client.user_id}-${name}`;
+        const dateLocale = lang === 'en' ? 'en-GB' : 'ru-RU';
         return (
-          <div className="space-y-3">
-            {/* Editable contact info */}
-            <div className="space-y-2">
-              <div className="flex gap-2 items-center">
-                <User className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
-                <input
-                  value={editName}
-                  onChange={(e) => setEditName(e.target.value)}
-                  placeholder={lang === 'en' ? 'Full name' : 'Имя и фамилия'}
-                  className="flex-1 bg-background border border-input rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:border-foreground"
-                />
+          <div className="space-y-7">
+            {/* Contacts */}
+            <section aria-labelledby={fieldId('contacts')} className="space-y-4">
+              <div className="space-y-1">
+                <h3 id={fieldId('contacts')} className={sectionTitle}>{lang === 'en' ? 'Contacts' : 'Контакты'}</h3>
+                <p className="text-xs text-muted-foreground">
+                  {lang === 'en' ? 'The name is shown in the calendar and in emails to the client.' : 'Имя показывается в календаре и в письмах клиенту.'}
+                </p>
               </div>
-              <div className="flex gap-2 items-center">
-                <Phone className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
-                <input
-                  type="tel"
-                  value={editPhone}
-                  onChange={(e) => setEditPhone(e.target.value)}
-                  placeholder={lang === 'en' ? 'Phone' : 'Телефон'}
-                  className="flex-1 bg-background border border-input rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:border-foreground"
-                />
-              </div>
-              <div className="flex gap-2 items-center">
-                <Mail className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
-                <input
-                  type="email"
-                  value={editEmail}
-                  onChange={(e) => setEditEmail(e.target.value)}
-                  placeholder={lang === 'en' ? 'Email (for password recovery)' : 'Email (для восстановления пароля)'}
-                  className="flex-1 bg-background border border-input rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:border-foreground"
-                />
-              </div>
-              <button
-                onClick={saveProfile}
-                disabled={!profileDirty || savingProfile}
-                className="w-full flex items-center justify-center gap-1.5 bg-primary text-primary-foreground text-xs font-bold py-2 rounded-lg disabled:opacity-40 transition-opacity"
-              >
-                {savingProfile ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
-                {lang === 'en' ? 'Save' : 'Сохранить'}
-              </button>
-            </div>
-
-
-            {/* Reset password */}
-            {!showResetPw ? (
-              <button
-                onClick={() => setShowResetPw(true)}
-                className="flex items-center gap-1.5 text-[11px] text-muted-foreground hover:text-foreground transition-colors"
-              >
-                <KeyRound className="w-3 h-3" />
-                {lang === 'en' ? 'Reset password' : 'Сбросить пароль'}
-              </button>
-            ) : null}
-            {!showResetPw ? (
-              <button
-                onClick={handleLoginLink}
-                disabled={creatingLink}
-                className="flex items-center gap-1.5 text-[11px] text-primary hover:text-primary/80 transition-colors disabled:opacity-50"
-              >
-                {creatingLink ? <Loader2 className="w-3 h-3 animate-spin" /> : <KeyRound className="w-3 h-3" />}
-                {lang === 'en' ? 'Send sign-in link' : 'Ссылка для входа'}
-              </button>
-            ) : (
-              <div className="flex gap-2 items-center">
-                <input
-                  type="text"
-                  placeholder={lang === 'en' ? 'New password' : 'Новый пароль'}
-                  value={resetPw}
-                  onChange={(e) => setResetPw(e.target.value)}
-                  className="flex-1 bg-background border border-input rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:border-foreground"
-                />
-                <button
-                  onClick={handleResetPassword}
-                  disabled={resettingPw}
-                  className="text-xs font-bold text-primary hover:text-primary/80 transition-colors disabled:opacity-50"
-                >
-                  {resettingPw ? <Loader2 className="w-3 h-3 animate-spin" /> : (lang === 'en' ? 'Set' : 'ОК')}
-                </button>
-                <button
-                  onClick={() => { setShowResetPw(false); setResetPw(''); }}
-                  className="text-xs text-muted-foreground hover:text-foreground"
-                >
-                  ✕
-                </button>
-              </div>
-            )}
-
-            {/* Notifications moved to the "Package" tab to avoid accidental sends */}
-
-
-            {/* Archive status banner (when archived) */}
-            {client.archived_at && (
-              <div className="pt-2 space-y-2">
-                <div className="bg-secondary/40 border border-border/50 rounded-xl p-3 space-y-1">
-                  <div className="flex items-center gap-1.5 text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
-                    <Archive className="w-3 h-3" />
-                    {lang === 'en' ? 'In archive' : 'В архиве'}
-                  </div>
-                  <p className="text-[11px] text-muted-foreground">
-                    {lang === 'en' ? 'Since' : 'С'} {new Date(client.archived_at).toLocaleDateString(lang === 'en' ? 'en-GB' : 'ru-RU')}
+              <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                <div className="space-y-1.5 md:col-span-2 xl:col-span-1">
+                  <Label htmlFor={fieldId('name')}>{lang === 'en' ? 'Full name' : 'Имя и фамилия'}</Label>
+                  <Input id={fieldId('name')} autoComplete="off" value={editName} onChange={(e) => setEditName(e.target.value)} />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor={fieldId('phone')}>{lang === 'en' ? 'Phone' : 'Телефон'}</Label>
+                  <Input id={fieldId('phone')} type="tel" inputMode="tel" autoComplete="off" value={editPhone} onChange={(e) => setEditPhone(e.target.value)} />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor={fieldId('email')}>Email</Label>
+                  <Input id={fieldId('email')} type="email" inputMode="email" autoComplete="off" aria-describedby={fieldId('email-hint')}
+                    value={editEmail} onChange={(e) => setEditEmail(e.target.value)} />
+                  <p id={fieldId('email-hint')} className="text-xs text-muted-foreground">
+                    {lang === 'en' ? 'For notifications and password recovery' : 'Для уведомлений и восстановления пароля'}
                   </p>
-                  {client.reactivation_sent_at && (
-                    <p className="text-[11px] text-primary font-semibold flex items-center gap-1">
-                      <Sparkles className="w-3 h-3" />
-                      {lang === 'en' ? 'Offer sent' : 'Предложение отправлено'} {new Date(client.reactivation_sent_at).toLocaleDateString(lang === 'en' ? 'en-GB' : 'ru-RU')}
+                </div>
+              </div>
+              <div className="flex flex-col gap-2 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between">
+                <p role="status" className={`flex items-center gap-2 text-xs ${profileDirty ? 'font-semibold text-foreground' : 'text-muted-foreground'}`}>
+                  <span aria-hidden className={`h-1.5 w-1.5 rounded-full ${profileDirty ? 'bg-warning' : 'bg-border'}`} />
+                  {profileDirty
+                    ? (lang === 'en' ? 'Unsaved changes' : 'Есть несохранённые изменения')
+                    : (lang === 'en' ? 'No changes to save' : 'Изменений нет')}
+                </p>
+                <Button onClick={saveProfile} disabled={!profileDirty || savingProfile} className="w-full sm:w-auto sm:min-w-44">
+                  {savingProfile ? <Loader2 className="animate-spin" /> : <Save />}
+                  {lang === 'en' ? 'Save profile' : 'Сохранить анкету'}
+                </Button>
+              </div>
+            </section>
+
+            {/* Sign-in help */}
+            <section aria-labelledby={fieldId('access')} className="space-y-3 border-t border-border pt-5">
+              <div className="space-y-1">
+                <h3 id={fieldId('access')} className={sectionTitle}>{lang === 'en' ? 'Sign-in' : 'Вход в аккаунт'}</h3>
+                <p className="text-xs text-muted-foreground">
+                  {lang === 'en' ? 'Help the client get back in: a one-time link or a new password.' : 'Помогите клиенту войти: одноразовая ссылка или новый пароль.'}
+                </p>
+              </div>
+              {!showResetPw ? (
+                <div className="grid gap-2 sm:grid-cols-2 xl:max-w-xl">
+                  <Button variant="outline" onClick={handleLoginLink} disabled={creatingLink}>
+                    {creatingLink ? <Loader2 className="animate-spin" /> : <LogIn />}
+                    {lang === 'en' ? 'Send sign-in link' : 'Ссылка для входа'}
+                  </Button>
+                  <Button variant="outline" onClick={() => setShowResetPw(true)}>
+                    <KeyRound />
+                    {lang === 'en' ? 'Reset password' : 'Сбросить пароль'}
+                  </Button>
+                </div>
+              ) : (
+                <div className="space-y-1.5 xl:max-w-xl">
+                  <Label htmlFor={fieldId('password')}>{lang === 'en' ? 'New password' : 'Новый пароль'}</Label>
+                  <div className="flex flex-col gap-2 sm:flex-row">
+                    <Input id={fieldId('password')} type="text" autoComplete="off" aria-describedby={fieldId('password-hint')}
+                      value={resetPw} onChange={(e) => setResetPw(e.target.value)} className="sm:flex-1" />
+                    <div className="grid grid-cols-2 gap-2 sm:flex">
+                      <Button onClick={handleResetPassword} disabled={resettingPw}>
+                        {resettingPw ? <Loader2 className="animate-spin" /> : (lang === 'en' ? 'Set password' : 'Установить')}
+                      </Button>
+                      <Button variant="ghost" onClick={() => { setShowResetPw(false); setResetPw(''); }}>
+                        {lang === 'en' ? 'Cancel' : 'Отмена'}
+                      </Button>
+                    </div>
+                  </div>
+                  <p id={fieldId('password-hint')} className="text-xs text-muted-foreground">
+                    {lang === 'en' ? 'At least 8 characters' : 'Минимум 8 символов'}
+                  </p>
+                </div>
+              )}
+            </section>
+
+            {/* Notifications live in the "Overview" tab to avoid accidental sends */}
+
+            {/* Archive status (when archived) */}
+            {client.archived_at && (
+              <section aria-labelledby={fieldId('status')} className="space-y-3 border-t border-border pt-5">
+                <h3 id={fieldId('status')} className={`${sectionTitle} flex items-center gap-1.5`}>
+                  <Archive className="h-3.5 w-3.5" />
+                  {lang === 'en' ? 'In archive' : 'В архиве'}
+                </h3>
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="space-y-1 text-sm">
+                    <p className="tabular-nums">
+                      {lang === 'en' ? 'Since' : 'С'} {new Date(client.archived_at).toLocaleDateString(dateLocale)}
                     </p>
+                    {client.reactivation_sent_at && (
+                      <p className="flex items-center gap-1.5 text-xs font-semibold tabular-nums">
+                        <Sparkles className="h-3.5 w-3.5" />
+                        {lang === 'en' ? 'Offer sent' : 'Предложение отправлено'} {new Date(client.reactivation_sent_at).toLocaleDateString(dateLocale)}
+                      </p>
+                    )}
+                  </div>
+                  {onUnarchiveClient && (
+                    <Button variant="outline" onClick={onUnarchiveClient} className="w-full sm:w-auto">
+                      <ArchiveRestore />
+                      {lang === 'en' ? 'Restore to active' : 'Вернуть в активные'}
+                    </Button>
                   )}
                 </div>
+              </section>
+            )}
 
-                {onUnarchiveClient && (
-                  <button
-                    onClick={onUnarchiveClient}
-                    className="w-full bg-primary/10 border border-primary/30 text-primary text-xs font-bold py-2.5 rounded-xl flex items-center justify-center gap-1.5 hover:bg-primary/20 transition-colors"
-                  >
-                    <ArchiveRestore className="w-3.5 h-3.5" />
-                    {lang === 'en' ? 'Restore to active' : 'Вернуть в активные'}
-                  </button>
+            {/* Danger zone — kept apart from everyday editing */}
+            {((!client.archived_at && onArchiveClient) || onDeleteClient) && (
+              <section aria-labelledby={fieldId('danger')} className="space-y-4 border border-destructive/40 p-4">
+                <h3 id={fieldId('danger')} className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-destructive">
+                  <AlertTriangle className="h-3.5 w-3.5" />
+                  {lang === 'en' ? 'Danger zone' : 'Опасные действия'}
+                </h3>
+                {!client.archived_at && onArchiveClient && (
+                  <div className="grid gap-2 md:grid-cols-[minmax(0,1fr)_15rem] md:items-center md:gap-6">
+                    <div className="space-y-0.5">
+                      <p className="text-sm font-semibold">{lang === 'en' ? 'Move to archive' : 'Перенести в архив'}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {lang === 'en' ? 'Hidden from the active list, all data is kept. Can be restored.' : 'Скроется из активных, данные сохранятся. Можно вернуть.'}
+                      </p>
+                    </div>
+                    <ArchiveClientButton onArchive={onArchiveClient} lang={lang} />
+                  </div>
                 )}
-              </div>
-            )}
-
-            {/* Archive (only when active) */}
-            {!client.archived_at && onArchiveClient && (
-              <ArchiveClientButton onArchive={onArchiveClient} lang={lang} />
-            )}
-
-            {/* Delete client */}
-            {onDeleteClient && (
-              <DeleteClientButton onDeleteClient={onDeleteClient} lang={lang} />
+                {onDeleteClient && (
+                  <div className={`grid gap-2 md:grid-cols-[minmax(0,1fr)_15rem] md:items-center md:gap-6 ${!client.archived_at && onArchiveClient ? 'border-t border-destructive/20 pt-4' : ''}`}>
+                    <div className="space-y-0.5">
+                      <p className="text-sm font-semibold">{lang === 'en' ? 'Delete client' : 'Удалить клиента'}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {lang === 'en' ? 'Removes the account and its data. This cannot be undone.' : 'Удаляет аккаунт и его данные. Отменить нельзя.'}
+                      </p>
+                    </div>
+                    <DeleteClientButton onDeleteClient={onDeleteClient} lang={lang} />
+                  </div>
+                )}
+              </section>
             )}
           </div>
         );
+      }
 
       case 'overview': {
         const sortedPkgs = [...clientPkgs].sort(
@@ -484,12 +508,14 @@ const ClientDetailAccordion = ({
         const debt = latestPkg ? Math.max(0, latestPkg.used_sessions - latestPkg.total_sessions) : 0;
         const activePkg = sortedPkgs.find(p => p.is_active) || sortedPkgs[0];
         return (
-          <div className="space-y-3">
+          <div className="space-y-5">
             {/* Contact strip — compact */}
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
-              {realClientEmail && <span className="flex items-center gap-1"><Mail className="w-3 h-3" />{realClientEmail}</span>}
-              {client.phone && <span className="flex items-center gap-1"><Phone className="w-3 h-3" />{client.phone}</span>}
-            </div>
+            {(realClientEmail || client.phone) && (
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                {realClientEmail && <span className="flex min-w-0 items-center gap-1.5"><Mail className="h-3.5 w-3.5 shrink-0" /><span className="truncate">{realClientEmail}</span></span>}
+                {client.phone && <span className="flex items-center gap-1.5 tabular-nums"><Phone className="h-3.5 w-3.5 shrink-0" />{client.phone}</span>}
+              </div>
+            )}
 
             <UnlimitedMembershipPanel
               userId={client.user_id}
@@ -499,51 +525,56 @@ const ClientDetailAccordion = ({
             />
 
             {/* PACKAGE — primary action zone */}
-            <div className="space-y-2">
-              <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-wider">
+            <div className="space-y-3 lg:max-w-2xl">
+              <p className={sectionTitle}>
                 {lang === 'en' ? 'Package' : 'Пакет'}
               </p>
               {debt > 0 && (
-                <div className="bg-destructive/15 border border-destructive/30 rounded-lg px-3 py-1.5">
-                  <p className="text-[11px] font-bold text-destructive">
+                <div className="border border-destructive/30 bg-destructive/10 px-3 py-2">
+                  <p className="text-xs font-bold text-destructive tabular-nums">
                     −{debt} {lang === 'en' ? `session${debt > 1 ? 's' : ''}` : 'занятий'}
-                    <span className="font-normal text-destructive/70 ml-1">
+                    <span className="font-normal text-destructive/80 ml-1">
                       {lang === 'en' ? '· auto-deducts on next pkg' : '· спишется при новом'}
                     </span>
                   </p>
                 </div>
               )}
               {activePkg ? (
-                <div className="bg-secondary/50 rounded-xl p-3">
-                  <div className="flex items-center justify-between mb-2">
+                <div className="border border-border bg-secondary/40 p-3">
+                  <div className="flex items-center justify-between gap-3 mb-2.5">
                     <div className="min-w-0">
-                      <p className="text-xs font-semibold truncate">{activePkg.package_name}</p>
+                      <p className="text-sm font-semibold truncate">{activePkg.package_name}</p>
                       {activePkg.price_paid != null && (
-                        <p className="text-[10px] text-muted-foreground">€{activePkg.price_paid}</p>
+                        <p className="text-xs text-muted-foreground tabular-nums">€{activePkg.price_paid}</p>
                       )}
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
-                      <p className="text-xs font-bold text-foreground">{activePkg.used_sessions}<span className="text-muted-foreground font-normal">/{activePkg.total_sessions}</span></p>
+                      <p className="text-right leading-tight">
+                        <span className="block text-base font-bold tabular-nums text-foreground">{activePkg.used_sessions}<span className="text-muted-foreground font-normal">/{activePkg.total_sessions}</span></span>
+                        <span className="block text-[10px] text-muted-foreground">{lang === 'en' ? 'used' : 'использовано'}</span>
+                      </p>
                       <button
                         onClick={() => onDeletePackage(activePkg.id)}
-                        className="w-6 h-6 rounded-md bg-destructive/10 flex items-center justify-center text-destructive hover:bg-destructive/20 transition-colors"
+                        className="flex h-10 w-10 items-center justify-center text-destructive hover:bg-destructive/10 transition-colors"
                         aria-label={lang === 'en' ? 'Delete package' : 'Удалить пакет'}
                       >
-                        <Trash2 className="w-3 h-3" />
+                        <Trash2 className="h-4 w-4" />
                       </button>
                     </div>
                   </div>
-                  <div className="h-1.5 bg-secondary rounded-full overflow-hidden mb-2.5">
+                  <div className="h-1.5 bg-secondary rounded-full overflow-hidden mb-3">
                     <div className="h-full bg-primary rounded-full transition-all"
                       style={{ width: `${Math.max(0, Math.min(100, ((activePkg.total_sessions - activePkg.used_sessions) / activePkg.total_sessions) * 100))}%` }} />
                   </div>
                   <div className="flex items-center gap-2">
                     <button onClick={() => onAddSession(activePkg.id, 1)}
-                      className="flex-1 bg-primary/20 text-primary text-xs font-bold py-1.5 rounded-lg flex items-center justify-center gap-1 hover:bg-primary/30 transition-colors">
+                      aria-label={lang === 'en' ? 'Return one session' : 'Вернуть одно занятие'}
+                      className="flex h-11 flex-1 items-center justify-center gap-1 border border-foreground text-foreground hover:bg-foreground hover:text-background transition-colors">
                       <Plus className="w-4 h-4" />
                     </button>
                     <button onClick={() => onAddSession(activePkg.id, -1)}
-                      className="flex-1 bg-secondary text-foreground text-xs font-bold py-1.5 rounded-lg flex items-center justify-center gap-1 hover:bg-secondary/80 transition-colors">
+                      aria-label={lang === 'en' ? 'Deduct one session' : 'Списать одно занятие'}
+                      className="flex h-11 flex-1 items-center justify-center gap-1 border border-border bg-background text-foreground hover:bg-secondary transition-colors">
                       <Minus className="w-4 h-4" />
                     </button>
                     <ConfirmSendButton
@@ -551,51 +582,50 @@ const ClientDetailAccordion = ({
                       lang={lang}
                       label={lang === 'en' ? 'Send' : 'Отчёт'}
                       confirmLabel={lang === 'en' ? 'Send "remaining sessions"?' : 'Отправить «остаток занятий»?'}
-                      className="bg-primary/10 border border-primary/30 text-primary text-[10px] font-bold px-2.5 py-1.5 rounded-lg flex items-center gap-1 hover:bg-primary/20 transition-colors"
+                      className="flex h-11 items-center gap-1.5 border border-border px-3 text-xs font-semibold text-foreground hover:bg-secondary transition-colors"
                     />
 
                   </div>
                 </div>
               ) : (
-                <p className="text-[11px] text-muted-foreground italic px-1">
+                <p className="text-xs text-muted-foreground">
                   {lang === 'en' ? 'No active package' : 'Активного пакета нет'}
                 </p>
               )}
               {/* New package inline */}
-              <div className="flex gap-1.5">
-                <input type="number" min={1} placeholder={lang === 'en' ? 'Sessions' : 'Занятий'}
-                  aria-label={lang === 'en' ? 'Sessions' : 'Занятий'} disabled={newPkgUnlimited}
-                  value={newPkgName} onChange={e => setNewPkgName(e.target.value)}
-                  className="flex-1 bg-background border border-input rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:border-foreground" />
-                <input type="number" min={0} step={1} placeholder="€"
-                  aria-label={lang === 'en' ? 'Amount paid, €' : 'Оплачено, €'}
-                  value={newPkgPrice} onChange={e => setNewPkgPrice(e.target.value)}
-                  className="w-16 bg-background border border-input rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:border-foreground" />
-                <button onClick={handleCreatePackage} disabled={!newPkgUnlimited && !newPkgName.trim()}
-                  className="bg-primary text-primary-foreground text-xs font-bold py-1.5 px-3 rounded-lg disabled:opacity-40">
+              <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-end gap-2">
+                <div className="space-y-1.5">
+                  <Label htmlFor={`new-pkg-sessions-${client.user_id}`} className="text-xs">{lang === 'en' ? 'Sessions' : 'Занятий'}</Label>
+                  <Input id={`new-pkg-sessions-${client.user_id}`} type="number" inputMode="numeric" min={1}
+                    disabled={newPkgUnlimited}
+                    value={newPkgName} onChange={e => setNewPkgName(e.target.value)} className="tabular-nums" />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor={`new-pkg-price-${client.user_id}`} className="text-xs">{lang === 'en' ? 'Amount paid, €' : 'Оплачено, €'}</Label>
+                  <Input id={`new-pkg-price-${client.user_id}`} type="number" inputMode="numeric" min={0} step={1}
+                    value={newPkgPrice} onChange={e => setNewPkgPrice(e.target.value)} className="tabular-nums" />
+                </div>
+                <Button onClick={handleCreatePackage} disabled={!newPkgUnlimited && !newPkgName.trim()}>
                   {lang === 'en' ? 'New' : 'Новый'}
-                </button>
+                </Button>
               </div>
               {newPkgUnlimited && (
-                <p className="text-[11px] text-muted-foreground" role="status">
+                <p className="text-xs text-muted-foreground" role="status">
                   {lang === 'en' ? 'Unlimited · 30 days from assignment. No session count needed.' : 'Безлимит · 30 дней с назначения. Количество занятий не нужно.'}
                 </p>
               )}
 
             </div>
 
-
-
-
             {/* BODY QUICK INPUT */}
-            <div className="space-y-2">
-              <button onClick={() => setQuickBodyOpen(v => !v)}
-                className="w-full flex items-center justify-between">
-                <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1">
-                  <Ruler className="w-3 h-3" />
+            <div className="space-y-2 border-t border-border pt-2">
+              <button onClick={() => setQuickBodyOpen(v => !v)} aria-expanded={quickBodyOpen}
+                className="flex min-h-11 w-full items-center justify-between">
+                <span className={`${sectionTitle} flex items-center gap-1.5`}>
+                  <Ruler className="h-3.5 w-3.5" />
                   {lang === 'en' ? 'Log measurements' : 'Записать замеры'}
-                </p>
-                <ChevronDown className={`w-3.5 h-3.5 text-muted-foreground transition-transform ${quickBodyOpen ? 'rotate-180' : ''}`} />
+                </span>
+                <ChevronDown className={`h-4 w-4 text-muted-foreground transition-transform ${quickBodyOpen ? 'rotate-180' : ''}`} />
               </button>
               {quickBodyOpen && (
                 <BodyMeasurementsInput
@@ -708,58 +738,67 @@ const ClientDetailAccordion = ({
     <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      className="border-t border-border/30"
+      className="border-t border-foreground/15"
     >
-      {/* Primary tabs + More menu */}
-      <div ref={tabsRef} className="border-b border-border/20 scroll-mt-6">
-        <div className="flex flex-wrap items-center gap-0.5 px-3 py-2">
+      {/* Section tabs: four always visible, the rest under "More" on narrow screens and inline on wide ones */}
+      <div ref={tabsRef} className="border-b border-border scroll-mt-6">
+        <div role="group" aria-label={lang === 'en' ? 'Client sections' : 'Разделы клиента'} className="grid grid-cols-5 gap-1 p-2 lg:flex lg:flex-wrap lg:px-4">
           {primaryTabs.map(tab => {
             const isActive = activeTab === tab.id;
             return (
               <Button
                 variant="ghost"
                 key={tab.id}
+                aria-current={isActive ? 'page' : undefined}
                 onClick={() => { setActiveTab(tab.id); setMoreOpen(false); }}
-                className={`h-10 flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold whitespace-nowrap transition-all ${
-                  isActive
-                    ? 'bg-primary text-primary-foreground shadow-sm'
-                    : 'text-muted-foreground hover:text-foreground hover:bg-secondary/50'
-                }`}
+                className={`h-auto min-h-12 min-w-0 flex-col gap-1 whitespace-normal px-0.5 py-1.5 text-[11px] font-semibold leading-tight sm:flex-row sm:gap-1.5 sm:px-3 sm:text-xs lg:min-h-10 ${tabTone(isActive)}`}
               >
                 {tab.icon}
                 {lang === 'en' ? tab.labelEn : tab.labelRu}
               </Button>
             );
           })}
-          <div className="ml-auto relative">
-            <Button
-              variant="ghost"
-              onClick={() => setMoreOpen(open => !open)}
-              aria-expanded={moreOpen}
-              aria-controls={`client-more-${client.user_id}`}
-              className={`h-10 flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-all ${
-                moreTabs.some(t => t.id === activeTab)
-                  ? 'bg-primary text-primary-foreground shadow-sm'
-                  : 'text-muted-foreground hover:text-foreground hover:bg-secondary/50'
-              }`}
-            >
-              <MoreHorizontal className="w-3.5 h-3.5" />
+          {moreTabs.map(tab => {
+            const isActive = activeTab === tab.id;
+            return (
+              <Button
+                variant="ghost"
+                key={tab.id}
+                aria-current={isActive ? 'page' : undefined}
+                onClick={() => { setActiveTab(tab.id); setMoreOpen(false); }}
+                className={`hidden min-h-10 gap-1.5 px-3 text-xs font-semibold lg:inline-flex ${tabTone(isActive)}`}
+              >
+                {tab.icon}
+                {lang === 'en' ? tab.labelEn : tab.labelRu}
+              </Button>
+            );
+          })}
+          <Button
+            variant="ghost"
+            onClick={() => setMoreOpen(open => !open)}
+            aria-expanded={moreOpen}
+            aria-controls={`client-more-${client.user_id}`}
+            className={`h-auto min-h-12 min-w-0 flex-col gap-1 whitespace-normal px-0.5 py-1.5 text-[11px] font-semibold leading-tight sm:flex-row sm:gap-1.5 sm:px-3 sm:text-xs lg:hidden ${tabTone(moreTabs.some(t => t.id === activeTab))}`}
+          >
+            <MoreHorizontal />
+            <span className="inline-flex items-center gap-0.5">
               {lang === 'en' ? 'More' : 'Ещё'}
-              <ChevronDown className={`w-3 h-3 transition-transform ${moreOpen ? 'rotate-180' : ''}`} />
-            </Button>
-          </div>
+              <ChevronDown className={`!size-3 transition-transform ${moreOpen ? 'rotate-180' : ''}`} />
+            </span>
+          </Button>
         </div>
         {moreOpen && (
-              <div id={`client-more-${client.user_id}`} className="grid grid-cols-2 gap-1 px-3 pb-3">
+              <div id={`client-more-${client.user_id}`} className="grid grid-cols-1 gap-1 border-t border-border px-2 py-2 sm:grid-cols-3 lg:hidden">
                 {moreTabs.map(tab => {
                   const isActive = activeTab === tab.id;
                   return (
                     <Button
                       variant="ghost"
                       key={tab.id}
+                      aria-current={isActive ? 'page' : undefined}
                       onClick={() => { setActiveTab(tab.id); setMoreOpen(false); }}
-                      className={`h-auto min-h-11 w-full justify-start gap-2 px-2 py-2 text-[11px] font-semibold text-left whitespace-normal transition-colors ${
-                        isActive ? 'bg-primary/15 text-primary' : 'text-foreground hover:bg-secondary/60'
+                      className={`h-11 w-full justify-start gap-2 px-3 text-sm font-semibold ${
+                        isActive ? 'bg-secondary text-foreground' : 'text-foreground hover:bg-secondary/60'
                       }`}
                     >
                       {tab.icon}
@@ -773,7 +812,7 @@ const ClientDetailAccordion = ({
 
 
       {/* Tab content */}
-      <div className="px-4 py-3">
+      <div className="px-4 py-4 lg:px-6 lg:py-5">
         <AnimatePresence mode="wait">
           <motion.div
             key={activeTab}
@@ -808,8 +847,8 @@ const ConfirmSendButton = ({
 
   if (confirming) {
     return (
-      <div className="flex-1 space-y-1">
-        <p className="text-[10px] text-center text-muted-foreground font-semibold">{confirmLabel}</p>
+      <div className="flex-1 space-y-1.5">
+        <p className="text-xs text-center text-muted-foreground font-semibold">{confirmLabel}</p>
         <div className="flex gap-1.5">
           <button
             disabled={sending}
@@ -822,14 +861,14 @@ const ConfirmSendButton = ({
                 setConfirming(false);
               }
             }}
-            className="flex-1 bg-primary text-primary-foreground text-[10px] font-bold py-1.5 rounded-lg disabled:opacity-50"
+            className="h-11 flex-1 bg-primary text-primary-foreground text-xs font-bold disabled:opacity-50"
           >
             {sending ? (lang === 'en' ? 'Sending…' : 'Отправка…') : lang === 'en' ? 'Send' : 'Отправить'}
           </button>
           <button
             disabled={sending}
             onClick={() => setConfirming(false)}
-            className="flex-1 bg-secondary text-foreground text-[10px] font-bold py-1.5 rounded-lg disabled:opacity-50"
+            className="h-11 flex-1 bg-secondary text-foreground text-xs font-bold disabled:opacity-50"
           >
             {lang === 'en' ? 'Cancel' : 'Отмена'}
           </button>
@@ -840,7 +879,7 @@ const ConfirmSendButton = ({
 
   return (
     <button onClick={() => setConfirming(true)} className={className}>
-      <Send className="w-3 h-3" /> {label}
+      <Send className="h-3.5 w-3.5" /> {label}
     </button>
   );
 };
@@ -851,20 +890,20 @@ const DeleteClientButton = ({ onDeleteClient, lang }: { onDeleteClient: () => vo
 
   if (confirming) {
     return (
-      <div className="w-full mt-2 space-y-1.5">
-        <p className="text-xs text-destructive font-semibold text-center">
+      <div className="w-full space-y-2">
+        <p className="text-sm text-destructive font-semibold text-center">
           {lang === 'en' ? 'Are you sure?' : 'Вы уверены?'}
         </p>
         <div className="flex gap-2">
           <button
             onClick={() => { setConfirming(false); onDeleteClient(); }}
-            className="flex-1 bg-destructive text-destructive-foreground text-xs font-bold py-2.5 rounded-xl hover:bg-destructive/90 transition-colors"
+            className="h-11 flex-1 bg-destructive text-destructive-foreground text-sm font-bold hover:bg-destructive/90 transition-colors"
           >
             {lang === 'en' ? 'Yes, delete' : 'Да, удалить'}
           </button>
           <button
             onClick={() => setConfirming(false)}
-            className="flex-1 bg-secondary text-foreground text-xs font-bold py-2.5 rounded-xl hover:bg-secondary/80 transition-colors"
+            className="h-11 flex-1 bg-secondary text-foreground text-sm font-bold hover:bg-secondary/80 transition-colors"
           >
             {lang === 'en' ? 'Cancel' : 'Отмена'}
           </button>
@@ -876,9 +915,9 @@ const DeleteClientButton = ({ onDeleteClient, lang }: { onDeleteClient: () => vo
   return (
     <button
       onClick={() => setConfirming(true)}
-      className="w-full mt-2 bg-destructive/10 border border-destructive/30 text-destructive text-xs font-bold py-2.5 rounded-xl flex items-center justify-center gap-1.5 hover:bg-destructive/20 transition-colors"
+      className="flex h-11 w-full items-center justify-center gap-2 border border-destructive text-destructive text-sm font-bold hover:bg-destructive hover:text-destructive-foreground transition-colors"
     >
-      <Trash2 className="w-3.5 h-3.5" /> {lang === 'en' ? 'Delete client' : 'Удалить клиента'}
+      <Trash2 className="h-4 w-4" /> {lang === 'en' ? 'Delete client' : 'Удалить клиента'}
     </button>
   );
 };
@@ -888,11 +927,11 @@ const ArchiveClientButton = ({ onArchive, lang }: { onArchive: () => void; lang:
 
   if (confirming) {
     return (
-      <div className="w-full mt-2 space-y-1.5">
-        <p className="text-xs text-foreground font-semibold text-center">
+      <div className="w-full space-y-2">
+        <p className="text-sm text-foreground font-semibold text-center">
           {lang === 'en' ? 'Move to archive?' : 'В архив?'}
         </p>
-        <p className="text-[11px] text-muted-foreground text-center">
+        <p className="text-xs text-muted-foreground text-center">
           {lang === 'en'
             ? 'Client will be hidden from active list but data is kept.'
             : 'Клиент скроется из активных, данные сохранятся.'}
@@ -900,13 +939,13 @@ const ArchiveClientButton = ({ onArchive, lang }: { onArchive: () => void; lang:
         <div className="flex gap-2">
           <button
             onClick={() => { setConfirming(false); onArchive(); }}
-            className="flex-1 bg-primary text-primary-foreground text-xs font-bold py-2.5 rounded-xl hover:bg-primary/90 transition-colors"
+            className="h-11 flex-1 bg-primary text-primary-foreground text-sm font-bold hover:bg-primary/90 transition-colors"
           >
             {lang === 'en' ? 'Yes, archive' : 'Да, в архив'}
           </button>
           <button
             onClick={() => setConfirming(false)}
-            className="flex-1 bg-secondary text-foreground text-xs font-bold py-2.5 rounded-xl hover:bg-secondary/80 transition-colors"
+            className="h-11 flex-1 bg-secondary text-foreground text-sm font-bold hover:bg-secondary/80 transition-colors"
           >
             {lang === 'en' ? 'Cancel' : 'Отмена'}
           </button>
@@ -918,9 +957,9 @@ const ArchiveClientButton = ({ onArchive, lang }: { onArchive: () => void; lang:
   return (
     <button
       onClick={() => setConfirming(true)}
-      className="w-full mt-2 bg-secondary/50 border border-border/50 text-foreground text-xs font-bold py-2.5 rounded-xl flex items-center justify-center gap-1.5 hover:bg-secondary/80 transition-colors"
+      className="flex h-11 w-full items-center justify-center gap-2 border border-border text-foreground text-sm font-bold hover:bg-secondary transition-colors"
     >
-      <Archive className="w-3.5 h-3.5" /> {lang === 'en' ? 'Move to archive' : 'В архив'}
+      <Archive className="h-4 w-4" /> {lang === 'en' ? 'Move to archive' : 'В архив'}
     </button>
   );
 };

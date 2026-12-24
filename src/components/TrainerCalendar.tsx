@@ -647,14 +647,14 @@ const TrainerCalendar = ({ lang, clients, onSessionChange }: Props) => {
           </Button>
 
           <div className="min-w-0 flex-1 text-center">
-            <p className={`text-xs text-muted-foreground ${wideCalendar ? "hidden" : ""}`}>{lang === 'en' ? 'Selected day' : 'Выбранный день'}</p>
-            <p className={`truncate font-semibold ${wideCalendar ? "hidden" : ""}`}>{format(selectedDate, 'EEEE, d MMMM', { locale })}</p>
-            <p className={`font-semibold capitalize text-lg ${wideCalendar ? "" : "hidden"}`}>{calendarView === 'week' ? `${format(weekDays[0], 'd MMM', { locale })} — ${format(weekDays[6], 'd MMM yyyy', { locale })}` : format(selectedDate, 'EEEE, d MMMM', { locale })}</p>
+            <p className={`text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground ${wideCalendar ? "hidden" : ""}`}>{lang === 'en' ? 'Selected day' : 'Выбранный день'}</p>
+            <p className={`mt-0.5 truncate font-heading text-lg font-bold capitalize leading-tight tabular-nums ${wideCalendar ? "hidden" : ""}`}>{format(selectedDate, 'EEEE, d MMMM', { locale })}</p>
+            <p className={`font-heading text-xl font-bold capitalize leading-tight tabular-nums ${wideCalendar ? "" : "hidden"}`}>{calendarView === 'week' ? `${format(weekDays[0], 'd MMM', { locale })} — ${format(weekDays[6], 'd MMM yyyy', { locale })}` : format(selectedDate, 'EEEE, d MMMM', { locale })}</p>
             {!isSameDay(selectedDate, new Date()) && (
               <button
                 type="button"
                 onClick={() => setSelectedDate(new Date())}
-                className="mt-1 text-[11px] font-medium text-primary hover:underline"
+                className="mt-1.5 inline-flex h-7 items-center border border-border px-2.5 text-[11px] font-semibold text-foreground hover:border-foreground transition-colors"
               >
                 {lang === 'en' ? 'Today' : 'Сегодня'}
               </button>
@@ -668,7 +668,7 @@ const TrainerCalendar = ({ lang, clients, onSessionChange }: Props) => {
           </Button>
         </div>
 
-        <div className={`grid grid-cols-7 gap-2 ${wideCalendar && calendarView === 'week' ? 'hidden' : ''}`}>
+        <div className={`grid grid-cols-7 gap-1.5 ${wideCalendar && calendarView === 'week' ? 'hidden' : ''}`}>
           {weekDays.map((date) => {
             const active = isSameDay(date, selectedDate);
             const isCurrentDay = isSameDay(date, new Date());
@@ -680,7 +680,7 @@ const TrainerCalendar = ({ lang, clients, onSessionChange }: Props) => {
                 key={date.toISOString()}
                 type="button"
                 onClick={() => setSelectedDate(date)}
-                className={`rounded-2xl border px-2 py-2 text-center transition-colors relative ${
+                className={`relative min-h-[52px] border px-1 py-1.5 text-center transition-colors ${
                   active
                     ? 'border-primary bg-primary text-primary-foreground'
                     : isCurrentDay
@@ -692,10 +692,10 @@ const TrainerCalendar = ({ lang, clients, onSessionChange }: Props) => {
                           : 'border-border bg-secondary/30 text-foreground hover:bg-secondary/50'
                 }`}
               >
-                <p className={`text-[10px] font-medium ${active ? 'text-primary-foreground/80' : isCurrentDay ? 'text-primary' : isBlocked ? 'text-destructive/70' : 'text-muted-foreground'}`}>
+                <p className={`text-[10px] font-semibold uppercase tracking-wide ${active ? 'text-primary-foreground/80' : isCurrentDay ? 'text-primary' : isBlocked ? 'text-destructive/70' : 'text-muted-foreground'}`}>
                   {dayNames[date.getDay()]}
                 </p>
-                <p className={`text-sm font-semibold ${isBlocked && !active ? 'line-through' : ''}`}>{format(date, 'd')}</p>
+                <p className={`text-base font-semibold leading-tight tabular-nums ${isBlocked && !active ? 'line-through' : ''}`}>{format(date, 'd')}</p>
               </button>
             );
           })}
@@ -704,7 +704,7 @@ const TrainerCalendar = ({ lang, clients, onSessionChange }: Props) => {
       </div>
 
       {(isDayOff || isBlockedDate) && (
-        <div className="rounded-2xl border border-border bg-secondary/30 px-4 py-3 flex items-center justify-between">
+        <div className="flex items-center justify-between gap-3 border border-border bg-secondary/40 px-4 py-3">
           <span className="text-sm text-muted-foreground">
             {isBlockedDate
               ? (lang === 'en' ? 'This day is closed' : 'Этот день закрыт')
@@ -714,7 +714,7 @@ const TrainerCalendar = ({ lang, clients, onSessionChange }: Props) => {
           {isBlockedDate && (
             <button
               onClick={toggleBlockedDate}
-              className="text-xs font-semibold text-primary bg-primary/10 px-3 py-1.5 rounded-lg hover:bg-primary/20 transition-colors"
+              className="inline-flex h-9 shrink-0 items-center border border-foreground px-3 text-xs font-semibold text-foreground hover:bg-foreground hover:text-background transition-colors"
             >
               {lang === 'en' ? 'Open' : 'Открыть'}
             </button>
@@ -727,8 +727,8 @@ const TrainerCalendar = ({ lang, clients, onSessionChange }: Props) => {
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 shrink-0">
             <CalendarDays className="h-4 w-4 text-muted-foreground" />
-            <h3 className={`font-semibold text-sm ${wideCalendar ? "hidden" : ""}`}>{lang === 'en' ? 'Day calendar' : 'Календарь дня'}</h3>
-            <div role="group" aria-label={lang === 'en' ? 'Calendar view' : 'Вид календаря'} className={`${wideCalendar ? "flex" : "hidden"} bg-secondary/50 rounded-lg p-1 gap-1`}>
+            <h3 className={`text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground ${wideCalendar ? "hidden" : ""}`}>{lang === 'en' ? 'Day calendar' : 'Календарь дня'}</h3>
+            <div role="group" aria-label={lang === 'en' ? 'Calendar view' : 'Вид календаря'} className={`${wideCalendar ? "flex" : "hidden"} border border-border bg-card p-1 gap-1`}>
               <Button size="sm" variant={calendarView === 'week' ? 'default' : 'ghost'} aria-pressed={calendarView === 'week'} onClick={() => { setCalendarView('week'); setOpenEntryId(null); }}>{lang === 'en' ? 'Week' : 'Неделя'}</Button>
               <Button size="sm" variant={calendarView === 'day' ? 'default' : 'ghost'} aria-pressed={calendarView === 'day'} onClick={() => { setCalendarView('day'); setOpenEntryId(null); }}>{lang === 'en' ? 'Day' : 'День'}</Button>
             </div>
@@ -736,9 +736,9 @@ const TrainerCalendar = ({ lang, clients, onSessionChange }: Props) => {
           {!isBlockedDate && (
             <button
               onClick={toggleBlockedDate}
-              className="flex items-center gap-1.5 text-[11px] font-semibold text-muted-foreground hover:text-destructive bg-secondary/50 hover:bg-destructive/10 px-2.5 py-1.5 rounded-lg transition-colors shrink-0"
+              className="inline-flex h-9 shrink-0 items-center gap-1.5 border border-border px-3 text-xs font-semibold text-muted-foreground hover:border-destructive/50 hover:bg-destructive/10 hover:text-destructive transition-colors"
             >
-              <Ban className="w-3 h-3" />
+              <Ban className="h-3.5 w-3.5" />
               {lang === 'en' ? 'Close day' : 'Закрыть день'}
             </button>
           )}

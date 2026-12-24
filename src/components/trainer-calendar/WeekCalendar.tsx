@@ -39,13 +39,13 @@ export default function WeekCalendar({ lang, days, slots, selectedDate, onOpenDa
   return (
     <div className="border border-border rounded-lg bg-card" aria-label={lang === 'en' ? 'Week calendar' : 'Календарь недели'}>
       <div className="grid grid-cols-[56px_repeat(7,minmax(0,1fr))] border-b border-border">
-        <div className="flex items-end justify-center pb-3 text-[10px] text-muted-foreground">06–23</div>
+        <div className="flex items-end justify-center pb-3 text-[10px] tabular-nums text-muted-foreground">06–23</div>
         {days.map(({ date }) => (
           <Button key={format(date, 'yyyy-MM-dd')} variant="ghost" onClick={() => onOpenDay(date)}
             aria-label={`${lang === 'en' ? 'Open day' : 'Открыть день'} ${format(date, 'yyyy-MM-dd')}`}
             className={`h-16 rounded-none border-l border-border flex-col gap-0.5 ${isSameDay(date, selectedDate) ? 'bg-primary/5' : ''}`}>
-            <span className="text-xs text-muted-foreground">{names[date.getDay()]}</span>
-            <span className={`flex h-7 w-7 items-center justify-center rounded-full text-sm font-semibold ${isSameDay(date, new Date()) ? 'bg-primary text-primary-foreground' : 'text-foreground'}`}>{format(date, 'd')}</span>
+            <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{names[date.getDay()]}</span>
+            <span className={`flex h-7 w-7 items-center justify-center rounded-full text-sm font-semibold tabular-nums ${isSameDay(date, new Date()) ? 'bg-primary text-primary-foreground' : 'text-foreground'}`}>{format(date, 'd')}</span>
           </Button>
         ))}
       </div>

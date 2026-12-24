@@ -364,17 +364,17 @@ const FinanceStatsView = ({ lang }: FinanceStatsViewProps) => {
 
   const monthLabel = format(currentMonth, 'LLLL yyyy', { locale: lang === 'ru' ? ru : undefined });
 
-  if (loading) return <div className="p-6 text-center text-muted-foreground">Loading...</div>;
+  if (loading) return <div className="p-6 text-center text-sm text-muted-foreground">{lang === 'en' ? 'Loading…' : 'Загрузка…'}</div>;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 lg:space-y-5">
       {/* Month selector */}
-      <div className="flex items-center justify-between">
-        <button onClick={() => setCurrentMonth(subMonths(currentMonth, 1))} className="p-2 rounded-lg hover:bg-secondary/50 transition-colors">
+      <div className="flex items-center justify-between gap-3 lg:mx-auto lg:max-w-md">
+        <button onClick={() => setCurrentMonth(subMonths(currentMonth, 1))} aria-label={lang === 'en' ? 'Previous month' : 'Предыдущий месяц'} className="flex h-11 w-11 items-center justify-center border border-border hover:border-foreground transition-colors">
           <ChevronLeft className="w-4 h-4" />
         </button>
-        <h2 className="text-sm font-bold capitalize">{monthLabel}</h2>
-        <button onClick={() => setCurrentMonth(addMonths(currentMonth, 1))} className="p-2 rounded-lg hover:bg-secondary/50 transition-colors">
+        <h2 className="font-heading text-xl font-bold capitalize leading-none tabular-nums">{monthLabel}</h2>
+        <button onClick={() => setCurrentMonth(addMonths(currentMonth, 1))} aria-label={lang === 'en' ? 'Next month' : 'Следующий месяц'} className="flex h-11 w-11 items-center justify-center border border-border hover:border-foreground transition-colors">
           <ChevronRight className="w-4 h-4" />
         </button>
       </div>
@@ -431,17 +431,17 @@ const FinanceStatsView = ({ lang }: FinanceStatsViewProps) => {
           bgColor="bg-chart-3/10"
         />
         {reloadDetails.items.length > 0 && (
-          <div className={`col-span-2 bg-card border border-border/50 rounded-xl p-3 flex items-center gap-3 md:col-span-3 ${showExpectedRevenue ? 'lg:col-span-5' : 'lg:col-span-4'}`}>
+          <div className={`col-span-2 bg-card border border-border/50 p-3 lg:p-4 flex items-center gap-3 md:col-span-3 ${showExpectedRevenue ? 'lg:col-span-5' : 'lg:col-span-4'}`}>
             <div className="w-8 h-8 rounded-lg bg-calendar-reload/10 flex items-center justify-center text-calendar-reload shrink-0">
               <Users className="w-4 h-4" />
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-[10px] text-muted-foreground">Reload {lang === 'en' ? '(group classes)' : '(групповые)'}</p>
-              <p className="text-sm font-extrabold text-calendar-reload">
-                €{reloadDetails.doneRevenue}<span className="text-muted-foreground font-normal text-[10px]"> / €{reloadRevenue}</span>
+              <p className="text-[11px] text-muted-foreground">Reload {lang === 'en' ? '(group classes)' : '(групповые)'}</p>
+              <p className="font-heading text-lg font-extrabold leading-tight tabular-nums text-calendar-reload">
+                €{reloadDetails.doneRevenue}<span className="text-muted-foreground font-normal text-xs"> / €{reloadRevenue}</span>
               </p>
             </div>
-            <p className="text-[10px] text-muted-foreground shrink-0 text-right">
+            <p className="text-[11px] leading-relaxed tabular-nums text-muted-foreground shrink-0 text-right">
               {reloadDetails.doneHours}/{reloadHours} {lang === 'en' ? 'h' : 'ч'}<br/>
               €{RELOAD_RATE_PER_CLASS}/{lang === 'en' ? 'class' : 'занятие'}
             </p>
@@ -461,15 +461,15 @@ const FinanceStatsView = ({ lang }: FinanceStatsViewProps) => {
           </div>
           {detail === 'profit' && (
             <dl className="grid gap-3 sm:grid-cols-3 text-sm">
-              <div><dt className="text-muted-foreground">{lang === 'en' ? 'Personal income' : 'Доход с персональных'}</dt><dd className="font-bold mt-1">{formatMoney(earnedRevenue)}</dd></div>
-              <div><dt className="text-muted-foreground">{lang === 'en' ? 'Expenses' : 'Расходы'}</dt><dd className="font-bold mt-1">−{formatMoney(expensesTotal)}</dd></div>
-              <div><dt className="text-muted-foreground">{lang === 'en' ? 'Profit' : 'Прибыль'}</dt><dd className="font-bold mt-1">{formatMoney(monthlyProfit)}</dd></div>
+              <div><dt className="text-muted-foreground">{lang === 'en' ? 'Personal income' : 'Доход с персональных'}</dt><dd className="font-heading text-lg font-bold mt-1 tabular-nums">{formatMoney(earnedRevenue)}</dd></div>
+              <div><dt className="text-muted-foreground">{lang === 'en' ? 'Expenses' : 'Расходы'}</dt><dd className="font-heading text-lg font-bold mt-1 tabular-nums">−{formatMoney(expensesTotal)}</dd></div>
+              <div><dt className="text-muted-foreground">{lang === 'en' ? 'Profit' : 'Прибыль'}</dt><dd className="font-heading text-lg font-bold mt-1 tabular-nums">{formatMoney(monthlyProfit)}</dd></div>
             </dl>
           )}
           {detail === 'expected' && <p className="text-sm">{monthLabel} · <strong>{formatMoney(expectedMonthlyRevenue)}</strong></p>}
           {detail === 'revenue' && (
             <div className="space-y-2 text-sm">
-              <p className="font-bold">{formatMoney(monthlyRevenue)}</p>
+              <p className="font-heading text-lg font-bold tabular-nums">{formatMoney(monthlyRevenue)}</p>
               {packagesSold.map(pkg => <div key={pkg.id} className="flex justify-between gap-4"><span>{pkg.clientName} · {pkg.package_name}</span><span className="shrink-0 tabular-nums">{formatMoney(pkg.price)}</span></div>)}
             </div>
           )}
@@ -488,9 +488,9 @@ const FinanceStatsView = ({ lang }: FinanceStatsViewProps) => {
 
       <div className="space-y-4 lg:grid lg:grid-cols-3 lg:items-start lg:gap-4 lg:space-y-0">
       {/* Expenses */}
-      <div className="bg-card border border-border/50 rounded-2xl p-4">
+      <div className="bg-card border border-border p-4 lg:p-5">
         <div className="flex items-center justify-between gap-3 mb-1">
-          <h3 className="text-xs font-bold flex items-center gap-2">
+          <h3 className="text-sm font-semibold flex items-center gap-2 tabular-nums">
             <Receipt className="w-4 h-4 text-destructive" />
             {lang === 'en' ? 'Expenses' : 'Расходы'} · {formatMoney(expensesTotal)}
           </h3>
@@ -505,7 +505,7 @@ const FinanceStatsView = ({ lang }: FinanceStatsViewProps) => {
               setShowExpenseForm(current => !current);
               setExpenseError('');
             }}
-            className="flex items-center gap-1 text-[11px] font-semibold text-primary hover:opacity-80 transition-opacity"
+            className="inline-flex h-9 shrink-0 items-center gap-1 border border-border px-2.5 text-xs font-semibold text-foreground hover:border-foreground transition-colors"
           >
             <Plus className={`w-3.5 h-3.5 transition-transform ${showExpenseForm ? 'rotate-45' : ''}`} />
             {showExpenseForm
@@ -513,15 +513,15 @@ const FinanceStatsView = ({ lang }: FinanceStatsViewProps) => {
               : (lang === 'en' ? 'Add' : 'Добавить')}
           </button>
         </div>
-        <p className="text-[10px] text-muted-foreground mb-3">
+        <p className="text-xs text-muted-foreground mb-3">
           {lang === 'en'
             ? 'For example: gym rent, taxes or equipment. Expenses reduce monthly profit.'
             : 'Например: аренда зала, налоги или оборудование. Расходы уменьшают прибыль за месяц.'}
         </p>
 
         {showExpenseForm && (
-          <form onSubmit={addExpense} className="grid grid-cols-2 gap-2 mb-3 p-3 bg-secondary/30 rounded-xl">
-            <label className="col-span-2 text-[10px] text-muted-foreground">
+          <form onSubmit={addExpense} className="grid grid-cols-2 gap-3 mb-3 p-3 border border-border bg-secondary/30">
+            <label className="col-span-2 text-xs font-medium text-foreground">
               {lang === 'en' ? 'Expense name' : 'Название расхода'}
               <input
                 value={expenseTitle}
@@ -529,10 +529,10 @@ const FinanceStatsView = ({ lang }: FinanceStatsViewProps) => {
                 placeholder={lang === 'en' ? 'Gym rent' : 'Аренда зала'}
                 required
                 maxLength={120}
-                className="mt-1 w-full bg-background border border-border/50 rounded-lg px-3 py-2 text-xs text-foreground outline-none focus:border-foreground"
+                className="mt-1.5 h-11 w-full bg-background border border-input px-3 text-base text-foreground outline-none focus:border-foreground md:text-sm"
               />
             </label>
-            <label className="text-[10px] text-muted-foreground">
+            <label className="text-xs font-medium text-foreground">
               {lang === 'en' ? 'Amount, €' : 'Сумма, €'}
               <input
                 type="number"
@@ -543,23 +543,23 @@ const FinanceStatsView = ({ lang }: FinanceStatsViewProps) => {
                 onChange={event => setExpenseAmount(event.target.value)}
                 placeholder="0.00"
                 required
-                className="mt-1 w-full bg-background border border-border/50 rounded-lg px-3 py-2 text-xs text-foreground outline-none focus:border-foreground"
+                className="mt-1.5 h-11 w-full bg-background border border-input px-3 text-base text-foreground outline-none focus:border-foreground md:text-sm"
               />
             </label>
-            <label className="text-[10px] text-muted-foreground">
+            <label className="text-xs font-medium text-foreground">
               {lang === 'en' ? 'Date' : 'Дата'}
               <input
                 type="date"
                 value={expenseDate}
                 onChange={event => setExpenseDate(event.target.value)}
                 required
-                className="mt-1 w-full bg-background border border-border/50 rounded-lg px-3 py-2 text-xs text-foreground outline-none focus:border-foreground"
+                className="mt-1.5 h-11 w-full bg-background border border-input px-3 text-base text-foreground outline-none focus:border-foreground md:text-sm"
               />
             </label>
             <button
               type="submit"
               disabled={expenseSaving}
-              className="col-span-2 bg-primary text-primary-foreground rounded-lg py-2 text-xs font-bold disabled:opacity-50"
+              className="col-span-2 h-11 bg-primary text-primary-foreground text-sm font-bold disabled:opacity-50"
             >
               {expenseSaving
                 ? (lang === 'en' ? 'Saving…' : 'Сохранение…')
@@ -571,21 +571,21 @@ const FinanceStatsView = ({ lang }: FinanceStatsViewProps) => {
         {expenseError && <p role="alert" className="text-[11px] text-destructive mb-3">{expenseError}</p>}
 
         {monthExpenses.length > 0 ? (
-          <div className="space-y-1.5">
+          <div className="divide-y divide-border/70">
             {monthExpenses.map(expense => (
-              <div key={expense.id} className="flex items-center gap-2 text-xs bg-secondary/30 rounded-xl px-3 py-2">
+              <div key={expense.id} className="flex items-center gap-2 py-2 text-[13px]">
                 <div className="flex-1 min-w-0">
                   <p className="font-semibold truncate">{expense.title}</p>
-                  <p className="text-[10px] text-muted-foreground">
+                  <p className="text-[11px] tabular-nums text-muted-foreground">
                     {format(new Date(`${expense.expense_date}T12:00:00`), 'd MMM yyyy', { locale: lang === 'ru' ? ru : undefined })}
                   </p>
                 </div>
-                <span className="font-bold shrink-0">{formatMoney(Number(expense.amount))}</span>
+                <span className="font-semibold shrink-0 tabular-nums">{formatMoney(Number(expense.amount))}</span>
                 <button
                   type="button"
                   onClick={() => deleteExpense(expense)}
                   aria-label={lang === 'en' ? `Delete expense ${expense.title}` : `Удалить расход ${expense.title}`}
-                  className="p-1.5 text-muted-foreground hover:text-destructive transition-colors"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center text-muted-foreground hover:text-destructive transition-colors"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
@@ -598,16 +598,16 @@ const FinanceStatsView = ({ lang }: FinanceStatsViewProps) => {
       </div>
 
       {/* Active clients */}
-      <div className="bg-card border border-border/50 rounded-2xl p-4">
+      <div className="bg-card border border-border p-4 lg:p-5">
         <div className="flex items-center gap-2 mb-3">
           <Users className="w-4 h-4 text-primary" />
-          <h3 className="text-xs font-bold">
+          <h3 className="text-sm font-semibold tabular-nums">
             {lang === 'en' ? `Active clients: ${activeClientsCount}` : `Активных клиентов: ${activeClientsCount}`}
           </h3>
         </div>
 
         {clientFrequency.entries.length > 0 ? (
-          <div className="space-y-1.5">
+          <div className="divide-y divide-border/70">
             {clientFrequency.entries.map(e => {
               const unlimited = packages.some(p => p.user_id === e.userId && p.package_type === 'unlimited'
                 && unlimitedState(p) === 'active');
@@ -618,7 +618,7 @@ const FinanceStatsView = ({ lang }: FinanceStatsViewProps) => {
               const progress = hasPackage && total ? Math.min(100, ((total - (remaining || 0)) / total) * 100) : 0;
 
               return (
-                <div key={e.userId} className="flex items-center justify-between text-xs">
+                <div key={e.userId} className="flex min-h-9 items-center justify-between py-1.5 text-[13px]">
                   <div className="flex items-center gap-1.5 truncate mr-2">
                     <span className="truncate">{e.name}</span>
                     {e.isFree && (
@@ -630,7 +630,7 @@ const FinanceStatsView = ({ lang }: FinanceStatsViewProps) => {
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
                     {unlimited ? (
-                      <span className="w-14 text-right font-medium text-muted-foreground" title={lang === 'en' ? 'Unlimited membership' : 'Безлимитный абонемент'}>∞</span>
+                      <span className="w-14 text-right font-medium tabular-nums text-muted-foreground" title={lang === 'en' ? 'Unlimited membership' : 'Безлимитный абонемент'}>∞</span>
                     ) : hasPackage ? (
                       <>
                         <div className="w-16 h-1.5 bg-secondary rounded-full overflow-hidden">
@@ -639,7 +639,7 @@ const FinanceStatsView = ({ lang }: FinanceStatsViewProps) => {
                             style={{ width: `${progress}%` }}
                           />
                         </div>
-                        <span className={`w-14 text-right font-medium ${remaining === 0 ? 'text-destructive' : remaining !== null && remaining <= 2 ? 'text-warning' : 'text-muted-foreground'}`}>
+                        <span className={`w-14 text-right font-medium tabular-nums ${remaining === 0 ? 'text-destructive' : remaining !== null && remaining <= 2 ? 'text-warning' : 'text-muted-foreground'}`}>
                           {remaining}/{total}
                         </span>
                       </>
@@ -657,20 +657,20 @@ const FinanceStatsView = ({ lang }: FinanceStatsViewProps) => {
       </div>
 
       {/* Packages sold */}
-      <div className="bg-card border border-border/50 rounded-2xl p-4">
-        <h3 className="text-xs font-bold mb-3 flex items-center gap-2">
+      <div className="bg-card border border-border p-4 lg:p-5">
+        <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
           <DollarSign className="w-4 h-4 text-success" />
           {lang === 'en' ? 'Packages sold' : 'Проданные пакеты'}
         </h3>
         {packagesSold.length > 0 ? (
-          <div className="space-y-2">
+          <div className="divide-y divide-border/70">
             {packagesSold.map(p => (
-              <div key={p.id} className="flex items-center justify-between text-xs bg-secondary/30 rounded-xl px-3 py-2">
-                <div>
-                  <p className="font-semibold">{p.clientName}</p>
-                  <p className="text-muted-foreground">{p.package_name}</p>
+              <div key={p.id} className="flex items-center justify-between gap-3 py-2 text-[13px]">
+                <div className="min-w-0">
+                  <p className="font-semibold truncate">{p.clientName}</p>
+                  <p className="text-[11px] text-muted-foreground truncate">{p.package_name}</p>
                 </div>
-                <span className="font-bold text-success">€{p.price}</span>
+                <span className="shrink-0 font-semibold tabular-nums text-success">€{p.price}</span>
               </div>
             ))}
           </div>
@@ -694,13 +694,13 @@ function MetricCard({ icon, label, value, sub, color, bgColor, onClick, active }
   active: boolean;
 }) {
   return (
-    <Button variant="ghost" onClick={onClick} aria-expanded={active} className={`block h-auto w-full whitespace-normal text-left bg-card border rounded-lg p-2.5 lg:p-3.5 hover:bg-secondary/40 ${active ? 'border-primary ring-1 ring-primary/30' : 'border-border/50'}`}>
-      <div className={`w-7 h-7 rounded-lg ${bgColor} flex items-center justify-center ${color} mb-1.5`}>
+    <Button variant="ghost" onClick={onClick} aria-expanded={active} className={`block h-auto w-full whitespace-normal text-left bg-card border p-3 lg:p-4 hover:bg-secondary/40 ${active ? 'border-foreground bg-secondary/40' : 'border-border'}`}>
+      <div className={`w-7 h-7 ${bgColor} flex items-center justify-center ${color} mb-2`}>
         {icon}
       </div>
-      <p className="text-[10px] text-muted-foreground mb-0.5 leading-tight lg:text-[11px] flex justify-between gap-2">{label}<ChevronRight className={`h-3 w-3 shrink-0 transition-transform ${active ? 'rotate-90' : ''}`} /></p>
-      <p className="text-base font-extrabold leading-tight lg:text-lg">{value}</p>
-      {sub && <p className="text-[9px] text-muted-foreground mt-0.5">{sub}</p>}
+      <p className="text-[11px] font-medium text-muted-foreground mb-1 leading-tight flex justify-between gap-2">{label}<ChevronRight className={`h-3 w-3 shrink-0 transition-transform ${active ? 'rotate-90' : ''}`} /></p>
+      <p className="font-heading text-xl font-extrabold leading-none tabular-nums lg:text-2xl">{value}</p>
+      {sub && <p className="text-[11px] tabular-nums text-muted-foreground mt-1.5 leading-tight">{sub}</p>}
     </Button>
   );
 }

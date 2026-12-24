@@ -1,7 +1,7 @@
 import { isUnlimited, unlimitedDaysLeft, unlimitedPeriod, unlimitedState } from '../../../supabase/functions/_shared/unlimitedMembership';
 import { useEffect, useState, useCallback, useMemo } from 'react';
 import { motion, Reorder } from 'framer-motion';
-import { Users, Send, UserPlus, LogOut, GripVertical, CalendarDays, Search, X, BarChart3, Download } from 'lucide-react';
+import { Users, Send, UserPlus, LogOut, GripVertical, CalendarDays, Search, X, BarChart3, Download, ChevronDown } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import StoredAvatarImg from '@/components/StoredAvatarImg';
 import { useLanguage } from '@/contexts/LanguageContext';
@@ -10,6 +10,8 @@ import { useToast } from '@/hooks/use-toast';
 import { escapeCsvCell } from '@/lib/csv';
 import { isUnlimitedPrice, packageAssignment } from '@/lib/packageAssignment';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 
 import DraggableClientRow from '@/components/DraggableClientRow';
 import TrainerCalendar from '@/components/TrainerCalendar';
@@ -394,77 +396,83 @@ const AdminSection = () => {
     }
   };
 
+  const statusBadge = 'inline-flex h-6 min-w-[2.5rem] shrink-0 items-center justify-center px-2 text-[11px] font-semibold tabular-nums';
+  const badgeOk = `${statusBadge} bg-primary/15 text-primary`;
+  const badgeAlert = `${statusBadge} bg-destructive/15 text-destructive`;
+  const badgeMuted = `${statusBadge} bg-secondary text-muted-foreground`;
+  const chipClass = (active: boolean) => `inline-flex h-9 items-center gap-1.5 border px-3 text-xs font-semibold transition-colors ${
+    active
+      ? 'border-primary bg-primary text-primary-foreground'
+      : 'border-border bg-transparent text-muted-foreground hover:border-foreground/50 hover:text-foreground'
+  }`;
+  const workspaceTabs = [
+    { key: 'clients' as const, icon: Users, label: lang === 'en' ? 'Clients' : 'Клиенты' },
+    { key: 'calendar' as const, icon: CalendarDays, label: lang === 'en' ? 'Calendar' : 'Календарь' },
+    { key: 'stats' as const, icon: BarChart3, label: lang === 'en' ? 'Finance' : 'Финансы' },
+  ];
+  const isFiltered = Boolean(searchQuery || filterActive !== 'all' || archiveView === 'archived');
+
   return (
-    <section data-trainer-view={viewMode} className="trainer-workspace min-h-screen bg-background px-5 pb-[calc(6rem+env(safe-area-inset-bottom,0px))] md:px-8 md:pb-24 xl:px-10" style={{ paddingTop: 'max(env(safe-area-inset-top, 20px), 20px)' }}>
+    <section data-trainer-view={viewMode} className="trainer-workspace min-h-screen bg-background px-4 pb-[calc(6rem+env(safe-area-inset-bottom,0px))] md:px-8 md:pb-24 xl:px-10" style={{ paddingTop: 'max(env(safe-area-inset-top, 20px), 20px)' }}>
       <div className="trainer-workspace-content max-w-lg mx-auto lg:max-w-none">
         {/* Frozen: chat feature disabled for now */}
         {/* <GuestChatRequests /> */}
-        <div className="flex items-center gap-3 mb-6">
-          <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center">
-            {viewMode === 'calendar' ? (
-              <CalendarDays className="w-5 h-5 text-primary-foreground" />
-            ) : viewMode === 'stats' ? (
-              <BarChart3 className="w-5 h-5 text-primary-foreground" />
-            ) : (
-              <Users className="w-5 h-5 text-primary-foreground" />
-            )}
+        {/* One workspace bar: title, the three equal sections and account actions */}
+        <div className="mb-4 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-3 border-b border-border pb-4 lg:mb-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,34rem)_minmax(0,1fr)] lg:gap-x-6">
+          <div className="min-w-0">
+            <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+              {lang === 'en' ? 'Trainer workspace' : 'Кабинет тренера'}
+            </p>
+            <h1 className="mt-1 truncate text-2xl font-extrabold font-heading uppercase leading-none tracking-tight">
+              {workspaceTabs.find(tab => tab.key === viewMode)?.label}
+            </h1>
           </div>
-          <h1 className="text-2xl font-extrabold font-heading uppercase tracking-tight">
-            {viewMode === 'calendar'
-              ? (lang === 'en' ? 'Calendar' : 'Календарь')
-              : viewMode === 'stats'
-                ? (lang === 'en' ? 'Finance' : 'Финансы')
-                : (lang === 'en' ? 'Clients' : 'Клиенты')}
-          </h1>
-          {viewMode === 'clients' && (
-            <button
-              onClick={() => setShowAddClient(!showAddClient)}
-              className="ml-auto w-9 h-9 rounded-xl bg-primary flex items-center justify-center text-primary-foreground hover:opacity-90 transition-opacity"
+
+          <div className="flex items-center gap-2 lg:col-start-3 lg:justify-self-end">
+            {viewMode === 'clients' && (
+              <Button
+                size="icon"
+                onClick={() => setShowAddClient(!showAddClient)}
+                aria-expanded={showAddClient}
+                aria-label={lang === 'en' ? 'Add client' : 'Добавить клиента'}
+                title={lang === 'en' ? 'Add client' : 'Добавить клиента'}
+              >
+                <UserPlus />
+              </Button>
+            )}
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={async () => {
+                await signOut();
+                toast({ title: lang === 'en' ? 'Signed out' : 'Вы вышли', duration: 2000 });
+              }}
+              aria-label={lang === 'en' ? 'Sign out' : 'Выйти'}
+              title={lang === 'en' ? 'Sign out' : 'Выйти'}
+              className="border border-border text-muted-foreground hover:border-destructive/50 hover:bg-destructive/10 hover:text-destructive"
             >
-              <UserPlus className="w-4 h-4" />
-            </button>
-          )}
+              <LogOut />
+            </Button>
+          </div>
 
-          <button
-            onClick={async () => {
-              await signOut();
-              toast({ title: lang === 'en' ? 'Signed out' : 'Вы вышли', duration: 2000 });
-            }}
-            className={`${viewMode === 'clients' ? '' : 'ml-auto'} w-9 h-9 rounded-xl bg-destructive/10 border border-destructive/30 flex items-center justify-center text-destructive hover:bg-destructive/20 transition-colors`}
-          >
-            <LogOut className="w-4 h-4" />
-          </button>
-        </div>
-
-        {/* View mode tabs */}
-        <div role="tablist" aria-label={lang === 'en' ? 'Trainer workspace' : 'Кабинет тренера'} className="grid grid-cols-3 gap-1 mb-4 border border-border rounded-lg p-1 lg:mb-6 lg:mx-auto lg:max-w-3xl">
-          <Button variant="ghost" role="tab" aria-selected={viewMode === 'clients'}
-            onClick={() => setViewMode('clients')}
-            className={`text-xs lg:text-sm font-bold h-10 lg:h-12 rounded-md flex items-center justify-center gap-2 transition-colors ${
-              viewMode === 'clients' ? 'bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground' : 'text-muted-foreground hover:text-foreground'
-            }`}
-          >
-            <Users className="w-3.5 h-3.5" />
-            {lang === 'en' ? 'Clients' : 'Клиенты'}
-          </Button>
-          <Button variant="ghost" role="tab" aria-selected={viewMode === 'calendar'}
-            onClick={() => setViewMode('calendar')}
-            className={`text-xs lg:text-sm font-bold h-10 lg:h-12 rounded-md flex items-center justify-center gap-2 transition-colors ${
-              viewMode === 'calendar' ? 'bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground' : 'text-muted-foreground hover:text-foreground'
-            }`}
-          >
-            <CalendarDays className="w-3.5 h-3.5" />
-            {lang === 'en' ? 'Calendar' : 'Календарь'}
-          </Button>
-          <Button variant="ghost" role="tab" aria-selected={viewMode === 'stats'}
-            onClick={() => setViewMode('stats')}
-            className={`text-xs lg:text-sm font-bold h-10 lg:h-12 rounded-md flex items-center justify-center gap-2 transition-colors ${
-              viewMode === 'stats' ? 'bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground' : 'text-muted-foreground hover:text-foreground'
-            }`}
-          >
-            <BarChart3 className="w-3.5 h-3.5" />
-            {lang === 'en' ? 'Finance' : 'Финансы'}
-          </Button>
+          <div role="tablist" aria-label={lang === 'en' ? 'Trainer workspace' : 'Кабинет тренера'} className="col-span-2 grid grid-cols-3 gap-1 border border-border bg-card p-1 lg:col-span-1 lg:col-start-2 lg:row-start-1">
+            {workspaceTabs.map(({ key, icon: Icon, label }) => {
+              const active = viewMode === key;
+              return (
+                <Button key={key} variant="ghost" role="tab" aria-selected={active}
+                  onClick={() => setViewMode(key)}
+                  className={`h-11 min-w-0 gap-1.5 px-0.5 text-xs font-semibold transition-colors [&_svg]:size-3.5 sm:gap-2 sm:px-2 sm:text-[13px] sm:[&_svg]:size-4 ${
+                    active
+                      ? 'bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground'
+                      : 'text-muted-foreground hover:bg-secondary hover:text-foreground'
+                  }`}
+                >
+                  <Icon />
+                  <span className="truncate">{label}</span>
+                </Button>
+              );
+            })}
+          </div>
         </div>
 
         {viewMode === 'stats' ? (
@@ -480,56 +488,51 @@ const AdminSection = () => {
           <motion.div
             initial={{ height: 0, opacity: 0 }}
             animate={{ height: 'auto', opacity: 1 }}
-            className="bg-card border border-border/50 rounded-2xl p-4 mb-4 space-y-3"
+            className="mb-4 space-y-4 border border-border bg-card p-4"
           >
-            <p className="text-xs font-semibold flex items-center gap-1">
-              <UserPlus className="w-3 h-3" /> {lang === 'en' ? 'Add Customer' : 'Добавить клиента'}
+            <p className="flex items-center gap-2 text-sm font-semibold">
+              <UserPlus className="h-4 w-4" /> {lang === 'en' ? 'Add client' : 'Добавить клиента'}
             </p>
-            <input
-              type="text"
-              placeholder={lang === 'en' ? 'Full name' : 'Имя и фамилия'}
-              value={newClientName}
-              onChange={(e) => setNewClientName(e.target.value)}
-              className="w-full bg-background border border-input rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-foreground"
-            />
-            <input
-              type="email"
-              placeholder="Email"
-              value={newClientEmail}
-              onChange={(e) => setNewClientEmail(e.target.value)}
-              className="w-full bg-background border border-input rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-foreground"
-            />
-            <input
-              type="tel"
-              placeholder={lang === 'en' ? 'Phone number' : 'Номер телефона'}
-              value={newClientPhone}
-              onChange={(e) => setNewClientPhone(e.target.value)}
-              className="w-full bg-background border border-input rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-foreground"
-            />
-            <button
-              onClick={inviteClient}
-              disabled={inviting || !newClientName.trim() || !newClientEmail.trim()}
-              className="w-full bg-primary text-primary-foreground text-xs font-bold py-2.5 rounded-xl disabled:opacity-50 flex items-center justify-center gap-2"
-            >
-              <Send className="w-3 h-3" />
-              {inviting
-                ? (lang === 'en' ? 'Sending...' : 'Отправка...')
-                : (lang === 'en' ? 'Send Invite' : 'Отправить приглашение')}
-            </button>
+            <div className="grid gap-3 lg:grid-cols-[repeat(3,minmax(0,1fr))_auto] lg:items-end">
+              <div className="space-y-1.5">
+                <Label htmlFor="new-client-name">{lang === 'en' ? 'Full name' : 'Имя и фамилия'}</Label>
+                <Input id="new-client-name" type="text" autoComplete="off"
+                  value={newClientName} onChange={(e) => setNewClientName(e.target.value)} />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="new-client-email">Email</Label>
+                <Input id="new-client-email" type="email" inputMode="email" autoComplete="off"
+                  value={newClientEmail} onChange={(e) => setNewClientEmail(e.target.value)} />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="new-client-phone">{lang === 'en' ? 'Phone number' : 'Номер телефона'}</Label>
+                <Input id="new-client-phone" type="tel" inputMode="tel" autoComplete="off"
+                  value={newClientPhone} onChange={(e) => setNewClientPhone(e.target.value)} />
+              </div>
+              <Button
+                onClick={inviteClient}
+                disabled={inviting || !newClientName.trim() || !newClientEmail.trim()}
+                className="w-full lg:w-auto"
+              >
+                <Send />
+                {inviting
+                  ? (lang === 'en' ? 'Sending...' : 'Отправка...')
+                  : (lang === 'en' ? 'Send Invite' : 'Отправить приглашение')}
+              </Button>
+            </div>
           </motion.div>
         )}
 
         {loading ? (
-          <div className="space-y-3">
+          <div className="space-y-1.5">
             {Array.from({ length: 5 }).map((_, index) => (
-              <div key={index} className="bg-card border border-border/50 rounded-2xl p-4">
+              <div key={index} className="border border-border bg-card px-3 py-2.5">
                 <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-full bg-secondary/70 shrink-0" />
+                  <div className="w-8 h-8 rounded-full bg-secondary/70 shrink-0" />
                   <div className="flex-1 space-y-2">
                     <div className="h-3.5 w-32 rounded-full bg-secondary/70" />
-                    <div className="h-2.5 w-48 rounded-full bg-secondary/50" />
                   </div>
-                  <div className="h-5 w-12 rounded-lg bg-secondary/60 shrink-0" />
+                  <div className="h-6 w-12 bg-secondary/60 shrink-0" />
                 </div>
               </div>
             ))}
@@ -538,27 +541,30 @@ const AdminSection = () => {
           <p className="text-muted-foreground text-sm">{lang === 'en' ? 'No clients yet' : 'Пока нет клиентов'}</p>
         ) : (
           <>
-          {/* Compact search + unified filter chips (archive merged in) */}
-          <div className="space-y-2 mb-3">
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground pointer-events-none" />
-              <input
+          {/* Search, filters and list summary */}
+          <div className="mb-3 space-y-2.5 lg:flex lg:flex-wrap lg:items-center lg:gap-3 lg:space-y-0">
+            <div className="relative lg:w-80 lg:shrink-0">
+              <Label htmlFor="client-search" className="sr-only">{lang === 'en' ? 'Search clients' : 'Поиск клиентов'}</Label>
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                id="client-search"
                 type="text"
                 value={searchQuery}
                 onChange={e => setSearchQuery(e.target.value)}
-                placeholder={lang === 'en' ? 'Search name, email or phone…' : 'Поиск: имя, email, телефон…'}
-                className="w-full bg-background border border-input rounded-xl pl-9 pr-9 py-2 text-xs focus:outline-none focus:border-foreground transition-colors"
+                placeholder={lang === 'en' ? 'Name, email or phone' : 'Имя, email или телефон'}
+                className="pl-10 pr-11"
               />
               {searchQuery && (
                 <button
                   onClick={() => setSearchQuery('')}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                  aria-label={lang === 'en' ? 'Clear search' : 'Очистить поиск'}
+                  className="absolute right-0 top-0 flex h-11 w-11 items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
                 >
-                  <X className="w-3.5 h-3.5" />
+                  <X className="h-4 w-4" />
                 </button>
               )}
             </div>
-            <div className="flex gap-1 flex-wrap items-center">
+            <div role="group" aria-label={lang === 'en' ? 'Client filter' : 'Фильтр клиентов'} className="flex flex-wrap items-center gap-1.5 lg:flex-1">
               {([
                 { key: 'all', label: lang === 'en' ? 'All' : 'Все' },
                 { key: 'active', label: lang === 'en' ? 'With pkg' : 'С пакетом' },
@@ -568,53 +574,42 @@ const AdminSection = () => {
                 return (
                   <button
                     key={chip.key}
+                    aria-pressed={isActive}
                     onClick={() => { setArchiveView('active'); setFilterActive(chip.key); setSelectedClient(null); }}
-                    className={`text-[11px] font-bold px-2.5 py-1.5 rounded-lg transition-colors ${
-                      isActive
-                        ? 'bg-primary text-primary-foreground'
-                        : 'bg-secondary/50 text-muted-foreground hover:text-foreground'
-                    }`}
+                    className={chipClass(isActive)}
                   >
                     {chip.label}
                   </button>
                 );
               })}
               <button
+                aria-pressed={archiveView === 'archived'}
                 onClick={() => { setArchiveView('archived'); setSelectedClient(null); }}
-                className={`text-[11px] font-bold px-2.5 py-1.5 rounded-lg transition-colors flex items-center gap-1 ml-auto ${
-                  archiveView === 'archived'
-                    ? 'bg-primary text-primary-foreground'
-                    : 'bg-secondary/50 text-muted-foreground hover:text-foreground'
-                }`}
+                className={`${chipClass(archiveView === 'archived')} ml-auto lg:ml-0`}
               >
                 {lang === 'en' ? 'Archive' : 'Архив'}
                 {archivedCount > 0 && (
-                  <span className={`text-[10px] px-1 py-0.5 rounded font-bold ${
-                    archiveView === 'archived' ? 'bg-primary-foreground/20' : 'bg-secondary'
-                  }`}>
-                    {archivedCount}
-                  </span>
+                  <span className="tabular-nums opacity-70">{archivedCount}</span>
                 )}
               </button>
             </div>
-            <div className="flex items-center gap-2">
-              {(searchQuery || filterActive !== 'all' || archiveView === 'archived') && (
-                <p className="text-[10px] text-muted-foreground">
-                  {lang === 'en' ? `${filteredClientOrder.length} found` : `Найдено: ${filteredClientOrder.length}`}
-                </p>
-              )}
+            <div className="flex items-center gap-3">
+              <p className="text-xs tabular-nums text-muted-foreground" role="status">
+                {isFiltered
+                  ? (lang === 'en' ? `${filteredClientOrder.length} found` : `Найдено: ${filteredClientOrder.length}`)
+                  : (lang === 'en' ? `${filteredClientOrder.length} clients` : `Клиентов: ${filteredClientOrder.length}`)}
+              </p>
               <button
                 onClick={exportCsv}
-                className="ml-auto flex items-center gap-1 text-[11px] font-bold px-2.5 py-1.5 rounded-lg bg-secondary/50 text-muted-foreground hover:text-foreground transition-colors"
+                className="ml-auto inline-flex h-9 items-center gap-1.5 px-2 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors"
               >
-                <Download className="w-3 h-3" />
+                <Download className="h-3.5 w-3.5" />
                 {lang === 'en' ? 'Export CSV' : 'Выгрузить CSV'}
               </button>
             </div>
-
           </div>
 
-          <Reorder.Group axis="y" values={clientOrder} onReorder={handleReorder} className="space-y-1.5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-3 lg:space-y-0 2xl:grid-cols-3">
+          <Reorder.Group axis="y" values={clientOrder} onReorder={handleReorder} className="space-y-1.5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-2 lg:space-y-0 2xl:grid-cols-3">
             {filteredClientOrder.map((userId) => {
               const client = clients.find(c => c.user_id === userId);
               if (!client) return null;
@@ -624,10 +619,10 @@ const AdminSection = () => {
               return (
                 <DraggableClientRow key={userId} value={userId} disabled={isOpen} className={isOpen ? 'lg:col-span-2 2xl:col-span-3' : undefined}>
                 {(dragHandle) => (
-                <div className="bg-card border border-border/50 rounded-xl overflow-hidden">
-                  <div className="w-full px-2.5 py-2 flex items-center gap-2">
-                     <div onPointerDown={dragHandle.onPointerDown} className="touch-none">
-                       <GripVertical className="w-3.5 h-3.5 text-muted-foreground shrink-0 cursor-grab active:cursor-grabbing" />
+                <div data-open={isOpen} className={`overflow-hidden border bg-card transition-colors ${isOpen ? 'border-foreground' : 'border-border hover:border-foreground/40'}`}>
+                  <div className={`flex min-h-[52px] w-full items-center gap-2 py-1.5 pl-1 pr-3 ${isOpen ? 'border-l-[3px] border-foreground bg-secondary/70' : 'border-l-[3px] border-transparent'}`}>
+                     <div onPointerDown={dragHandle.onPointerDown} className="flex h-10 w-6 shrink-0 touch-none items-center justify-center">
+                       <GripVertical className="w-3.5 h-3.5 text-muted-foreground/70 shrink-0 cursor-grab active:cursor-grabbing" />
                      </div>
                      {(() => {
                        const tier = tiersByUser[client.user_id] || null;
@@ -640,7 +635,7 @@ const AdminSection = () => {
                                className="w-8 h-8 rounded-full object-cover"
                              />
                            ) : (
-                             <div className="w-8 h-8 rounded-full bg-primary/15 flex items-center justify-center">
+                             <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center">
                                <span className="text-[10px] font-bold text-primary">
                                  {client.full_name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase()}
                                </span>
@@ -652,18 +647,19 @@ const AdminSection = () => {
                      })()}
                      <button
                        onClick={() => setSelectedClient(isOpen ? null : client.user_id)}
-                       className="flex-1 text-left flex items-center justify-between min-w-0"
+                       aria-expanded={isOpen}
+                       className="flex min-h-10 min-w-0 flex-1 items-center justify-between text-left"
                      >
-                         <p className="font-semibold text-sm truncate min-w-0">{client.full_name}</p>
-                        <div className="flex items-center gap-1 shrink-0 ml-2">
+                         <p className={`min-w-0 truncate text-sm ${isOpen ? 'font-bold' : 'font-semibold'}`}>{client.full_name}</p>
+                        <div className="flex items-center gap-1.5 shrink-0 ml-2">
                           {client.nutrition_goal === 'muscle_gain' ? (
                             <span title={lang === 'en' ? 'Plan: Muscle gain' : 'План: Набор мышц'}
-                              className="shrink-0 w-5 h-5 flex items-center justify-center rounded-full bg-primary/15 text-[10px]">
+                              className="shrink-0 w-6 h-6 flex items-center justify-center rounded-full bg-primary/10 text-[11px]">
                               💪
                             </span>
                           ) : (
                             <span title={lang === 'en' ? 'Plan: Fat loss' : 'План: Снижение веса'}
-                              className="shrink-0 w-5 h-5 flex items-center justify-center rounded-full bg-secondary text-[10px]">
+                              className="shrink-0 w-6 h-6 flex items-center justify-center rounded-full bg-secondary text-[11px]">
                               🔥
                             </span>
                           )}
@@ -672,7 +668,7 @@ const AdminSection = () => {
                             if (unlimited) {
                               return (
                                 <span
-                                  className="text-xs bg-primary/20 text-primary px-2 py-1 rounded-lg font-semibold"
+                                  className={badgeOk}
                                   title={lang === 'en' ? 'Unlimited membership — days left' : 'Безлимитный абонемент — осталось дней'}
                                 >
                                   ∞ {unlimitedDaysLeft(unlimited)}{lang === 'en' ? 'd' : 'д'}
@@ -687,7 +683,7 @@ const AdminSection = () => {
 
                             if (debt > 0) {
                               return (
-                                <span className="text-xs bg-destructive/20 text-destructive px-2 py-1 rounded-lg font-bold" title={lang === 'en' ? 'Will be deducted from next package' : 'Спишется с нового пакета'}>
+                                <span className={`${badgeAlert} font-bold`} title={lang === 'en' ? 'Will be deducted from next package' : 'Спишется с нового пакета'}>
                                   −{debt}
                                 </span>
                               );
@@ -696,13 +692,13 @@ const AdminSection = () => {
                               const hadPackage = clientPkgs.length > 0;
                               if (hadPackage) {
                                 return (
-                                  <span className="text-xs bg-destructive/15 text-destructive px-2 py-1 rounded-lg font-semibold">
+                                  <span className={badgeAlert}>
                                     0
                                   </span>
                                 );
                               }
                               return (
-                                <span className="text-[10px] bg-secondary text-muted-foreground px-1.5 py-1 rounded-lg font-semibold">
+                                <span className={badgeMuted}>
                                   {lang === 'en' ? 'per session' : 'разовая'}
                                 </span>
                               );
@@ -710,26 +706,25 @@ const AdminSection = () => {
                             const remaining = activePkg.total_sessions - activePkg.used_sessions;
                             if (activePkg.total_sessions >= 999) {
                               return (
-                                <span className="text-xs bg-primary/20 text-primary px-2 py-1 rounded-lg font-semibold">
+                                <span className={badgeOk}>
                                   ∞
                                 </span>
                               );
                             }
                             if (remaining <= 0) {
                               return (
-                                <span className="text-xs bg-destructive/15 text-destructive px-2 py-1 rounded-lg font-semibold">
+                                <span className={badgeAlert}>
                                   0
                                 </span>
                               );
                             }
                             return (
-                              <span className="text-xs bg-primary/20 text-primary px-2 py-1 rounded-lg font-semibold">
+                              <span className={badgeOk}>
                                 {remaining} {lang === 'en' ? 'left' : 'ост.'}
                               </span>
                             );
                           })()}
-
-
+                          <ChevronDown className={`h-4 w-4 text-muted-foreground transition-transform ${isOpen ? 'rotate-180' : ''}`} />
                       </div>
                     </button>
                   </div>
