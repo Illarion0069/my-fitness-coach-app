@@ -29,3 +29,6 @@
 - Draw the brand mark only from the approved path in src/components/BrandMark.tsx and scripts/brand/generate.py, which rebuilds every icon, avatar and share image at its stable public path; bump the `?v=` suffix in index.html and manifest.json when files change so browsers refetch them.
 
 - Treat Unlimited Personal Training as a period entitlement, not a balance: client_packages.package_type 'unlimited' with the period fixed from activated_at by a database trigger, resolved per session date through supabase/functions/_shared/unlimitedMembership.ts in browser and Edge code; every balance, debt, refund and reward query filters package_type 'sessions', so a membership never holds, takes or returns a session.
+
+- Decide what the client's recommendations block shows (waiting, new, earlier, failed) and its lead sentence in src/lib/recommendationsView.ts; the diary and the public /demo/nutrition page render the same src/components/nutrition parts, a result is new only after a finished analysis replaced the saved one for the day on screen, and trainer views keep the collapsible block.
+- Keep /demo/* pages on fictional in-file data with no backend calls; src/main.tsx skips analytics and error reporting there, so a public demo can never read or write client data.

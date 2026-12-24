@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useMemo, forwardRef, useCallback } from 'react';
-import { ChevronLeft, ChevronRight, ChevronDown, Camera, Mic, Loader2, Trash2, Plus, Droplets, Coffee, Wine, Minus, Sparkles, Edit3, ImagePlus, Flame, X, Check, PencilLine, HelpCircle, RefreshCw } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ChevronDown, Camera, Mic, Loader2, Trash2, Plus, Droplets, Coffee, Wine, Minus, Sparkles, Edit3, ImagePlus, Flame, X, Check, PencilLine, HelpCircle } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import type { Database, Json } from '@/integrations/supabase/types';
 import { computeNutritionTotals, FIBER_GOAL_G } from '@/lib/nutritionTotals';
@@ -10,8 +10,14 @@ import { useTrainingDayKey } from '@/hooks/useTrainingDayKey';
 import { motion, AnimatePresence } from 'framer-motion';
 import NutritionCalcInfo from './NutritionCalcInfo';
 import { useNutritionTargets } from '@/hooks/useNutritionTargets';
-import HintDot from './HintDot';
-import RecommendationsNotice, { type RecsNoticeState } from './RecommendationsNotice';
+import HintDot, { markHintSeen } from './HintDot';
+import RecommendationsResult from './nutrition/RecommendationsResult';
+import RecommendationsSheet from './nutrition/RecommendationsSheet';
+import RecommendationsBody from './nutrition/RecommendationsBody';
+import { useRevealRecommendations } from '@/hooks/useRevealRecommendations';
+import {
+  formatAnalyzedTime, isFailedRecommendation, pickRecommendationLead, resolveRecsPhase, type RecsSignal,
+} from '@/lib/recommendationsView';
 import { compressImage } from '@/lib/imageCompress';
 import { withSignedFoodPhotos, signFoodPhotoPath, foodPhotoPath } from '@/lib/foodPhotoUrl';
 import VoiceFoodInput, { VoiceFoodItem } from './VoiceFoodInput';
@@ -28,6 +34,7 @@ interface NutritionLog {
   ai_score: number | null;
   ai_feedback: string | null;
   ai_analysis: any | null;
+  ai_analyzed_at?: string | null;
   trainer_override_score: number | null;
   trainer_override_note: string | null;
   manual_entries: any[] | null;
@@ -310,17 +317,29 @@ const NutritionDiary = forwardRef<HTMLDivElement, Props>(({ userId, lang, isTrai
   const [showLiquids, setShowLiquids] = useState(false);
   const [showFeedback, setShowFeedback] = useState(false);
   const [showFeedbackHint, setShowFeedbackHint] = useState(false);
-  // Плашка «подождите → прочитайте рекомендации» после добавления еды.
-  const [recsNotice, setRecsNotice] = useState<RecsNoticeState>('idle');
+  // Состояние разбора в текущем просмотре дня: ждём → готово → прочитано.
+  const [recsNotice, setRecsNotice] = useState<RecsSignal>('idle');
   const recsCardRef = useRef<HTMLDivElement | null>(null);
-  useEffect(() => { setRecsNotice('idle'); }, [date, effectiveUserId]);
-  const readRecommendations = useCallback(() => {
+  // Какой день и чей дневник сейчас на экране: ответ анализа, пришедший после
+  // смены даты или пользователя, не должен помечать чужой разбор как новый.
+  const recsViewRef = useRef('');
+  recsViewRef.current = `${effectiveUserId || ''}|${date}`;
+  // Время разбора, который был на экране до запуска нового анализа.
+  const recsBaselineRef = useRef<string | null>(null);
+  const analyzedAtRef = useRef<string | null>(null);
+  useEffect(() => {
     setRecsNotice('idle');
+    // В своём дневнике окно чтения закрывается, чтобы не остался текст другого дня.
+    if (!userId) setShowFeedback(false);
+  }, [date, effectiveUserId, userId]);
+  const readRecommendations = useCallback(() => {
+    setRecsNotice(n => (n === 'ready' ? 'idle' : n));
     setShowFeedback(true);
     localStorage.setItem('nutrition_feedback_hint_seen', '1');
     setShowFeedbackHint(false);
-    window.setTimeout(() => recsCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+    markHintSeen('nutrition_read_recommendations_v1');
   }, []);
+  const closeRecommendations = useCallback(() => setShowFeedback(false), []);
   const [showCalcInfo, setShowCalcInfo] = useState(false);
   const [showCalcInfoButton, setShowCalcInfoButton] = useState(false);
   const calcInfoScrollRef = useRef<HTMLDivElement>(null);
@@ -384,11 +403,12 @@ const NutritionDiary = forwardRef<HTMLDivElement, Props>(({ userId, lang, isTrai
 
   const fetchData = useCallback(async () => {
     if (!effectiveUserId) return;
+    const view = `${effectiveUserId}|${date}`;
     const ck = cacheKey(effectiveUserId, date);
     const cached = diaryCache.get(ck);
     // Instant paint from cache — avoids the "numbers jump" effect on remount,
     // then always revalidate in the background (stale-while-revalidate).
-    if (cached && Date.now() - cached.ts < DIARY_CACHE_TTL) applyLogData(cached.log, cached.photos);
+    if (cached && Date.now() - cached.ts < DIARY_CACHE_TTL && recsViewRef.current === view) applyLogData(cached.log, cached.photos);
 
     const [logRes, photosRes] = await Promise.all([
       supabase.from('nutrition_logs').select('*').eq('user_id', effectiveUserId).eq('log_date', date).maybeSingle(),
@@ -397,6 +417,9 @@ const NutritionDiary = forwardRef<HTMLDivElement, Props>(({ userId, lang, isTrai
     // The bucket is private — swap stored paths for short-lived signed URLs before rendering.
     const signedPhotos = await withSignedFoodPhotos(((photosRes.data as any[]) || []) as FoodPhoto[]);
     diaryCache.set(ck, { log: logRes.data || null, photos: signedPhotos, ts: Date.now() });
+    // Ответ для другого дня или пользователя (например, анализ завершился после
+    // смены даты) на текущий экран не выводим — он остаётся в кэше своего дня.
+    if (recsViewRef.current !== view) return;
     applyLogData(logRes.data, signedPhotos);
   }, [effectiveUserId, date, applyLogData]);
 
@@ -747,7 +770,9 @@ const NutritionDiary = forwardRef<HTMLDivElement, Props>(({ userId, lang, isTrai
     if (!effectiveUserId) return;
     awaitingResultRef.current = true;
     setAnalyzing(true);
-    setRecsNotice('waiting');
+    const view = recsViewRef.current;
+    const settle = (next: RecsSignal) => { if (recsViewRef.current === view) setRecsNotice(next); };
+    settle('waiting');
     const startedAt = Date.now();
 
     const check = async () => {
@@ -757,7 +782,7 @@ const NutritionDiary = forwardRef<HTMLDivElement, Props>(({ userId, lang, isTrai
       if (Date.now() - startedAt > 5 * 60 * 1000) {
         stopPolling();
         setAnalyzing(false);
-        setRecsNotice('idle');
+        settle('failed');
         return;
       }
       const { data } = await supabase
@@ -771,8 +796,8 @@ const NutritionDiary = forwardRef<HTMLDivElement, Props>(({ userId, lang, isTrai
         stopPolling();
         setAnalysisCount(count);
         setAnalyzing(false);
-        setRecsNotice('ready');
-        fetchData();
+        // «Готово» объявляем только когда свежий текст уже загружен на экран.
+        fetchData().catch(() => undefined).finally(() => settle('ready'));
       }
     };
 
@@ -806,7 +831,10 @@ const NutritionDiary = forwardRef<HTMLDivElement, Props>(({ userId, lang, isTrai
     }
     const baselineCount = analysisCount;
     setAnalyzing(true);
-    setRecsNotice('waiting');
+    const view = recsViewRef.current;
+    const settle = (next: RecsSignal) => { if (recsViewRef.current === view) setRecsNotice(next); };
+    recsBaselineRef.current = analyzedAtRef.current;
+    settle('waiting');
     try {
       // keepalive: запрос остаётся в сетевом стеке браузера даже если экран
       // заблокировали или вкладку заморозили — сервер доводит анализ до конца.
@@ -827,7 +855,7 @@ const NutritionDiary = forwardRef<HTMLDivElement, Props>(({ userId, lang, isTrai
       const isCredits = data?.code === 'credits' || /credit|402|403/i.test(errMsg);
       if (isCredits) {
         setAnalyzing(false);
-        setRecsNotice('idle');
+        settle('failed');
         return;
       }
       if (errMsg) {
@@ -839,8 +867,8 @@ const NutritionDiary = forwardRef<HTMLDivElement, Props>(({ userId, lang, isTrai
       if (!opts?.silent) toast({ title: lang === 'en' ? `Score: ${data.score}%` : `Оценка: ${data.score}%` });
       setAnalysisCount(prev => prev + 1);
       setAnalyzing(false);
-      setRecsNotice('ready');
-      fetchData();
+      // «Готово» объявляем только когда свежий текст уже загружен на экран.
+      fetchData().catch(() => undefined).finally(() => settle('ready'));
     } catch {
       // Связь оборвалась (блокировка экрана, слабый Wi-Fi) — расчёт уже идёт
       // на сервере. Молча ждём результат и покажем его, когда клиент вернётся.
@@ -1377,6 +1405,24 @@ const NutritionDiary = forwardRef<HTMLDivElement, Props>(({ userId, lang, isTrai
   const manualEntries = ((log?.manual_entries || []) as ManualEntry[]);
   const displayScore = log?.trainer_override_score ?? log?.ai_score;
   const isOverridden = log?.trainer_override_score != null;
+
+  // Рекомендации в своём дневнике: одна карточка и окно чтения полного текста.
+  const ownDiary = !userId;
+  const recsLang = lang === 'en' ? 'en' : 'ru';
+  analyzedAtRef.current = log?.ai_analyzed_at ?? null;
+  const recsPhase = resolveRecsPhase({
+    signal: recsNotice,
+    hasResult: displayScore != null,
+    analyzedAt: log?.ai_analyzed_at,
+    baselineAt: recsBaselineRef.current,
+    resultFailed: isFailedRecommendation(log?.ai_feedback),
+  });
+  const recsReadable = displayScore != null && !isFailedRecommendation(log?.ai_feedback);
+  const recsTime = formatAnalyzedTime(log?.ai_analyzed_at);
+  const recsLead = useMemo(() => pickRecommendationLead(analysis, recsLang), [analysis, recsLang]);
+  const recsBlocked = voiceOpen || showMealPicker || showAddMenu || showQuickAdd || showLiquids || showCalcInfo
+    || showTimePicker || showFeedback || !!selectedPhoto || !!editingFood || !!editingManualId;
+  useRevealRecommendations(recsCardRef, ownDiary ? recsPhase : 'none', log?.ai_analyzed_at, recsBlocked);
   const analysisAtLimit = analysisCount >= MAX_ANALYSES_PER_DAY;
 
   // IDs of manual entries the AI already analyzed — avoid double-counting
@@ -1625,9 +1671,34 @@ const NutritionDiary = forwardRef<HTMLDivElement, Props>(({ userId, lang, isTrai
         </div>
       </motion.div>
 
-      {/* AI Feedback — collapsible */}
-      {displayScore != null && (
-        <div ref={recsCardRef} data-testid="recs-card" className={`scroll-mt-24 rounded-2xl border overflow-hidden ${recsNotice === 'ready' ? 'border-primary ring-2 ring-primary/30' : 'border-border/30'} ${
+      {/* Рекомендации в своём дневнике — один блок: статус разбора, первая мысль, чтение */}
+      {ownDiary && (
+        <RecommendationsResult
+          ref={recsCardRef}
+          phase={recsPhase}
+          lang={recsLang}
+          score={displayScore}
+          lead={recsLead}
+          analyzedTime={recsTime}
+          hasResult={recsReadable}
+          onRead={readRecommendations}
+          onRecalculate={() => handleAnalyze()}
+          recalculating={analyzing}
+          hint={(
+            <HintDot
+              id="nutrition_read_recommendations_v1"
+              en="New: the full review opens here"
+              ru="Новое: полный разбор открывается здесь"
+              side="left"
+              className="-top-1 right-2"
+            />
+          )}
+        />
+      )}
+
+      {/* Рекомендации при просмотре чужого дневника (тренер) — раскрывающийся блок */}
+      {!ownDiary && displayScore != null && (
+        <div className={`rounded-2xl border overflow-hidden border-border/30 ${
           displayScore >= 75 ? 'bg-success/5' : displayScore >= 50 ? 'bg-warning/5' : 'bg-destructive/5'
         }`}>
           <div
@@ -1637,7 +1708,6 @@ const NutritionDiary = forwardRef<HTMLDivElement, Props>(({ userId, lang, isTrai
               setShowFeedback(!showFeedback);
               localStorage.setItem('nutrition_feedback_hint_seen', '1');
               setShowFeedbackHint(false);
-              setRecsNotice(n => (n === 'ready' ? 'idle' : n));
             }}
             className="w-full flex items-center justify-between p-3.5 text-left active:bg-secondary/30 transition-colors cursor-pointer"
           >
@@ -1646,32 +1716,13 @@ const NutritionDiary = forwardRef<HTMLDivElement, Props>(({ userId, lang, isTrai
               <span className="text-sm font-bold text-foreground">
                 {lang === 'en' ? 'Recommendations' : 'Рекомендации'}
               </span>
-              {recsNotice === 'ready' && (
-                <span className="text-[10px] font-bold bg-primary text-primary-foreground px-2 py-0.5 rounded-full">
-                  {lang === 'en' ? 'New' : 'Новые'}
-                </span>
-              )}
-              {showFeedbackHint && recsNotice !== 'ready' && (
+              {showFeedbackHint && (
                 <span className="text-[10px] bg-primary/20 text-primary px-2 py-0.5 rounded-full animate-pulse">
                   {lang === 'en' ? 'Tap to expand' : 'Нажмите, чтобы развернуть'}
                 </span>
               )}
             </div>
             <div className="flex items-center gap-1.5">
-              {!isReadOnly && !userId && (
-                <button
-                  type="button"
-                  aria-label={lang === 'en' ? 'Recalculate' : 'Пересчитать'}
-                  disabled={analyzing}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleAnalyze();
-                  }}
-                  className="w-7 h-7 rounded-lg bg-secondary/60 flex items-center justify-center text-muted-foreground active:scale-95 transition disabled:opacity-50"
-                >
-                  <RefreshCw className={`w-3.5 h-3.5 ${analyzing ? 'animate-spin' : ''}`} />
-                </button>
-              )}
               <motion.div animate={{ rotate: showFeedback ? 180 : 0 }} transition={{ duration: 0.2 }}>
                 <ChevronDown className="w-4 h-4 text-muted-foreground" />
               </motion.div>
@@ -1687,98 +1738,14 @@ const NutritionDiary = forwardRef<HTMLDivElement, Props>(({ userId, lang, isTrai
                 transition={{ duration: 0.25 }}
                 className="overflow-hidden"
               >
-                <div className="px-3.5 pb-3.5 space-y-2">
-                  {isOverridden && log?.trainer_override_note && (
-                    <p className="text-[11px] text-foreground/80 leading-relaxed italic">✏️ {log.trainer_override_note}</p>
-                  )}
-                  {/* Summary text */}
-                  {(() => {
-                    const summaryText = (lang === 'en' ? analysis?.summary_en : analysis?.summary_ru) 
-                      || analysis?.summary_ru || analysis?.summary_en || '';
-                    const cleanSummary = typeof summaryText === 'string' && !summaryText.startsWith('{') && !summaryText.startsWith('```')
-                      ? summaryText : '';
-                    return cleanSummary ? (
-                      <p className="text-[11px] text-muted-foreground leading-relaxed">{cleanSummary}</p>
-                    ) : null;
-                  })()}
-                  {/* Per-meal breakdown */}
-                  {analysis?.meals && (analysis.meals as any[]).length > 0 && (
-                    <div className="space-y-1.5">
-                      {(analysis.meals as any[]).map((m: any, i: number) => {
-                        const mealScore = m.score as number;
-                        const scoreColor = mealScore >= 75 ? 'text-success' : mealScore >= 50 ? 'text-warning' : 'text-destructive';
-                        const mealLabel = m.meal_type === 'breakfast' ? (lang === 'en' ? 'Breakfast' : 'Завтрак')
-                          : m.meal_type === 'lunch' ? (lang === 'en' ? 'Lunch' : 'Обед')
-                          : m.meal_type === 'dinner' ? (lang === 'en' ? 'Dinner' : 'Ужин')
-                          : (lang === 'en' ? 'Snack' : 'Перекус');
-                        const killers = Array.isArray(m.score_killers) ? m.score_killers : [];
-                        return (
-                          <div key={i} className="text-[10px]">
-                            <div className="flex items-center gap-1.5">
-                              <span className="font-semibold text-foreground/80">{mealLabel}</span>
-                              <span className={`font-bold ${scoreColor}`}>{mealScore}/100</span>
-                              {m.estimated_calories > 0 && (
-                                <span className="text-muted-foreground/60">· {Math.round(m.estimated_calories)} kcal</span>
-                              )}
-                            </div>
-                            {m.positives?.length > 0 && (
-                              <p className="text-success/80 ml-2">✓ {(m.positives as string[]).join(', ')}</p>
-                            )}
-                            {m.issues?.length > 0 && (
-                              <p className="text-destructive/80 ml-2">✗ {(m.issues as string[]).join(', ')}</p>
-                            )}
-                            {killers.length > 0 && (
-                              <div className="ml-2 mt-0.5 space-y-0.5">
-                                {killers.map((k: any, ki: number) => (
-                                  <div key={ki} className="flex items-start gap-1 text-[10px]">
-                                    <span className="text-caution font-bold whitespace-nowrap">−{k.points_lost || 0}</span>
-                                    <span className="text-muted-foreground">
-                                      <span className="text-foreground/70">{k.food}</span>
-                                      {' → '}
-                                      <span className="text-success/90">{lang === 'en' ? (k.swap_en || k.swap_ru) : (k.swap_ru || k.swap_en)}</span>
-                                    </span>
-                                  </div>
-                                ))}
-                              </div>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-                  {/* Boost potential — motivational card */}
-                  {analysis?.boost_potential && Array.isArray((analysis.boost_potential as any).tips) && (analysis.boost_potential as any).tips.length > 0 && (() => {
-                    const bp = analysis.boost_potential as any;
-                    const current = log?.ai_score ?? 0;
-                    const target = Math.max(current, Math.min(95, Number(bp.achievable_today) || current));
-                    const delta = target - current;
-                    if (delta <= 0) return null;
-                    return (
-                      <div className="rounded-lg border border-primary/30 bg-primary/10 p-2.5">
-                        <div className="flex items-center justify-between mb-1.5">
-                          <span className="text-[10px] font-bold text-primary uppercase tracking-wider">
-                            🎯 {lang === 'en' ? 'How to boost today' : 'Как добрать сегодня'}
-                          </span>
-                          <span className="text-[10px] font-bold">
-                            <span className="text-muted-foreground">{current}</span>
-                            <span className="text-primary"> → {target}%</span>
-                            <span className="text-success ml-1">+{delta}</span>
-                          </span>
-                        </div>
-                        <div className="space-y-1">
-                          {(bp.tips as any[]).slice(0, 3).map((t: any, ti: number) => (
-                            <div key={ti} className="flex items-start gap-1.5 text-[10px]">
-                              <span className="text-success font-bold whitespace-nowrap">+{t.points_gain || 0}</span>
-                              <span className="text-foreground/85">{lang === 'en' ? (t.action_en || t.action_ru) : (t.action_ru || t.action_en)}</span>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    );
-                  })()}
-                  {isOverridden && log?.ai_score != null && (
-                    <p className="text-[10px] text-muted-foreground/60">AI: {log.ai_score}%</p>
-                  )}
+                <div className="px-3.5 pb-3.5">
+                  <RecommendationsBody
+                    analysis={analysis}
+                    lang={recsLang}
+                    aiScore={log?.ai_score}
+                    isOverridden={isOverridden}
+                    overrideNote={log?.trainer_override_note}
+                  />
                 </div>
               </motion.div>
             )}
@@ -2255,13 +2222,22 @@ const NutritionDiary = forwardRef<HTMLDivElement, Props>(({ userId, lang, isTrai
         )}
       </AnimatePresence>
 
-      {!isReadOnly && !userId && (
-        <RecommendationsNotice
-          state={voiceOpen ? 'idle' : recsNotice}
-          lang={lang === 'en' ? 'en' : 'ru'}
-          onRead={readRecommendations}
-          onDismiss={() => setRecsNotice('idle')}
-        />
+      {ownDiary && (
+        <RecommendationsSheet
+          open={showFeedback && recsReadable}
+          lang={recsLang}
+          onClose={closeRecommendations}
+          subtitle={recsTime ? (recsLang === 'en' ? `Review at ${recsTime}` : `Разбор в ${recsTime}`) : undefined}
+        >
+          <RecommendationsBody
+            variant="reading"
+            analysis={analysis}
+            lang={recsLang}
+            aiScore={log?.ai_score}
+            isOverridden={isOverridden}
+            overrideNote={log?.trainer_override_note}
+          />
+        </RecommendationsSheet>
       )}
 
       {/* FAB - Add meal */}

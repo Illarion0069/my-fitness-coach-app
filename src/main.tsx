@@ -7,9 +7,13 @@ import { installClickTracking } from "@/lib/analytics";
 import { initGoogleAnalytics } from "@/lib/gtag";
 import AppErrorBoundary from "@/components/AppErrorBoundary";
 
-installGlobalErrorReporting();
-installClickTracking();
-void initGoogleAnalytics();
+// Изолированные демо-страницы ничего не отправляют: ни статистики, ни отчётов об ошибках.
+const isIsolatedDemo = window.location.pathname.startsWith('/demo/');
+if (!isIsolatedDemo) {
+  installGlobalErrorReporting();
+  installClickTracking();
+  void initGoogleAnalytics();
+}
 
 createRoot(document.getElementById("root")!).render(
   <AppErrorBoundary>
